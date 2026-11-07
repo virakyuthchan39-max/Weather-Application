@@ -36,15 +36,17 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [localProfile, setLocalProfile] = useState(user.profile || "");
+  const [localName, setLocalName] = useState(user.full_name || user.username || "User");
   const [showProfileChange, setShowProfileChange] = useState(false);
   const [localBio, setLocalBio] = useState(""); 
   const [isBioEdite, setBioEdite] = useState(false)
+  const [isNameEdite, setNameEdite] = useState(false)
   const handleSavePersonal = async () => {
   playButtonSound();
   try {
     const res = await savePersonalAccount({
       id: user.id,
-      full_name: user.full_name || user.username || "",
+      full_name: localName || user.full_name || user.username || "User",
       gmail: user.gmail,
       account_type: user.account_type,
       bio:  localBio,
@@ -52,6 +54,9 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
     });
     setLocalProfile(res.user_info.profile);
     setLocalBio(res.user_info.bio);
+    setBioEdite(true);
+    setNameEdite(true);
+
     if (onUserUpdate) {
       onUserUpdate({
         profile: res.user_info.profile,
@@ -68,6 +73,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
     if(isOpen) {
       setLocalBio( user.bio || "")
       setLocalProfile( user.profile || "")
+      setLocalName(user.full_name || user.username || "User")
     }
    }, [isOpen, user])
   
@@ -84,18 +90,30 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
 
   
 
-  const handleClose = () => { playButtonSound(); onClose(); };
+  const handleClose = () => { playButtonSound(); onClose(); setBioEdite(true)};
   const handleEditBio = (e: ChangeEvent<HTMLTextAreaElement>) => {
      setLocalBio(e.target.value)
      
   }
+  const handleEditName = (e: ChangeEvent<HTMLInputElement>) => {
+     setLocalName(e.target.value)
+  }
+  const safeName = localName.trim();
+  
+  const [isZoomed, setIsZoomed] = useState(false);
+  const handleProfileClick = () => {
+    setIsZoomed(true);
+    setTimeout(() => setIsZoomed(false),2000);
+  };
+    
   if (!isOpen) return null;
   return (
     <>
       <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm">
         <div
           ref={boxRef}
-          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full mx-4 border border-white/10
+          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full max-[2000px]:scale-100 mx-4 border border-white/10
+            max-[1000px]:scale-85
             ${isDarkMode ? "bg-white/50 text-black" : "bg-black/50 text-white"}`}
         >
           <button
@@ -111,6 +129,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
 
           <div className="flex flex-col items-center mb-6">
             <img
+              onClick={handleProfileClick}
               src={
                 localProfile ||
                 user.profile ||
@@ -119,12 +138,44 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   : "/Icon/weather icon/feature/darkmode/profile_white.svg")
               }
               alt="User profile"
-              className="w-24 h-24 rounded-full object-contain border-4 border-cyan-400 drop shadow-cyan-500 shadow-lg/70 mb-3"
+              className={`w-24 h-24  ${isZoomed ? "scale-400 relative z-30" : "scale-100 relative z-0"} cursor-pointer duration-400
+               transition-all rounded-full object-contain border-4
+               border-cyan-400 drop-shadow-cyan-500 shadow-lg/70 mb-3`}
             />
               
-            <h3 className="text-xl font-bold">{user.full_name || user.username || "User"}</h3>
+            <input 
+            disabled={isNameEdite}
+            onChange={handleEditName}
+            className="text-xl font-bold focus:outline-none text-center mb-2 w-50"
+           minLength={3}
+           maxLength={16} 
+            value={ localName} />
+            <button
+                onClick={() => {playButtonSound(),setNameEdite(!isNameEdite)}}
+                className={`cursor-pointer`}>
+                <img
+         
+                  src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
+                  }
+                  className = {`w-7 h-7 p-0.5 object-contain fixed right-22.5 top-52 rounded-full
+
+                  max-[500px]:right-27.5
+                  max-[450px]:right-22.5
+                  max-[400px]:right-15
+                  ${!isDarkMode && isNameEdite ? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900"}
+                 ${!isNameEdite ? "bg-emerald-400":""}
+                  active:scale-95 transition-all duration-300`}
+                  alt="Edite icon"/>
+          </button>
             <p className="text-sm opacity-70">{user.gmail}</p>
           </div>
+          {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-8 ttext-lg \
+          max-[500px]:text-md max-[500px]:-left-1 ">Your name would be at least 3 characters</span>
+          :
+           ( safeName.length >= 16 ? <span className = "text-nowrap text-red-500 text-center mx-6 my-5  relative bottom-4 left-2 text-lg \
+           max-[500px]:text-sm max-[500px]:-left-2">Your name can be only 16 characters at the limit</span>:"")
+          
+          }
           <button
                 onClick={() => { playButtonSound(); setShowProfileChange(true); }}
                 className={`cursor-pointer`}>
@@ -153,14 +204,14 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                           onChange={handleEditBio}
                           maxLength={255}
                           placeholder="Write your bio..."
-                          className={`w-full text-md italic pr-5 bg-transparent resize-none focus:outline-none
-                            ${isDarkMode ? "text-black" : "text-white"}`}
+                          className={`w-full text-md italic pr-5  bg-transparent resize-none focus:outline-none
+                          ${isDarkMode ? "text-black" : "text-white"}`}
                           rows={2} />
                       <img
-                          onClick={()=>setBioEdite(!isBioEdite)}
+                          onClick={() => setBioEdite(!isBioEdite)}
                           src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
                           }
-                          className = {`w-6 h-6 p-0.5 object-contain absolute right-10 top-105 bottom-0 rounded-full
+                          className = {`w-6 h-6 p-0.5 object-contain cursor-pointer absolute right-10 top-105 bottom-0 rounded-full
                       ${(!isDarkMode && isBioEdite? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900")}
                       ${!isBioEdite ? "bg-emerald-400":""}
                         active:scale-95 transition-all duration-300`}
@@ -184,7 +235,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
 
           </div>
 
-          <div className="flex justify-center gap-15 mt-6">
+          <div className="flex text-nowrap justify-center gap-10 mt-6">
             <button
               onClick={handleSavePersonal}
               className={`px-6 py-2 rounded-xl  border-b-6 font-bold

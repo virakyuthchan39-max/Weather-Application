@@ -1,4 +1,4 @@
-import React ,{useState,useEffect} from 'react';
+import React ,{useState,useEffect,useRef} from 'react';
 import '../weather.css';
 import { playAnimeClick,playButtonSound, } from '../../Effect_Service/sound_effect';
 
@@ -31,7 +31,115 @@ const ORC = [
   {id:4, name:"Peace of love", path:"/Audio/Music/weather/orchestra/peace_and_love.mp3",album:"/Background/feature/music/avif/orchestra/peace_of_love.avif"}
 ];
 
+interface AudioVisualizerProps {
+  audioRef: React.MutableRefObject<HTMLAudioElement | null>;
+  currentTrack: string;
+  isDarkMode: boolean;
+}
 
+// ──────── Module-level singletons (រស់ពេញ app lifecycle) ────────
+let sharedAudioCtx: AudioContext | null = null;
+const sharedSourceMap = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
+
+const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef,isDarkMode, currentTrack }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    const canvas = canvasRef.current;
+    if (!audio || !canvas) return;
+
+    // 1. បង្កើត AudioContext តែម្តង ហើយមិន close ជាដាច់ខាត
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new (window.AudioContext ||
+        (window as any).webkitAudioContext)();
+    }
+    const audioCtx = sharedAudioCtx;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+    // 2. Source មួយក្នុងមួយ audio element
+    let source = sharedSourceMap.get(audio);
+    if (!source) {
+      try {
+        source = audioCtx.createMediaElementSource(audio);
+        sharedSourceMap.set(audio, source);
+
+        // ✅ ភ្ជាប់ផ្ទាល់ទៅ destination — audio លេងជានិច្ច
+        //    ទោះ modal បិទក៏ដោយ
+        source.connect(audioCtx.destination);
+      } catch {
+        return;
+      }
+    }
+
+    // 3. Analyser ជា side-tap — មិនភ្ជាប់ទៅ destination ទេ
+    //    (ដើម្បីកុំឱ្យចេញសំឡេងទ្វេ)
+      const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64; // ចំនួនបារ (32 បារ)
+    source.connect(analyser);
+    // មិនភ្ជាប់ទៅ destination ទេ ដើម្បីកុំឱ្យសំឡេងចេញទ្វេដង
+
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    const ctx = canvas.getContext("2d");
+
+        const renderFrame = () => {
+      rafRef.current = requestAnimationFrame(renderFrame);
+      analyser.getByteFrequencyData(dataArray);
+      if (!ctx) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const barWidth = (canvas.width / bufferLength) * 0.6;
+      const gap = (canvas.width / bufferLength) * 0.4;
+      const centerY = canvas.height / 2;
+
+      // ✅ ១. កាត់ (Clip) យកតែផ្នែកខាងលើនៃបន្ទាត់កណ្តាល
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, canvas.width, centerY); // កំណត់តំបន់គូរត្រឹមពាក់កណ្តាលខាងលើ
+      ctx.clip();
+
+      ctx.lineCap = "round";
+      ctx.shadowBlur = 12;
+   
+      ctx.strokeStyle = !isDarkMode ? "cyan":"blue";
+
+      for (let i = 0; i < bufferLength; i++) {
+        let value = dataArray[i];
+        if (i < 6) value = value * 1.3;
+
+        let barHeight = (value / 255) * canvas.height;
+        if (barHeight < 4) barHeight = 4;
+
+        const x = i * (barWidth + gap) + barWidth / 2 + gap;
+
+        // ✅ ២. គូរបារពីកណ្តាលឡើងលើ
+        ctx.beginPath();
+        ctx.lineWidth = barWidth;
+        ctx.moveTo(x, centerY);
+        ctx.lineTo(x, centerY - barHeight);
+        ctx.stroke();
+      }
+
+      // ✅ ៣. បញ្ចប់ការកាត់
+      ctx.restore();
+    };
+    renderFrame();
+
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
+      // ✅ Disconnect តែ analyser + source→analyser
+      //    មិនប៉ះ source→destination ទេ (audio នៅតែលេង)
+      try { analyser.disconnect(); } catch {}
+      try { source?.disconnect(analyser); } catch {}
+    };
+  }, [audioRef, currentTrack]);
+
+  return <canvas ref={canvasRef} width={300} height={50} className="rounded-md" />;
+};
 
 export const ALL_TRACKS = [...ORC, ...TRACKS, ...EDM, ...Musician];
 interface MusicListProps {
@@ -51,7 +159,7 @@ interface MusicListProps {
 }
 
 const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSlide, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
-  if (!isOpen) return null;
+
   const handleCloseBanner = () =>{
     playButtonSound();
     onClose();
@@ -73,6 +181,7 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
     },250)
     return () => window.clearInterval(id);
   },[isOpen,audioRef,seeking])
+    if (!isOpen) return null;
   const formatTimeMusic = (s:number)=>{
     if(!Number.isFinite(s) || s < 0) return "0:00";
     const m = Math.floor(s/60)
@@ -80,6 +189,7 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
     return `${m}:${sec}`
   }
 
+  
   return (
     <>    
     <div 
@@ -114,9 +224,9 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
         </button>
 
         <div className = "flex mx-15 text-nowrap mb-3 relative \
-        max-[700px]:mt-10 \
+        max-[700px]:mt-5 \
         max-[500px]:block max-[500px]:left-5">
-            <h2 className={`text-2xl flex font-bold  ${isDarkMode ? "text-black":"text-white"}  text-center tracking-wider
+            <h2 className={`text-2xl flex font-bold border-b-2 w-55 pb-1 ${isDarkMode ? "text-black":"text-white"}  text-center tracking-wider
             `}>
               Music Playlist
               <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/music_white.svg":"/Icon/weather icon/feature/daymode/music_black.svg"} 
@@ -124,6 +234,7 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
               :
             </h2>
             <div className="gap-15 flex  relative 
+            max-[700px]:gap-5
             max-[500px]:gap-10 max-[500px]:top-8 max-[500px]:right-20
             max-[600px]:gap-5 max-[600px]:right-8">
               <button onClick = {loopMusic}
@@ -161,7 +272,9 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                       key={track.id}
                       src={track.album}                                     
                       className={`w-20 h-20 rounded-full object-cover opacity-90 relative right-5
-                                border-4 border-sky-400/40 drop-shadow-sm ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-500"}
+                                border-4 border-sky-400/40 drop-shadow-sm
+                                ${(track.id === 3 && track.name === "Calming" )? "object-bottom-right":""}
+                                 ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-500"}
                                 animate-[spin_10s_linear_infinite]`}
                       style={{
                         animationPlayState: isMusicStart ? 'running' : 'paused', 
@@ -208,9 +321,14 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
               :
               undefined
             )}
+            <div className = "absolute opacity-50 left-22.5 top-22.5 max-[500px]:left-0 max-[500px]:my-1">
+                <AudioVisualizer audioRef={audioRef} isDarkMode={isDarkMode} currentTrack={currentTrack}/>
+            </div>
+        
         </div> 
      <div className = "flex gap-15 border-t-3 pt-4 mt-5  w-full overflow-y-auto no-scrollbar h-full \
-     max-[700px]:block \
+     max-[800px]:gap-3 \
+     max-[700px]:block  \
      max-[1800px]:grid max-[1800px]:grid-cols-3 max-[1800px]:justify-items-center max-[1800px]:content-normal \
      max-[1200px]:grid max-[1200px]:grid-cols-2 ">
         <ul className="flex flex-col gap-4  mb-10">
@@ -235,7 +353,8 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                          active:border-b-0 active:translate-y-1`}
               >
                 {track.name}
-              {currentTrack !== track.path ? <img src={track.album} className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full" alt = "Music Album"/> : undefined}
+              {currentTrack !== track.path ? <img src={track.album} 
+              className = {`w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full`} alt = "Music Album"/> : undefined}
 
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                   alt = "Volume Music" 
@@ -268,7 +387,10 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                   } active:border-b-0 active:translate-y-1`}
               >
                 {track.name}
-                {currentTrack !== track.path ? <img src={track.album} className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full" alt = "Music Album"/> : undefined}
+                {currentTrack !== track.path ? <img src={track.album} className = 
+                {`
+                  ${track.id === 3 ? "object-bottom-right":""}
+                w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full`} alt = "Music Album"/> : undefined}
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                 alt = "Volume Music" 
                 className = {`w-9 h-9 absolute left-75 -m-1.5          

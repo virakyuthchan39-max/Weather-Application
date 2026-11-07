@@ -189,13 +189,13 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
                       max-[500px]:mt-8 max-[500px]:text-xl`}>{notif.title}
                     </h3>
                     <p className="text-lg text-nowrap opacity-60 mb-3 absolute bottom-1.5
-                    max-[500px]:text-sm">
+                    max-[600px]:text-sm">
                       ({notif.time_live <= 1 ? `${notif.time_live} day before delete` : `${notif.time_live} days before delete`})
                     </p>
                     <p className="text-lg opacity-90 mb-3 whitespace-pre-wrap pr-12 \
-                    max-[500px]:text-sm max-[500px]:pr-5">{notif.message}</p>
+                    max-[600px]:text-sm max-[600px]:pr-5">{notif.message}</p>
                     <p className="text-md text-right opacity-60  text-nowrap font-semibold
-                    max-[500px]:text-sm max-[500px]:my-10 max-[500px]:text-left">{notif.sended_at}</p>
+                    max-[600px]:text-sm max-[600px]:my-10 max-[600px]:text-left">{notif.sended_at}</p>
                   </div>
                 </React.Fragment>
               )

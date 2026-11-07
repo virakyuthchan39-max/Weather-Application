@@ -785,8 +785,8 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
         `}
       >
         <div className= {`flex mb-10 mt-20 text-[1.4em] font-extrabold text-nowrap ${!isDarkMode ? "text-white":"text-black"} max-[400px]:mt-15 max-[400px]:text-[1.1rem] relative max-[400px]:right-2 `}>
-          <span className="animate-spin transition-all duration-400 -p-1">☀</span>
-          <h2 className="ml-2 border-b-2  border-dashed text-linear-to-r from-cyan-400 to-blue-600">
+          <span className="animate-[spin_2s_linear_infinite] -left-1  transition-all duration-400 absolute">☀</span>
+          <h2 className="ml-6 border-b-2  border-dashed text-linear-to-r from-cyan-400 to-blue-600">
             Weather Application
           </h2>
         </div>
@@ -795,7 +795,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
              <img 
                alt = "preference settings"
                 src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/preference_white.svg":"/Icon/weather icon/feature/daymode/preference_black.svg"}
-                className = "ml-1.5 w-7 h-7 animate-spin transition-all duration-800"
+                className = "ml-1.5 w-7 h-7 animate-[spin_2s_linear_infinite] transition-all duration-800"
              />
           </span>
           <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Forecast <span className={`${isDarkMode ? "text-slate-900":"text-slate-400"} text-3xl relative -top-0.5`}>/</span>Map
@@ -991,7 +991,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
             :
             profile_user
           }  
-            className= " relative rounded-full border border-white/20 drop-shadow-lg/20 top-0 object-contain w-8 h-8 mr-3 mb-1 "
+            className= " relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 "
             alt="User profile" /> 
            <p className="w-full overflow-hidden whitespace-nowrap">
                 <span 
@@ -1012,7 +1012,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
             <img 
               onClick={handleSettingClick}
               src={isDarkMode ? "/Icon/weather icon/feature/daymode/setting_black.svg":"/Icon/weather icon/feature/darkmode/setting_white.svg"}
-              className="w-6 h-6 relative top-0.1 ml-auto transition-all duration-500 animate-spin cursor-pointer hover:scale-90 active:scale-80" 
+              className="w-6 h-6 relative top-0.1 ml-auto transition-all duration-500 animate-[spin_2s_linear_infinite]  cursor-pointer hover:scale-90 active:scale-80" 
               alt="settings"
             />
           </div>
@@ -1099,7 +1099,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
         <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
         max-[1100px]:left-5
         max-[800px]:absolute max-[800px]:top-30
-        max-[500px]:left-15`}>
+        max-[500px]:left-5 max-[500px]:top-35`}>
           <h1 className={`text-4xl flex ${isDarkMode ? "text-black" : "text-white"}
           max-[500px]:text-2xl
           max-[600px]: text-3xl
@@ -1190,7 +1190,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                 (weather?.weather.daytime.toLowerCase().includes("day") ? "/Icon/weather icon/feature/daymode/light_black.svg" : "/Icon/weather icon/feature/daymode/darkmoon.svg" )} 
 
                 className = "w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[400px]:pb-2 max-[1000px]:bottom-2 \
-                max-[500px]:bottom-0.5"
+                max-[500px]:bottom-1.5"
                 alt = "Mode icon"/>
                 : 
                 <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-10 py-4 rounded-sm animate-pulse durataion-400 transition-all`}/>
@@ -1215,7 +1215,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
        <div className ={`fixed top-40 right-2 cursor-move rounded-2xl bottom-20  -z-20 w-120 h-115 ${!isDarkMode ? "bg-black/20":"bg-white/20"}  backdrop-blur-sm
         max-[1200px]:w-120
         max-[900px]:w-100
-        max-[800px]:h-70 max-[800px]:w-130 max-[800px]:relative max-[800px]:top-90
+        max-[800px]:h-70 max-[800px]:w-130 max-[800px]:relative max-[800px]:top-130 max-[800px]:mb-140
         ${!isForecastOn ? "showForecast cursor-none":"hideForecast"}
       `}>
             <div className = "relative no-scrollbar overflow-y-auto left-2   top-0  pl-5 h-full">
