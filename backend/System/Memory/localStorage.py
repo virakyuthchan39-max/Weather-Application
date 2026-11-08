@@ -11,8 +11,9 @@ env_path = root_dir / "DevOp" / ".env.service"
 load_dotenv(dotenv_path=env_path)
 
 # ប្រើ container URL បើរត់ក្នុង Docker, បើមិន → localhost
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-
+REDIS_URL = os.getenv("REDIS_URL")
+if not REDIS_URL:
+    REDIS_URL = "redis://red-dbnf8gff3r2c738g89qg:xHwJlCLyTA5UPyac94xvW5p0lso2lwkR@red-dbnf8gff3r2c738g89qg:6379"
 redis_client: redis.Redis = redis.from_url(REDIS_URL, decode_responses=True)
 
 
