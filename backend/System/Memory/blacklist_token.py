@@ -26,7 +26,7 @@ async def blacklist_token(token: str) -> None:
             ttl = int(exp - datetime.now(timezone.utc).timestamp())
             if ttl > 0:
                 await redis_client.setex(f"blacklist:{token}", ttl, "1")
-                return
+                return None
         # fallback: 7 days
         await redis_client.setex(f"blacklist:{token}", 7 * 24 * 3600, "1")
     except JWTError:
@@ -39,4 +39,4 @@ async def is_blacklisted(token: str) -> bool:
         await redis_client.exists(f"blacklist:{token}") == 1
     except Exception as e:
         print("Error: ",e)
-        return    
+        return False  
