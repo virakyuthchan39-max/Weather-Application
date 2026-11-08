@@ -10,7 +10,7 @@ root_dir = Path(__file__).resolve().parents[0]
 env_path = root_dir / "DevOp" / ".env.service"
 load_dotenv(dotenv_path=env_path)
 
-REDIS_URL = os.getenv("REDIS_URL","")
+REDIS_URL = os.getenv("REDIS_URL")
 if not REDIS_URL:
     REDIS_URL = "redis://red-dbnf8gff3r2c738g89qg:xHwJlCLyTA5UPyac94xvW5p0lso2lwkR@red-dbnf8gff3r2c738g89qg:6379"
     
