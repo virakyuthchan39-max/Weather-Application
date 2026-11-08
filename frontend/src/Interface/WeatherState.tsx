@@ -20,11 +20,9 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
   
   useEffect(() => {
     if (!weather) return;
-    
     // ចំណាំ៖ ត្រូវប្រាកដថា weather.temperature.feel_like_level មានពិត
     const level = weather.temperature.feel_like_level?.toLowerCase() || "";
     const modePath = isDarkMode ? "daymode" : "darkmode";
-    
     if (level === "hot" || level === "extremely hot") {
       setFeelLike("/Icon/weather icon/feature/hot.svg");
     } else if (level === "cold" || level === "extremely cold") {

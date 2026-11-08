@@ -3,3 +3,4 @@ infrastructure/
 ref/
 notebook.*
 image.*
+.gitignore

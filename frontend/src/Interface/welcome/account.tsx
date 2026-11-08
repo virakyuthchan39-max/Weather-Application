@@ -181,8 +181,6 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
       {/* Background Music */}
       <BackgroundMusic stop={stopMusic} />
 
-
-      {/* Background Video — STAYS MOUNTED across all views */}
       <video
         autoPlay
         loop

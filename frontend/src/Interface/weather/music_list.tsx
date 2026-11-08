@@ -195,7 +195,7 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
     <div 
     onClick={(e) => e.stopPropagation()}
     className={`fixed inset-0 z-200 h-full  flex items-center justify-center backdrop-blur-[2px] ${!isDarkMode ? "bg-black":"bg-white"} transition-opacity duration-300`}>
-     <div className={` animate-modal-pop  w-full h-full rounded-3xl p-6  text-white  hide-scrollbar shadow-2xl`}>
+     <div className={` animate-modal-pop w-full h-full rounded-3xl p-6  text-white  hide-scrollbar shadow-2xl`}>
       <video 
           autoPlay 
           loop 
@@ -354,7 +354,8 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
               >
                 {track.name}
               {currentTrack !== track.path ? <img src={track.album} 
-              className = {`w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full`} alt = "Music Album"/> : undefined}
+              className = {`
+              w-8 h-8 drop-shadow-lg/50 object-cover ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full`} alt = "Music Album"/> : undefined}
 
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                   alt = "Volume Music" 

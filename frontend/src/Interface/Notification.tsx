@@ -156,7 +156,22 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
 
         <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-4">
           {notifications.length === 0 ? (
-            <p className="text-center text-4xl  absolute top-[50%] bottom-0 right-0 left-0 italic opacity-70">No notifications yet.</p>
+            <>
+              <picture>
+                  <source srcSet="/Background/feature/weather/avif/not_found.avif" type="image/avif" />
+                  <source srcSet="/Background/feature/weather/webp/not_found.webp" type="image/webp" />
+                  <img 
+                    src="/Background/feature/weather/webp/not_found.webp" 
+                    alt="anime girl question mark" 
+                    className= {`w-50 opacity-80 relative drop-shadow-lg/20 ${!isDarkMode ? "drop-shadow-white":""} top-20 left-[32.5%] h-50 scale-125 object-contain 
+                    max-[500px]:left-[30%]`}
+                  />
+            </picture>
+              <p className="text-center text-2xl  absolute top-[60%] bottom-0 right-0 left-0 italic opacity-70"
+              >No notifications yet.
+              
+              </p>
+            </>
           ) : (
             notifications.map((notif) => {
               const colors = getColorClasses(notif.color);

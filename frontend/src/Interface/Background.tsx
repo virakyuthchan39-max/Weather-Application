@@ -107,6 +107,7 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
     <div className="absolute inset-0 z-0 pointer-events-none">
       <video
         key={videoName}
+        preload="metadata"
         autoPlay
         loop
         muted

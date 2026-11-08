@@ -251,11 +251,11 @@ export const SignUp: React.FC<SignUpProps> = ({
               placeholder="First Name"
               value={formData.firstName}
               onChange={handleChange}
-              maxLength={8}
+              maxLength={26}
               required
               className = {reuse_form}
             />
-            <span className = {`${formData.firstName.length === 8 ? "text-red-500":"text-white"} font-bold opacity-70`}>{formData.firstName.length}/8</span>
+            <span className = {`${formData.firstName.length >= 25 ? "text-red-500":"text-white"} font-bold opacity-70`}>{formData.firstName.length}/25</span>
           </div>
           <div className="flex-1">
             <label className= {reuse_label}>Last Name</label>
@@ -263,14 +263,14 @@ export const SignUp: React.FC<SignUpProps> = ({
               autoComplete='family-name'
               type="text"
               name="lastName"
-              maxLength={8}
+              maxLength={26}
               placeholder="Last Name"
               value={formData.lastName}
               onChange={handleChange}
               required
               className = {reuse_form}
             />
-                <span className = {`${formData.lastName.length=== 8 ? "text-red-500":"text-white"} font-bold opacity-70`}>{formData.lastName.length}/8</span>
+                <span className = {`${formData.lastName.length >= 25 ? "text-red-500":"text-white"} font-bold opacity-70`}>{formData.lastName.length}/25</span>
           </div>
         </div>
 

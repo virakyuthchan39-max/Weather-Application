@@ -52,7 +52,6 @@ const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon,
             width= "100%"
             height="100%"
             src={mapUrl}
-            loading="lazy"
             className="w-[calc(100%+70px)] h-[calc(100%+200px)] -ml-14 -mt-12.5 border-0"
             />
          
@@ -77,19 +76,23 @@ const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon,
              `}>Weather Data Power By:</span> 
                    <span className ={`text-xl  relative text-shadow-lg/30  my-3 top-100 right-40  flex text-slate-200/80
                     max-[500px]:right-20`}>Open Weather
-                      <img src ="/Icon/weather icon/feature/openweather-logo.svg" className = {`w-20  h-20 relative flex  -top-6 ml-3  ${!isDarkMode ? "drop-shadow-white drop-shadow-lg/30":"drop-shadow-black drop-shadow-lg/80"}
+                      <img 
+                      loading="lazy"
+                      src ="/Icon/weather icon/feature/openweather-logo.svg" className = {`w-20  h-20 relative flex  -top-6 ml-3  ${!isDarkMode ? "drop-shadow-white drop-shadow-lg/30":"drop-shadow-black drop-shadow-lg/80"}
                       max-[600px]:w-18 max-[600px]:h-18 max-[600px]:left-0 max-[600px]:my-0
                       max-[400px]:left-0 max-[400px]:-top-6
                       `}  alt= "OpenWeather" />
                     </span>
-            <span className = {`text-xl  relative text-shadow-lg/30   top-88 right-40  flex ${!isDarkMode ? "text-white":'text-black'}
+            <span
+             className = {`text-xl  relative text-shadow-lg/30   top-88 right-40  flex ${!isDarkMode ? "text-white":'text-black'}
              max-[600px]:text-xl max-[600px]:block
              max-[500px]:right-20
              `}>Location Data Power By:</span>
                   <span className = {`text-xl relative text-shadow-lg/30 mt-3 mb-100 flex top-88 right-40 text-slate-200/80
                     max-[500px]:right-20`}>Google Maps
-                      <img src ="/Icon/weather icon/feature/google-maps.svg" className = {`w-6  h-6 relative flex top-0 ml-3  ${!isDarkMode ? "drop-shadow-white drop-shadow-lg/30":"drop-shadow-black drop-shadow-lg/80"}
-                      
+                      <img 
+                      loading="lazy"
+                      src ="/Icon/weather icon/feature/google-maps.svg" className = {`w-6  h-6 relative flex top-0 ml-3  ${!isDarkMode ? "drop-shadow-white drop-shadow-lg/30":"drop-shadow-black drop-shadow-lg/80"}    
                       max-[600px]:w-7 max-[600px]:h-7 max-[600px]:left-0 max-[600px]:-my-1
                       max-[400px]:w-6 max-[400px]:h-6 max-[400px]:left-0 max-[400px]:top-0
                       `}  alt= "Google Maps" />

@@ -112,7 +112,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm">
         <div
           ref={boxRef}
-          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full max-[2000px]:scale-100 mx-4 border border-white/10
+          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full max-[2000px]:scale-85 mx-4 border border-white/10
             max-[1000px]:scale-85
             ${isDarkMode ? "bg-white/50 text-black" : "bg-black/50 text-white"}`}
         >
@@ -146,9 +146,9 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
             <input 
             disabled={isNameEdite}
             onChange={handleEditName}
-            className="text-xl font-bold focus:outline-none text-center mb-2 w-50"
+            className="text-xl font-bold focus:outline-none text-center mb-2 w-45"
            minLength={3}
-           maxLength={16} 
+           maxLength={51} 
             value={ localName} />
             <button
                 onClick={() => {playButtonSound(),setNameEdite(!isNameEdite)}}
@@ -172,8 +172,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
           {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-8 ttext-lg \
           max-[500px]:text-md max-[500px]:-left-1 ">Your name would be at least 3 characters</span>
           :
-           ( safeName.length >= 16 ? <span className = "text-nowrap text-red-500 text-center mx-6 my-5  relative bottom-4 left-2 text-lg \
-           max-[500px]:text-sm max-[500px]:-left-2">Your name can be only 16 characters at the limit</span>:"")
+           ( safeName.length >= 51 ? <span className = "text-nowrap text-red-500 text-center mx-6 my-5  relative bottom-4 left-2 text-lg \
+           max-[500px]:text-sm max-[500px]:-left-2">Your name can be only 50 characters at the limit</span>:"")
           
           }
           <button
@@ -227,7 +227,11 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   <div className = "mb-3">
                       <span className="text-sm font-bold opacity-70">Location:</span>
                       <p className="text-md italic opacity-90">
-                      { (location.city !== undefined || location.country !== undefined )? `${location.city}, ${location.country}`:"Unknown"}
+                      { 
+                      (location.city !== undefined || location.country !== undefined ) ?
+                       `${location.city} ${location.country !== undefined || location.country !== "" ?  `, ${location.country}`:""}`
+                       :
+                       "Unknown"}
                       </p>
                   </div>
                   <div>
@@ -269,9 +273,21 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
               />
           {showDelete && (
         <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
-          <div className={`p-8 rounded-2xl shadow-2xl max-w-sm w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
-            <h3 className="text-xl block font-bold mb-6 text-center">
+          <div className={`p-8 rounded-2xl shadow-2xl max-w-lg w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
+            <h3 className="text-xl block font-bold mb-6 text-center 
+             max-[700px]:text-lg">
               Are you sure you want to delete your own account?
+              <picture>
+                  <source srcSet="/Background/feature/weather/avif/cry_girl.avif" type="image/avif" />
+                  <source srcSet="/Background/feature/weather/webp/cry_girl.webp" type="image/webp" />
+                  <img 
+                    src="/Background/feature/weather/webp/not_found.webp" 
+                    alt="anime girl question mark" 
+                    loading="lazy"
+                    className="w-30 opacity-80 relative drop-shadow-lg/20  drop-shadow-blue-400 top-0 left-[35%] h-30 object-contain 
+                    max-[500px]:left-[30%]" 
+                  />
+            </picture>
               <span className = "block text-red-500 my-2 text-sm">
               Your data might be vanishing during  account execution
               </span>

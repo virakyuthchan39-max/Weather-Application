@@ -1240,15 +1240,26 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
       {/* ---------- Logout Modal ---------- */}
       {showLogoutModal && (
         <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
-          <div className={`p-8 rounded-2xl shadow-2xl max-w-sm w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
-            <h3 className="text-xl block font-bold mb-6 text-center">
+          <div className={`p-8 rounded-2xl shadow-2xl max-w-lg w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
+            <h3 className="text-xl block font-bold mb-6 text-center
+            max-[700px]:text-lg">
               Are you sure you want to logout your own account?
+              <picture>
+                  <source srcSet="/Background/feature/weather/avif/suprise_girl.avif" type="image/avif" />
+                  <source srcSet="/Background/feature/weather/webp/suprise_girl.webp" type="image/webp" />
+                  <img 
+                    src="/Background/feature/weather/webp/not_found.webp" 
+                    alt="anime girl question mark" 
+                    className="w-30 opacity-80 relative drop-shadow-lg/20  drop-shadow-blue-400 top-5 scale-120 left-[35%] h-30 object-contain 
+                    max-[500px]:left-[30%]" 
+                  />
+            </picture>
               <span className = "block text-red-500 my-2 text-sm">
-              Your data might be vanishing during  account execution
+              Your data still contain in our database so it cannot be vanishing!
               </span>
             </h3>
             
-            <div className="flex justify-center cursor-pointer gap-6">
+            <div className="flex justify-center cursor-pointer gap-20">
               <button 
                 disabled={logouting}
                 onClick={handleConfirmLogout}

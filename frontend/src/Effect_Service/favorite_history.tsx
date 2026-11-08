@@ -120,7 +120,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
       <div
        onClick={(e) => {e.stopPropagation()}}
         className={`
-          animate-modal-pop w-[95vw] max-w-2xl p-6 rounded-3xl shadow-2xl flex flex-col max-h-[85vh] backdrop-blur-md ${
+          animate-modal-pop w-[95vw] max-w-2xl p-6 rounded-3xl shadow-2xl flex flex-col backdrop-blur-md ${
             !isDarkMode
               ? "bg-black/80 text-white"
               : "bg-white/80 text-black"
@@ -148,7 +148,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
         {refresh ?
           <p
          className = {`text-md my-4 border-4 p-1 w-18 rounded-xl border-solid absolute transition-all duration-500  ${!isDarkMode ? "text-white":"text-black"}
-          max-[500px]:top-1
+          max-[500px]:top-1 max-[500px]:w-22
           `}>Updated</p>
           :
           (error && count !== 0 )&& (
@@ -160,7 +160,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
       )
           }
         
-        {/* ✅ 2. Fixed the Refresh Button onClick */}
+   
         <button 
           onClick={onRefresh}
           className="absolute right-8 max-[500px]:right-6 hover:scale-95 active:scale-90"
@@ -173,9 +173,24 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
         </button>
        
         {/* Scrollable list container */}
-        <div className="flex-1 overflow-y-auto hide-scrollbar h-full flex flex-col gap-3 mb-4 pr-1">
+        <div className="flex-1 overflow-y-auto hide-scrollbar h-full min-h-[50vh] flex flex-col gap-3 mb-4 pr-1
+        max-[500px]:min-h-[40vh]">
           {favList.length === 0 ? (
-            <p className="text-center italic opacity-70 mt-4">No favorites yet.</p>
+            <>
+            <div className = "relative top-35">
+              <picture>
+                    <source srcSet="/Background/feature/weather/avif/fav_not_found.avif" type="image/avif" />
+                    <source srcSet="/Background/feature/weather/webp/fav_not_found.webp" type="image/webp" />
+                    <img 
+                      src="/Background/feature/weather/webp/not_found.webp" 
+                      alt="anime girl question mark" 
+                      className= {`w-20 opacity-80 relative drop-shadow-lg/20 ${!isDarkMode ? "drop-shadow-blue-400":""} bottom-2 left-[42.5%] h-20 scale-200  object-contain 
+                      max-[500px]:left-[40%]`}
+                    />
+              </picture>
+              <p className="text-center mt-5 italic opacity-70">No favorites yet.</p>
+            </div>
+            </>
           ) : (
            favList.map((fav) => {
 
