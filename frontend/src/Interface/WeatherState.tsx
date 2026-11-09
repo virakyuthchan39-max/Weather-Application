@@ -140,11 +140,11 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
           <span className="mx-10 relative flex -right-8
           max-[500px]:-right-4">
               <img
-                          src={weather.location.country_code !== "" ? `https://flagcdn.com/w80/${weather.location.country_code.toLowerCase()}.png` : "/Icon/weather icon/feature/antartica_flag.svg"}
-                          alt="Country Flag"
-                          className="w-7 h-7 drop-shadow-lg/20 bottom-1 ml-2 object-contain rounded-sm relative
-                          max-[500px]:w-9 max-[500px]:h-9 max-[500px]:bottom-2
-                          max-[400px]:mx-2.5 max-[400px]:bottom-2 max-[400px]:right-2"/>
+                  src={weather.location.country_code !== "" ? `https://flagcdn.com/w80/${weather.location.country_code.toLowerCase()}.png` : "/Icon/weather icon/feature/antartica_flag.svg"}
+                  alt="Country Flag"
+                  className="w-7 h-7 drop-shadow-lg/20 bottom-1 ml-2 object-contain rounded-sm relative
+                  max-[500px]:w-9 max-[500px]:h-9 max-[500px]:bottom-2
+                  max-[400px]:mx-2.5 max-[400px]:bottom-2 max-[400px]:right-2"/>
           </span>
           {formatWeatherDataTime(weather.datetime.dt, weather.datetime.offset)}
         </span>

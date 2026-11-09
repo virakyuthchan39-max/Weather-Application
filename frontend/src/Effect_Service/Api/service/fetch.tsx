@@ -1,3 +1,5 @@
+
+
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
 
 /* ---------- Request / Response types ---------- */
@@ -6,6 +8,7 @@ export interface CreateUserRequest {
   last_name: string;    // 3–20
   gmail: string;
   password: string;     // 8–400
+  recaptcha_token: string
 }
 
 export interface LoginUserRequest {
@@ -167,7 +170,7 @@ export async function logoutFacebook(payload: LogoutUserRequest): Promise<Logout
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}` // ✅ ត្រូវការ Token តាម Backend
+        "Authorization": `Bearer ${token}`
       },
       body: JSON.stringify(payload),
     });
@@ -187,8 +190,6 @@ export const getUserInfo = (): UserInfo | null => {
 export const clearUserInfo = () => localStorage.removeItem("user_info");
 
 
-// delete account
-// ...existing imports/exports...
 
 export interface DeleteAccountRequest {
   gmail: string;

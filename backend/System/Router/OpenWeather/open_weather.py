@@ -140,7 +140,8 @@ def clean_territory_name(name: str):
         " gun",
         " shi",
         " xian",
-        " zhen"
+        " zhen",
+        " capital"
     ]
 
     cleaned_lower = cleaned.lower()
@@ -172,7 +173,8 @@ def clean_country_name(name: str):
         "palestine, state of": "Palestine" ,
         "SVALBARD AND JAN MAYEN".lower():"Norway",
         "HOLY SEE (VATICAN CITY STATE)".lower():"Vatican",
-        "CONGO, THE DEMOCRATIC REPUBLIC OF THE".lower():"Congo"
+        "CONGO, THE DEMOCRATIC REPUBLIC OF THE".lower():"Congo",
+        "BRUNEI DARUSSALAM".lower(): "Brunei"
     }
     
     name_lower = name.lower().strip()

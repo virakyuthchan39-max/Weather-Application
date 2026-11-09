@@ -40,7 +40,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
     setErrorMsg('');
     if (!file) return;
 
-    const allowed = ['image/png', 'image/jpeg', 'image/avif', 'video/webm'];
+    const allowed = ['image/png', 'image/jpeg', 'image/avif', 'image/webp','video/webm'];
     if (!allowed.includes(file.type)) {
       setErrorMsg('Only PNG, JPEG, AVIF, WEBM allowed.');
       return;
@@ -280,7 +280,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
               <div
                 className="absolute inset-0 flex items-center justify-center pointer-events-none"
               >
-                <span className="text-cyan-300 text-xs font-bold opacity-70">
+                <span className="text-cyan-400 text-shadow-lg/50 text-lg font-bold opacity-90">
                   drag me
                 </span>
               </div>
@@ -325,9 +325,13 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
         </div>
 
         {currentProfile && !imageUrl && (
-          <p className="text-center text-xs opacity-60 mt-3">
-            Current picture will be replaced
-          </p>
+          <>
+              <p className="text-center block text-xs opacity-60 mt-3">
+                Current picture will be replaced
+            
+              </p>
+              <span className = "text-center block text-sm opacity-60 mt-3">The picture object would be at the center</span>
+          </>
         )}
       </div>
     </div>

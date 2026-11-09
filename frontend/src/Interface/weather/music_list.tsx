@@ -1,6 +1,7 @@
 import React ,{useState,useEffect,useRef} from 'react';
 import '../weather.css';
 import { playAnimeClick,playButtonSound, } from '../../Effect_Service/sound_effect';
+import { getPersonalSong,savePersonalSong } from '../../Effect_Service/Api/service/personal_fetch';
 
 const TRACKS = [
   { id: 1, name: "Calm Piano", path: "/Audio/Music/weather/relax/Calm_Panio.mp3",album:"/Background/feature/music/avif/relax/calm_piano.avif" },
@@ -35,6 +36,7 @@ interface AudioVisualizerProps {
   audioRef: React.MutableRefObject<HTMLAudioElement | null>;
   currentTrack: string;
   isDarkMode: boolean;
+
 }
 
 // ──────── Module-level singletons (រស់ពេញ app lifecycle) ────────
@@ -145,6 +147,7 @@ export const ALL_TRACKS = [...ORC, ...TRACKS, ...EDM, ...Musician];
 interface MusicListProps {
   isOpen: boolean;
   loop: boolean;
+  user: any;
   random: boolean;
   isDarkMode: boolean;
   volumeSlide: (e:React.ChangeEvent<HTMLInputElement>) => void;
@@ -158,15 +161,24 @@ interface MusicListProps {
    audioRef: React.MutableRefObject<HTMLAudioElement | null>; 
 }
 
-const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSlide, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
+const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSlide,user, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
 
   const handleCloseBanner = () =>{
     playButtonSound();
     onClose();
   }
-  const handleSelect = (track:string) =>{
+  const handleSelect = async (track:string) =>{
     playAnimeClick();
     onSelect(track);
+    try{
+      await savePersonalSong({
+      id: user.id,
+      gmail: user.gmail,
+      account_type: user.account_type,
+      song: track
+    })
+  }catch(err){console.log("Failed to save personal song:", err)}
+    
   }
   const [currentTime,setCurrentTime] = useState(0)
   const [duration,setDuration] = useState(0)
@@ -326,7 +338,7 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
             </div>
         
         </div> 
-     <div className = "flex gap-15 border-t-3 pt-4 mt-5  w-full overflow-y-auto no-scrollbar h-full \
+     <div className = "flex gap-15 border-t-3 border-white/20 pt-4 mt-5  w-full overflow-y-auto no-scrollbar h-full \
      max-[800px]:gap-3 \
      max-[700px]:block  \
      max-[1800px]:grid max-[1800px]:grid-cols-3 max-[1800px]:justify-items-center max-[1800px]:content-normal \

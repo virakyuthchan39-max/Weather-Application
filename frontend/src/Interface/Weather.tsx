@@ -26,6 +26,10 @@ import { deleteGithubAccount } from '../Effect_Service/Api/ThirdParty/github_fet
 import { deleteFacebookAccount } from '../Effect_Service/Api/ThirdParty/facebook_fetch';
 import { clearUserInfo } from '../Effect_Service/Api/service/fetch';
 import PersonalInfo from './weather/personal.tsx';
+import { getPersonalSong } from '../Effect_Service/Api/service/personal_fetch';
+import Feedback from './weather/feedback';
+
+
 interface WeatherProps {
   user: {
     id: number;
@@ -42,12 +46,13 @@ interface WeatherProps {
   onDetail?: () => void;
 }
 
-const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail }) => {
+const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail }) => {
    const user_id = user.id;
   const email = user.gmail;
   const account_type = user.account_type;
   const username = user.full_name;
   const profile_user = user.profile
+
   // share the music
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const {
@@ -71,6 +76,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
   const [logouting,setLogouting] = useState(false);
   const [LevelIcon, setLevelIcon] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false); //show feedback
 
   const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -390,7 +396,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
 
   //play the music switching
   const [showMusicModal, setShowMusicModal] = useState(false);
-  const [currentMusic, setCurrentMusic] = useState("/Audio/Music/weather/Stay_justin_bieber.mp3");
+  const [currentMusic, setCurrentMusic] = useState(  "/Audio/Music/weather/Stay_justin_bieber.mp3");
    const handleChangeMusic = () =>{
     playButtonSound();
     setShowMusicModal(true);
@@ -748,7 +754,23 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
       setIsDeleting(false);
     }
   };
-
+//  pull the last click music
+  useEffect (() =>{
+    let mount = true;
+    const loadSong = async () =>{
+        try{
+          const res = await getPersonalSong(user_id,email,account_type);
+          if(!mount) return 
+          if (res?.user_info?.song){
+            setCurrentMusic(res.user_info.song);
+          }
+        }catch(err) {
+          console.log("No personal song yet. using default", err);
+        }
+    }
+    loadSong()
+    return () => {mount = false}
+  },[user_id,email,account_type])
 
   return (
 <div className={`relative font-weather overflow-y-auto min-h-screen w-full font-welcome transition-colors duration-500
@@ -784,7 +806,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
           max-[400px]:w-60 max-[400px]:text-[0.8rem] max-[400px]:border
         `}
       >
-        <div className= {`flex mb-10 mt-20 text-[1.4em] font-extrabold text-nowrap ${!isDarkMode ? "text-white":"text-black"} max-[400px]:mt-15 max-[400px]:text-[1.1rem] relative max-[400px]:right-2 `}>
+        <div className= {`flex mb-10 mt-20 text-[1.4em]  font-extrabold text-nowrap ${!isDarkMode ? "text-white":"text-black"} max-[400px]:mt-15 max-[400px]:text-[1.1rem] relative max-[400px]:right-2 `}>
           <span className="animate-[spin_2s_linear_infinite] -left-1  transition-all duration-400 absolute">☀</span>
           <h2 className="ml-6 border-b-2  border-dashed text-linear-to-r from-cyan-400 to-blue-600">
             Weather Application
@@ -971,10 +993,13 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                         className = "pl-1 relative bottom-0.5 left-1 w-8 h-8 drop-shadow-lg/20 "
                         />       
                      </span>      
-                   <div className = "mt-5  font-bold gap-4 mb-70  relative block justify-around max-[400px]:text-sm">
+                   <div className = "mt-5  font-bold gap-4 mb-70 ml-10 relative block justify-around max-[400px]:text-sm">
                     <button 
-                        onClick = {handleSummaryClick}
-                        className = {`transition-all duration-400 block text-center  px-20 py-3 rounded-[10px] border-b-8 \
+                        onClick={() => { playButtonSound(); setShowFeedback(true); }}
+                        className = {`transition-all duration-400 block text-center  px-10 py-3 rounded-[10px] border-b-8 \
+                      
+                          max-[800px]:px-10
+                           max-[500px]:ml-5 ma
                           ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
                         hover:border-b-7 hover:translate-y-1  \
                         active:border-b-0 active:text-blue-200 active:translate-y-2`}>FeedBack</button>
@@ -1044,8 +1069,9 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
 
     <main className="relative z-10 font-welcome flex min-h-screen items-center justify-center p-8">
         <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
-        max-[600px]:right-20 max-[600px]:w-80
-        max-[500px]:w-65
+        max-[700px]:w-80
+        max-[600px]:right-20 max-[600px]:w-70
+        max-[500px]:w-55
         max-[400px]:w-50 max-[400px]:right-15">
           <input
             type="text"
@@ -1092,14 +1118,15 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
              {hasUnreadNotif && (
                <>
                  <div className={`animate-ping ${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-200'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2`}></div>
-                 <div className={`${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-400'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2`}></div>
+                 <div className={`${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-400'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2 max-[400px]:w-2.5 max-[400px]:h-2.5`}></div>
                </>
              )}
         </button>
         <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
         max-[1100px]:left-5
         max-[800px]:absolute max-[800px]:top-30
-        max-[500px]:left-5 max-[500px]:top-35`}>
+        max-[500px]:left-5 max-[500px]:top-35
+        max-[400px]:left-10`}>
           <h1 className={`text-4xl flex ${isDarkMode ? "text-black" : "text-white"}
           max-[500px]:text-2xl
           max-[600px]: text-3xl
@@ -1167,7 +1194,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                     :
                     weather?.temperature.kelvin.toFixed(1) + " °K")}
           </h1>
-         <div className= "block px-15 relative text-3xl -top-30 \
+         <div className= "block px-15 text-nowrap relative text-3xl -top-30 \
          max-[400px]:px-0 max-[400px]:-top-10">
               <h1 className={`text-4 mb-3 text-nowrap ${isDarkMode ? "text-black" : "text-white"}\
               max-[1000px]:text-[1.2rem]
@@ -1180,7 +1207,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                 {liveClock || <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 ${!isDarkMode ? "bg-white":"bg-black"} transition-all `}></span>}
                 <p className = {`text-3xl ml-8 ${isDarkMode  ? "text-black" : "text-gray-50"}
               max-[1000px]:text-[1.2rem]
-               max-[400px]:mb-3 max-[400px]:text-xl  text-shadow-lg/20  max-[400px]:pl-1.5`}>{weather?.weather.daytime}
+               max-[400px]:mb-3 max-[400px]:text-xl max-[400px]:ml-5  text-shadow-lg/20  max-[400px]:pl-1.5`}>{weather?.weather.daytime}
                 </p>
                 {
                weather?.weather.daytime !== undefined ?
@@ -1190,7 +1217,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                 (weather?.weather.daytime.toLowerCase().includes("day") ? "/Icon/weather icon/feature/daymode/light_black.svg" : "/Icon/weather icon/feature/daymode/darkmoon.svg" )} 
 
                 className = "w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[400px]:pb-2 max-[1000px]:bottom-2 \
-                max-[500px]:bottom-1.5"
+                max-[500px]:bottom-1.5 max-[400px]:bottom-0.5"
                 alt = "Mode icon"/>
                 : 
                 <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-10 py-4 rounded-sm animate-pulse durataion-400 transition-all`}/>
@@ -1208,7 +1235,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                 : (isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/darkmode/darkmode_favorite.svg")
             } 
             className={`fixed top-4 right-5  cursor-pointer ${isDarkMode ? "w-12 h-12" : "w-13 h-13"} \
-            max-[400px]:w-8 max-[400px]:h-8 max-[400px]:top-5.5 max-[400px]:right-2`}
+            max-[400px]:w-10 max-[400px]:h-10 max-[400px]:top-5.5 max-[400px]:right-1`}
         
           />
         </button>
@@ -1216,6 +1243,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
         max-[1200px]:w-120
         max-[900px]:w-100
         max-[800px]:h-70 max-[800px]:w-130 max-[800px]:relative max-[800px]:top-130 max-[800px]:mb-140
+        max-[500px]:left-0
         ${!isForecastOn ? "showForecast cursor-none":"hideForecast"}
       `}>
             <div className = "relative no-scrollbar overflow-y-auto left-2   top-0  pl-5 h-full">
@@ -1250,7 +1278,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
                   <img 
                     src="/Background/feature/weather/webp/not_found.webp" 
                     alt="anime girl question mark" 
-                    className="w-30 opacity-80 relative drop-shadow-lg/20  drop-shadow-blue-400 top-5 scale-120 left-[35%] h-30 object-contain 
+                    className="w-30  opacity-80 relative drop-shadow-lg/20  drop-shadow-blue-400 top-5 scale-120 left-[35%] h-30 object-contain 
                     max-[500px]:left-[30%]" 
                   />
             </picture>
@@ -1299,6 +1327,7 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
             isMusicStart={isMusicStart}
             onClose={() => setShowMusicModal(false)} 
             currentTrack={currentMusic}
+            user={user}
             onSelect={(path) => setCurrentMusic(path)}
             audioRef={audioRef}
           />
@@ -1344,7 +1373,12 @@ const Weather: React.FC<WeatherProps> = ({ user,onLogout, onUserUpdate,onDetail 
       onDelete={() => { setShowPersonalInfo(false); handleDeleteAccount(); }}
       onUserUpdate={onUserUpdate}  
   />
-
+  <Feedback
+      isOpen={showFeedback}
+      onClose={() => setShowFeedback(false)}
+      isDarkMode={isDarkMode}
+      user={user}
+  />
     </div>
   );
 };

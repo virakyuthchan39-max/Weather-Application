@@ -73,6 +73,14 @@ class PersonalInfo(SQLModel, table=True, ):
     change_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     profile: Annotated[str,Field(default =None)]
     bio: Annotated[str,Field(default=None)]
+    
+class PersonalSong(SQLModel,table=True):
+    __tablename__ = "personal_song"
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    gmail: Annotated[str, Field(default=None,index=True)]
+    account_type: Annotated[str, Field(default=None)]
+    change_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
+    song: Annotated[str,Field(default="")]
 
 class FeedBackByUser(SQLModel, table=True, ):
     __tablename__ = "feedback"
@@ -81,3 +89,4 @@ class FeedBackByUser(SQLModel, table=True, ):
     account_type: Annotated[str, Field(default=None)]
     sended_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     message: Annotated[str,Field(default=None,max_length=(255))]
+    image: Annotated[Optional[str],Field(default="")]

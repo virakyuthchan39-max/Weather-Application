@@ -27,7 +27,7 @@ interface PersonalInfoProps {
   showDelete: boolean
   onDelete:() => void;
   onDeleteShow: () => void;
-  onUserUpdate?: (updated: { profile: string; bio: string }) => void;
+  onUserUpdate?: (updated: { profile: string; bio: string ,full_name:string}) => void;
 
 }
 
@@ -51,6 +51,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       account_type: user.account_type,
       bio:  localBio,
       profile: localProfile || user.profile || "",
+    
     });
     setLocalProfile(res.user_info.profile);
     setLocalBio(res.user_info.bio);
@@ -61,6 +62,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       onUserUpdate({
         profile: res.user_info.profile,
         bio: res.user_info.bio,
+        full_name: res.user_info.full_name,
       });
     }
 
@@ -167,7 +169,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   active:scale-95 transition-all duration-300`}
                   alt="Edite icon"/>
           </button>
-            <p className="text-sm opacity-70">{user.gmail}</p>
+            <p className="text-md opacity-70">{user.gmail}</p>
           </div>
           {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-8 ttext-lg \
           max-[500px]:text-md max-[500px]:-left-1 ">Your name would be at least 3 characters</span>

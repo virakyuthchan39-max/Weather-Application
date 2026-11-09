@@ -25,8 +25,7 @@ async def cache_get(key: str) -> Optional[dict]:
     except Exception as e:
         print(f"[cache_get] {e}")
         return None
-
-
+    
 async def cache_set(key: str, value: dict, ttl: int = 600) -> None:
     try:
         await redis_client.setex(key, ttl, json.dumps(value))

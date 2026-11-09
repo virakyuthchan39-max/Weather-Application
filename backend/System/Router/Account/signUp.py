@@ -19,6 +19,7 @@ from Security.Encryption.refresh_token import (
     blacklist_token,
     bearer_scheme,
 )
+from Security.ThirdParty.recaptcha.recaptcha import verify_recaptcha
 import asyncio
 
 router = APIRouter()
@@ -31,7 +32,7 @@ class CreateUserRequest(BaseModel):
     last_name: Annotated[str,Field(max_length=20,min_length=3)]
     gmail: EmailStr
     password: Annotated[str,Field(min_length=8,max_length=72)]
-
+    recaptcha_token: str
 
 class CreateSchema(BaseModel):
     id: int
@@ -67,7 +68,16 @@ async def Create_User(
           ***Gmail*** would be EmailStr
           ***Password*** would be Str and at least 8 character range.
     """
-
+    # verify the recapcha bot
+    recaptcha_response = verify_recaptcha(userAccount.recaptcha_token)
+    if not recaptcha_response.get("success") or recaptcha_response.get("score",0.0) < 0.5:
+       raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="reCAPTCHA verification failed. Potential bot activity detected."
+        )
+    if recaptcha_response.get("action") != "signin_action":
+        raise HTTPException(status_code=400, detail="Invalid reCAPTCHA action")
+    
     query = await db.scalars(select(UserSignIn).where(UserSignIn.gmail == userAccount.gmail))
     if query.first():
         raise HTTPException(

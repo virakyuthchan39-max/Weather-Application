@@ -120,7 +120,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
       <div
        onClick={(e) => {e.stopPropagation()}}
         className={`
-          animate-modal-pop w-[95vw] max-w-2xl p-6 rounded-3xl shadow-2xl flex flex-col backdrop-blur-md ${
+          animate-modal-pop w-[95vw] max-w-2xl p-6 rounded-3xl shadow-2xl max-h-[85vh] flex flex-col backdrop-blur-md ${
             !isDarkMode
               ? "bg-black/80 text-white"
               : "bg-white/80 text-black"
@@ -173,11 +173,10 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
         </button>
        
         {/* Scrollable list container */}
-        <div className="flex-1 overflow-y-auto hide-scrollbar h-full min-h-[50vh] flex flex-col gap-3 mb-4 pr-1
-        max-[500px]:min-h-[40vh]">
+        <div className="flex-1  overflow-y-auto hide-scrollbar min-h-[50vh] flex flex-col gap-3 pr-1">
           {favList.length === 0 ? (
             <>
-            <div className = "relative top-35">
+            <div className = "relative  h-full top-35">
               <picture>
                     <source srcSet="/Background/feature/weather/avif/fav_not_found.avif" type="image/avif" />
                     <source srcSet="/Background/feature/weather/webp/fav_not_found.webp" type="image/webp" />
@@ -188,7 +187,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                       max-[500px]:left-[40%]`}
                     />
               </picture>
-              <p className="text-center mt-5 italic opacity-70">No favorites yet.</p>
+              <p className="text-center text-md mt-10 italic opacity-70">No favorites yet.</p>
             </div>
             </>
           ) : (

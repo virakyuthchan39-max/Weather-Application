@@ -4,6 +4,7 @@ import { saveToken, saveUserInfo ,clearUserInfo,clearToken} from '../Effect_Serv
 import Weather from '../Interface/Weather';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
 import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch';
+import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
 
 export const App: React.FC = () => {
   // ទាញយក Object ពី LocalStorage
@@ -124,7 +125,9 @@ export const App: React.FC = () => {
         {user ? (
           <Weather user={user} onLogout={handleLogout}  onUserUpdate={handleUserUpdate}  /> 
         ) : (
-          <Account onLoginSuccess={handleLoginSuccess} onRegisterSuccess={handleRegisterSuccess}/>
+          <GoogleReCaptchaProvider reCaptchaKey="6LeYsxcuAAAAAOSM8xWadSpMcA79STAR6YepgLiX">
+              <Account onLoginSuccess={handleLoginSuccess} onRegisterSuccess={handleRegisterSuccess}/>
+          </GoogleReCaptchaProvider>
         )}
       </div>
     </main>

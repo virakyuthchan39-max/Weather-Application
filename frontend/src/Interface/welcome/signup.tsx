@@ -6,6 +6,7 @@ import { createAccount, saveToken, saveUserInfo, type CreateUserRequest ,UserInf
 
 // fetch the google, github, facebook auth
 import { googleSignIn, requestGoogleIdToken } from '../../Effect_Service/Api/ThirdParty/google_fetch';
+import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import {
   startGithubOAuth,
   saveGithubIntent,
@@ -39,7 +40,7 @@ export const SignUp: React.FC<SignUpProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-
+  const { executeRecaptcha } = useGoogleReCaptcha();
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -49,15 +50,27 @@ export const SignUp: React.FC<SignUpProps> = ({
     e.preventDefault();
     setSuccessMsg('');
     setErrorMsg('');
+    
+    // 1. Check if reCAPTCHA is ready BEFORE setting loading
+    if (!executeRecaptcha) {
+      setErrorMsg("reCAPTCHA not ready yet. Please try again in a moment.");
+      return;
+    }
+
     setLoading(true);
 
     try {
+      // 2. Execute reCAPTCHA INSIDE the try block
+      const recaptchaToken = await executeRecaptcha('signin_action');
+      
       const payload: CreateUserRequest = {
         first_name: formData.firstName,
         last_name: formData.lastName,
         gmail: formData.email,
         password: formData.password,
+        recaptcha_token: recaptchaToken
       };
+      console.log(recaptchaToken)
       
       const res = await createAccount(payload);
       saveToken(res.access_token);
@@ -65,13 +78,15 @@ export const SignUp: React.FC<SignUpProps> = ({
       saveUserInfo(res.user_info);
       onSuccess?.(res.user_info, res.access_token);
       onSubmit?.(formData);
+
     } catch (err) {
+      // 3. This now catches BOTH reCAPTCHA errors and API errors
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
+      // 4. ALWAYS runs, no matter what
       setLoading(false);
     }
   };
-
   const handleSwitch = () => {
     playButtonSound();
     onSwitchToLogin();
