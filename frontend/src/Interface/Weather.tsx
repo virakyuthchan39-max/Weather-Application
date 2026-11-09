@@ -46,7 +46,7 @@ interface WeatherProps {
   onDetail?: () => void;
 }
 
-const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail }) => {
+const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate }) => {
    const user_id = user.id;
   const email = user.gmail;
   const account_type = user.account_type;
@@ -111,7 +111,6 @@ const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail
   const [islocalHour,setIsLocalHours]  = useState(false);
   const [isForecastOn, setIsForecastOn] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isFavoriteCity, setIsFavoriteCity] = useState(true);
 
   const [isMusicStart, setMusicStart] = useState(false);
   const [isEffectOn, setEffectOn] = useState(true);
@@ -250,11 +249,6 @@ const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail
     playSlideOn()
 
 }
-  const handleFavoriteClick = () =>{
-    if(isFavoriteCity) playSlideOn()
-    setIsFavoriteCity(!isFavoriteCity);
-    playSlideOff()
-  }
   const handleModeClick = () =>{
     if(isDarkMode) playSlideOn()
     setIsDarkMode(!isDarkMode);
@@ -1251,7 +1245,6 @@ const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail
                     isLocalHour = {islocalHour}
                     isWindySecond={isWindySecond}
                     isKelvin={isKevin}
-                    isCelsius={isCelsius}
                     isfarh= {isfarh} 
                     isKm={isKm}
                     isMile={isMile}
@@ -1336,11 +1329,10 @@ const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail
         count={count}
         isKm={isKm}
         isWindySecond={isWindySecond}
-        isKelvin={isKevin}
+
         isMile= {isMile}
         refresh={refresh}
         islocalHour={islocalHour}
-        weather={weather}
         onRefresh={handleRefresh}
         onSearch={handleSearchFromHistory}
         isCelsius ={isCelsius}
@@ -1367,7 +1359,6 @@ const Weather: React.FC<WeatherProps> =  ({ user,onLogout, onUserUpdate,onDetail
       user={user}
       isDelete={isDeleting}
       location={locationUser}
-      onEdit={() => {}}
       showDelete={showDelete}
       onDeleteShow={handleShowDelete}
       onDelete={() => { setShowPersonalInfo(false); handleDeleteAccount(); }}

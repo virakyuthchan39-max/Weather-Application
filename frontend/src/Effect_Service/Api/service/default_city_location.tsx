@@ -1,5 +1,4 @@
 const BASE_URL="https://weather-application-backend-5fb0.onrender.com"
-
 export interface DefaultLocationResponse {
   location: {
     lat:number;

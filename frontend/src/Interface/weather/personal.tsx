@@ -22,7 +22,7 @@ interface PersonalInfoProps {
     country:string
     city: string
   }
-  onEdit?: () => void;
+
   isDelete: boolean;
   showDelete: boolean
   onDelete:() => void;
@@ -32,7 +32,7 @@ interface PersonalInfoProps {
 }
 
 const PersonalInfo: React.FC<PersonalInfoProps> = ({
-  isOpen,location, onClose, isDarkMode, user, isDelete,onUserUpdate, onEdit,onDelete, showDelete,onDeleteShow
+  isOpen,location, onClose, isDarkMode, user, isDelete,onUserUpdate,onDelete, showDelete,onDeleteShow
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [localProfile, setLocalProfile] = useState(user.profile || "");

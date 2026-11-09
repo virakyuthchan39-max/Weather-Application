@@ -1,7 +1,7 @@
 import React ,{useState,useEffect,useRef} from 'react';
 import '../weather.css';
 import { playAnimeClick,playButtonSound, } from '../../Effect_Service/sound_effect';
-import { getPersonalSong,savePersonalSong } from '../../Effect_Service/Api/service/personal_fetch';
+import {savePersonalSong } from '../../Effect_Service/Api/service/personal_fetch';
 
 const TRACKS = [
   { id: 1, name: "Calm Piano", path: "/Audio/Music/weather/relax/Calm_Panio.mp3",album:"/Background/feature/music/avif/relax/calm_piano.avif" },

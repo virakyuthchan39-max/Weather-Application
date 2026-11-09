@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FavoriteSchemes } from './Api/service/favorite.tsx';
 import { playAnimeClick } from './sound_effect.tsx';
 import { getWeatherIcon } from '../Interface/Background.tsx';
-import { WeatherResponse } from './Api/service/open_weather.tsx';
+
 
 // ✅ 1. Create a dedicated ticking clock component for each city
 const FavoriteClock = ({ offset, islocalHour }: { offset?: number; islocalHour: boolean }) => {
@@ -48,10 +48,8 @@ const FavoriteClock = ({ offset, islocalHour }: { offset?: number; islocalHour: 
 };
 
 interface FavoriteHistoryProps {
-  weather: WeatherResponse | null;
   error: string;
   refresh: boolean;
-  isKelvin: boolean;
   isKm:boolean;
   isMile: boolean;
   isCelsius: boolean;
@@ -73,13 +71,12 @@ interface FavoriteHistoryProps {
 const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
   isCelsius,
   isWindySecond,
-  isKelvin,
   error,
   refresh,
   isMile,
   count,
   isKm,
-  weather,
+
   islocalHour,
   isfarh,
   isOpen,

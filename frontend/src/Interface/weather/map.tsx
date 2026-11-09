@@ -6,7 +6,6 @@ import WeatherStats from '../WeatherState';
 interface WeatherMapProps {
   isLocalHour:boolean
   isDarkMode: boolean
-  isCelsius: boolean;
   isfarh: boolean;
   isWindySecond: boolean
   isKm: boolean;
@@ -18,7 +17,7 @@ interface WeatherMapProps {
   weather: WeatherResponse | null;
 }
 
-const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon, cityName,weather,isCelsius,isWindySecond,isfarh,isKelvin,isMile,isKm }) => {
+const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon, cityName,weather,isWindySecond,isfarh,isKelvin,isMile,isKm }) => {
   // Construct the Google Maps embed URL directly on the frontend using lat & lon
   const mapUrl = `https://maps.google.com/maps?q=${lat},${lon}&z=12&output=embed`;
   
