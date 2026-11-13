@@ -3,6 +3,7 @@ from Database.model_role import *
 from Database.model_application import *
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from uvicorn import run
@@ -11,33 +12,25 @@ from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 from Router.OpenWeather.open_weather import limiter
 
+from Database.database import create_table, engine
 
-from Database.database import create_table,engine
-
-# import the module
-# from  Router
-from Router.Account.account_route import router as Account_Router
-from Security.ThirdParty.google.google_route import router as Google_Router
-from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
-from Security.ThirdParty.github.github_route import router as Github_Router
-
-
-# import the module
-# from  Router
+# Import routers (លុបកន្លែងដែលជាន់គ្នាចោល ទុកតែមួយសំណុំគ្រប់គ្រាន់)
 from Router.Account.account_route import router as Account_Router
 from Router.Notification.notification_main_route import router as Notification_Router
 from Router.OpenWeather.open_weather import router as OpenWeather_Router
-# from security
+
+# Security routers
 from Security.ThirdParty.google.google_route import router as Google_Router
 from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
 from Security.ThirdParty.github.github_route import router as Github_Router
 
-# from service
+# Service routers
 from Service.service_route import router as Service_Router
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try: 
-      await create_table()
+        await create_table()
     except Exception as e:
         print(f"Error: {e}")
         raise e
@@ -45,21 +38,20 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         await engine.dispose()
+
 app = FastAPI(
-    title="Weather Application ~ Oragnization/Operation",
+    title="Weather Application ~ Organization/Operation",
     lifespan=lifespan
 )
 
-
-
-# កំណត់ Domain ដែលត្រូវបានអនុញ្ញាតឱ្យហៅ API
+# កំណត់ Domain ដែលត្រូវបានអនុញ្ញាតឱ្យហៅ API (CORS)
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "https://weather-application-t633.onrender.com",
- 
 ]
 
+# ✅ 1. CORS Middleware 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -68,19 +60,32 @@ app.add_middleware(
     allow_headers=["*"], 
 )
 
- 
- 
+# ✅ 2. GZip Middleware (កែទម្រង់ការហៅឱ្យត្រូវស្តង់ដារ FastAPI)
+app.add_middleware(
+    GZipMiddleware, 
+    minimum_size=1000
+)
+
+# Rate Limiter setup
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded,_rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# including the router
-app.include_router(Account_Router,tags=["Account Operation"])
-app.include_router(OpenWeather_Router,tags=["Open Weather Operation"])
-app.include_router(Notification_Router)
-app.include_router(Service_Router,tags=["Weather app's Service"])
-app.include_router(Google_Router)
-app.include_router(Facebook_Router)
-app.include_router(Github_Router)
+# Including all routers
+app.include_router(Account_Router, tags=["Account Operation"])
+app.include_router(OpenWeather_Router, tags=["Open Weather Operation"])
+app.include_router(Notification_Router, tags=["Notification Operation"])
+app.include_router(Service_Router, tags=["Weather app's Service"])
+app.include_router(Google_Router, tags=["Google Auth"])
+app.include_router(Facebook_Router, tags=["Facebook Auth"])
+app.include_router(Github_Router, tags=["Github Auth"])
 
+# prevent the cold start
+@app.get("/health", tags=["Health Check"])
+async def health_check():
+    return {
+        "status": "healthy",
+        "message": "Server is awake and running smoothly!"
+    }
+    
 if __name__ == "__main__":
     run(app, host="0.0.0.0", port=8000)
