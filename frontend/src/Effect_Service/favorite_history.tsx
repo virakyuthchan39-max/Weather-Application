@@ -60,7 +60,7 @@ interface FavoriteHistoryProps {
   cloneCity: string | undefined;
   isOpen: boolean;
   count: number;
-  onSearch: (city: string,country_code:string,lat:number,lon:number) => void;
+  onSearch: (city: string,country_code:string,country:string,lat:number,lon:number) => void;
   onClose: () => void;
   favList: FavoriteSchemes[];
   isDarkMode: boolean;
@@ -106,8 +106,8 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
     onDelete(fav_id);
   };
 
-  const handleResearch = (city: string,country_code:string,lat:number,lon:number) => {
-    onSearch(city,country_code,lat,lon);
+  const handleResearch = (city: string,country_code:string,country:string,lat:number,lon:number) => {
+    onSearch(city,country_code,country,lat,lon);
   }
 
   const [isRefresh, setIsRefresh] = useState(false);
@@ -116,7 +116,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
       onRefresh();
       setIsRefresh(true);
     }
-    setTimeout(() => setIsRefresh(false),2000);
+    setTimeout(() => setIsRefresh(false),4000);
   
     
   };
@@ -245,7 +245,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                   {/* Content Layer */}
                   <div
                     className="relative z-10 w-full text-nowrap flex items-center justify-between"
-                    onClick={() => handleResearch(fav.city,fav.country_code,fav.lat,fav.lon)}
+                    onClick={() => handleResearch(fav.city,fav.country_code,fav.country,fav.lat,fav.lon)}
                   >
                     <div className="flex flex-col gap-1">
                       <h1 className="font-bold relative -top-5  flex items-center text-lg">

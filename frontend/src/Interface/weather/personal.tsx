@@ -281,14 +281,15 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
               Are you sure you want to delete your own account?
               <picture>
                   <source srcSet="/Background/feature/weather/avif/cry_girl.avif" type="image/avif" />
-                  <source srcSet="/Background/feature/weather/webp/cry_girl.webp" type="image/webp" />
+                  <source srcSet="/Background/feature/weather/webp/not_found.we" type="image/webp" />
                   <img 
-                    src="/Background/feature/weather/webp/not_found.webp" 
-                    alt="anime girl question mark" 
+                    src="/Background/feature/weather/webp/not_found.we" 
+                    alt="anime girl crying icon" 
                     loading="lazy"
                     className="w-30 opacity-80 relative drop-shadow-lg/20  drop-shadow-blue-400 top-0 left-[35%] h-30 object-contain 
                     max-[500px]:left-[30%]" 
                   />
+      
             </picture>
               <span className = "block text-red-500 my-2 text-sm">
               Your data might be vanishing during  account execution

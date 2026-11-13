@@ -121,11 +121,12 @@
 .hide-scrollbar {-ms-overflow-style: none;scrollbar-width: none;}
 
 
-.scroll-username {
-  animation: scroll-pingpong 2s ease-in-out infinite alternate;
-}
-
-@keyframes scroll-pingpong {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(var(--scroll-amount, 0px)); }
+@keyframes scroll-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    /* រអិលទៅឆ្វេងឱ្យផុតអត្ថបទ បន្ថែម 20px ដើម្បីឱ្យមានចន្លោះបន្តិច */
+    transform: translateX(calc(-1 * var(--scroll-amount) - 20px));
+  }
 }

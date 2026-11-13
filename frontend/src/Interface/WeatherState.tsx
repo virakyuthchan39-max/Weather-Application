@@ -257,7 +257,15 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
         <span className="font-bold text-sm">({weather.weather.extra_info.check_air_quality}) {weather.weather.extra_info.air_quality}</span>
       </div>
 
-      <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+       <div className={`flex justify-between mb-50  ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+          <span className="font-semibold flex text-sm">Forecast Hours
+                <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/visible_white.svg" : "/Icon/weather icon/feature/daymode/visible_black.svg"} 
+                  alt="visibility icon" className="ml-2 w-5.5 h-5.5"/>
+          </span>
+          <span className="font-bold text-sm"></span>
+      </div>
+
+      <div className={`flex justify-between border-b border-t ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <div className="flex gap-2 absolute bottom-70 z-20">
           <span className="font-bold text-sm text-nowrap relative ">{weather.datetime.sunrise}</span>
           <span className="font-semibold flex text-sm">Sunset
@@ -278,8 +286,8 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
         <div className = "relative left-20">
             <SunArcGraph sunrise={weather.datetime.sunrise_dt} sunset={weather.datetime.sunset_dt} dt={weather.datetime.dt}/> 
         </div>
-   
       </div>
+      
  
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm max-[400px]:text-[0.8rem]">Wind Direction To
@@ -317,7 +325,7 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
           max-[400px]:scale-750 max-[400px]:right-40`}/>
          </div>
       </div>
-
+    
     
 
     </div>

@@ -4,32 +4,32 @@ import { playAnimeClick,playButtonSound, } from '../../Effect_Service/sound_effe
 import {savePersonalSong } from '../../Effect_Service/Api/service/personal_fetch';
 
 const TRACKS = [
-  { id: 1, name: "Calm Piano", path: "/Audio/Music/weather/relax/Calm_Panio.mp3",album:"/Background/feature/music/avif/relax/calm_piano.avif" },
-  { id: 2, name: "Ocean of Peace", path: "/Audio/Music/weather/relax/Ocrean_Of_Peace.mp3",album:"/Background/feature/music/avif/relax/ocean_of_peace.avif" },
-  { id: 3, name: "Lofi", path: "/Audio/Music/weather/relax/Lofi.mp3",album:"/Background/feature/music/avif/relax/lofi.avif" },
-  { id: 4, name: "Good Weather", path: "/Audio/Music/weather/relax/Good_Weather.mp3",album:"/Background/feature/music/avif/relax/good_weather.avif" },
+  { id: 1, name: "Calm Piano", path: "/Audio/Music/weather/relax/Calm_Panio.mp3",album:"/relax/calm_piano" },
+  { id: 2, name: "Ocean of Peace", path: "/Audio/Music/weather/relax/Ocrean_Of_Peace.mp3",album:"/relax/ocean_of_peace" },
+  { id: 3, name: "Lofi", path: "/Audio/Music/weather/relax/Lofi.mp3",album:"/relax/lofi" },
+  { id: 4, name: "Good Weather", path: "/Audio/Music/weather/relax/Good_Weather.mp3",album:"/relax/good_weather" },
 ];
 const Musician = [
-  { id: 1, name: "Stay (Justin Bieber)", path: "/Audio/Music/weather/Stay_justin_bieber.mp3",album:"/Background/feature/music/avif/musician/justin_bieber.avif" },
-  { id: 2, name: "See You Again (Wia Khalifa)", path: "/Audio/Music/weather/See_You_Again_Wiz_Khalifa.mp3",album:"/Background/feature/music/avif/musician/khalifa.avif" },
-  { id: 3, name: "A Thousand Mile (Vanessa Carlton)", path: "/Audio/Music/weather/A_Thousand_Miles.mp3",album:"/Background/feature/music/avif/musician/vanessa_carlthon.avif" },
-  { id: 4, name: "Faded (Alan Walker)", path: "/Audio/Music/weather/Alan_Walker_Faded.mp3",album:"/Background/feature/music/avif/musician/alan_walker.avif" },
-  {id:5,   name:"As It Was (Harry Styles)",path:"/Audio/Music/weather/As It Was by Harry Styles .mp3",album:"/Background/feature/music/avif/musician/harry_style.avif"},
-  {id:6, name:"Try to feel alive (Portor Robinson)",path:"/Audio/Music/weather/Trying to Feel Alive.mp3",album:"/Background/feature/music/avif/musician/porter_robinson.avif"}
+  { id: 1, name: "Stay (Justin Bieber)", path: "/Audio/Music/weather/Stay_justin_bieber.mp3",album:"/musician/justin_bieber" },
+  { id: 2, name: "See You Again (Wia Khalifa)", path: "/Audio/Music/weather/See_You_Again_Wiz_Khalifa.mp3",album:"/musician/khalifa" },
+  { id: 3, name: "A Thousand Mile (Vanessa Carlton)", path: "/Audio/Music/weather/A_Thousand_Miles.mp3",album:"/musician/vanessa_carlthon" },
+  { id: 4, name: "Faded (Alan Walker)", path: "/Audio/Music/weather/Alan_Walker_Faded.mp3",album:"/musician/alan_walker" },
+  {id:5,   name:"As It Was (Harry Styles)",path:"/Audio/Music/weather/As It Was by Harry Styles .mp3",album:"/musician/harry_style"},
+  {id:6, name:"Try to feel alive (Portor Robinson)",path:"/Audio/Music/weather/Trying to Feel Alive.mp3",album:"/musician/porter_robinson"}
 ];
 
 const EDM = [
-  { id: 1, name: "Joyful", path: "/Audio/Music/weather/edm/happy_edm.mp3",album:"/Background/feature/music/avif/edm/joyful.avif" },
-  { id: 2, name: "Reality", path: "/Audio/Music/weather/edm/edm_relax.mp3",album:"/Background/feature/music/avif/edm/reality.avif" },
-  { id: 3, name: "Motion Chill", path: "/Audio/Music/weather/edm/motion-chill.mp3",album:"/Background/feature/music/avif/edm/motion_chill.avif" },
-  { id: 4, name: "Neon Sky", path: "/Audio/Music/weather/edm/neon_sky.mp3",album:"/Background/feature/music/avif/edm/neon_sky.avif" },
+  { id: 1, name: "Joyful", path: "/Audio/Music/weather/edm/happy_edm.mp3",album:"/edm/joyful" },
+  { id: 2, name: "Reality", path: "/Audio/Music/weather/edm/edm_relax.mp3",album:"/edm/reality" },
+  { id: 3, name: "Motion Chill", path: "/Audio/Music/weather/edm/motion-chill.mp3",album:"/edm/motion_chill" },
+  { id: 4, name: "Neon Sky", path: "/Audio/Music/weather/edm/neon_sky.mp3",album:"/edm/neon_sky" },
 ];
 
 const ORC = [
-  {id: 1, name: "Epic Heart", path: "/Audio/Music/weather/orchestra/Epic_Heart.mp3",album:"/Background/feature/music/avif/orchestra/epic_heart.avif" },
-  {id:2, name: "Echoes of lumen emotional", path:"/Audio/Music/weather/orchestra/echoes_of_lumen_emotional.mp3",album:"/Background/feature/music/avif/orchestra/emotion.avif"},
-  {id:3, name: "Calming",path:"/Audio/Music/weather/orchestra/Calming.mp3",album:"/Background/feature/music/avif/orchestra/calm.avif"},
-  {id:4, name:"Peace of love", path:"/Audio/Music/weather/orchestra/peace_and_love.mp3",album:"/Background/feature/music/avif/orchestra/peace_of_love.avif"}
+  {id: 1, name: "Epic Heart", path: "/Audio/Music/weather/orchestra/Epic_Heart.mp3",album:"/orchestra/epic_heart" },
+  {id:2, name: "Echoes of lumen emotional", path:"/Audio/Music/weather/orchestra/echoes_of_lumen_emotional.mp3",album:"/orchestra/emotion"},
+  {id:3, name: "Calming",path:"/Audio/Music/weather/orchestra/Calming.mp3",album:"/orchestra/calm"},
+  {id:4, name:"Peace of love", path:"/Audio/Music/weather/orchestra/peace_and_love.mp3",album:"/orchestra/peace_of_love"}
 ];
 
 interface AudioVisualizerProps {
@@ -279,18 +279,23 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
             {ALL_TRACKS.map((track) =>
               currentTrack === track.path ? (
                 <React.Fragment key ={track.id}>
-                    <img
-                      key={track.id}
-                      src={track.album}                                     
-                      className={`w-20 h-20 rounded-full object-cover opacity-90 relative right-5
-                                border-4 border-sky-400/40 drop-shadow-sm
-                                ${(track.id === 3 && track.name === "Calming" )? "object-bottom-right":""}
-                                 ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-500"}
-                                animate-[spin_10s_linear_infinite]`}
-                      style={{
-                        animationPlayState: isMusicStart ? 'running' : 'paused', 
-                      }}
-                    />
+                  <picture  key={track.id}>
+                        <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
+                        <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
+                        <img
+                     
+                        src={`/Background/feature/music/webp${track.album}.webp`}                                     
+                        className={`w-20 h-20 rounded-full object-cover opacity-90 relative right-5
+                                  border-4 border-sky-400/40 drop-shadow-sm
+                                  ${(track.id === 3 && track.name === "Calming" ) ? "object-bottom-right":""}
+                                  ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-500"}
+                                  animate-[spin_10s_linear_infinite]`}
+                        style={{
+                          animationPlayState: isMusicStart ? 'running' : 'paused', 
+                        }}
+                      />
+                  </picture>
+                   
                     {isMusicStart && 
                       <div className = {`bg-transparent animate-[spin_2s_linear_infinite] border-b-4 absolute right-81.5 shadow-lg/60 backdrop-brightness-90  border-solid rounded-full w-20 h-20 \
                        ${ !isDarkMode ? "shadow-blue-400 border-blue-500":"shadow-red-400 border-red-500"} 
@@ -364,9 +369,17 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                          active:border-b-0 active:translate-y-1`}
               >
                 {track.name}
-              {currentTrack !== track.path ? <img src={track.album} 
-              className = {`
-              w-8 h-8 drop-shadow-lg/50 object-cover ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full`} alt = "Music Album"/> : undefined}
+              {currentTrack !== track.path ? 
+              <picture  key={track.id}>
+                        <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
+                        <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
+                        <img
+               
+                        src={`/Background/feature/music/webp${track.album}.webp`}                                     
+                       className = {`w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full ${track.id === 1 ? "object-cover":""}`}
+                      />
+                  </picture>
+               : undefined}   
 
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                   alt = "Volume Music" 
@@ -399,10 +412,17 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                   } active:border-b-0 active:translate-y-1`}
               >
                 {track.name}
-                {currentTrack !== track.path ? <img src={track.album} className = 
-                {`
-                  ${track.id === 3 ? "object-bottom-right":""}
-                w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full`} alt = "Music Album"/> : undefined}
+                {currentTrack !== track.path ? 
+                <picture   key={track.id}>
+                        <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
+                        <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
+                        <img
+       
+                        src={`/Background/feature/music/webp${track.album}.webp`}                                     
+                       className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full"
+                      />
+                  </picture>
+               : undefined}   
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                 alt = "Volume Music" 
                 className = {`w-9 h-9 absolute left-75 -m-1.5          
@@ -432,7 +452,16 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                   } active:border-b-0 active:translate-y-1`}
               >
                 {track.name}
-              {currentTrack !== track.path ? <img src={track.album} className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full" alt = "Music Album"/> : undefined}
+              {currentTrack !== track.path ? 
+                 <picture  key={track.id}>
+                        <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
+                        <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
+                        <img
+                        src={`/Background/feature/music/webp${track.album}.webp`}                                     
+                       className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full"
+                      />
+                  </picture>
+               : undefined}   
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                  alt = "Volume Music"
                  className = {`w-9 h-9 absolute left-75 -m-1.5
@@ -463,9 +492,17 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
                   } active:border-b-0 active:translate-y-1`}
               >
               {track.name}
-              {currentTrack !== track.path ? <img src={track.album} className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full"
-               alt = "Music Album"
-               /> : undefined}   
+              {currentTrack !== track.path ? 
+              <picture key={track.id}>
+                        <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
+                        <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
+                        <img
+    
+                        src={`/Background/feature/music/webp${track.album}.webp`}                                     
+                       className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full"
+                      />
+                  </picture>
+               : undefined}   
               {currentTrack === track.path && <img src = {isMusicStart ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg"}
                  alt = "Volume Music"
                  className = {`w-9 h-9 top-2.5 absolute left-75 -m-1.5

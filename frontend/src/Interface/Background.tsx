@@ -35,9 +35,10 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
       setVideoName(isDay ? "Snow_Day" : "Snow");
     } 
     // 4. Mist, Fog, Wind
-    else if (lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) {
-      setVideoName("Mist");
+    else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze"))) {
+      setVideoName(isDay ? "Mist":"Mist_Night");
     } 
+
     else if (lower.includes("wind") || lower.includes("breeze")) {
       setVideoName("Windy");
     } 

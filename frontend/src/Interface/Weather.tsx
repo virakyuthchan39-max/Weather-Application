@@ -1,4 +1,4 @@
-import React, { useState, useEffect,useLayoutEffect, useRef,useCallback } from 'react';
+import React, { useState, useEffect, useRef,useCallback } from 'react';
 import "./weather.css";
 import "./welcome/account.css"
 import "../Interface/welcome/account.css";
@@ -125,15 +125,19 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
   const [showNotification, setShowNotification] = useState(false);
 
   // play username overflow animation
+  const textContainerRef = useRef<HTMLParagraphElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
   const [scrollDistance, setScrollDistance] = useState(0);
 
-   useLayoutEffect(() => {
-  if (textRef.current && open) { // គណនាតែពេល Sidebar បើក
-    const diff = textRef.current.scrollWidth - textRef.current.clientWidth;
-    setScrollDistance(diff > 0 ? diff : 0);
-  }
-}, [username, open]);
+  useEffect(() => {
+    if (textContainerRef.current && textRef.current && open) {
+      // វាស់ទទឹងពី <p> (container) និង <span> (អត្ថបទ)
+      const containerWidth = textContainerRef.current.clientWidth;
+      const textWidth = textRef.current.scrollWidth;
+      const diff = textWidth - containerWidth;
+      setScrollDistance(diff > 0 ? diff : 0);
+    }
+  }, [username, open]);
 
   // create the continue timeclock
   const [liveClock,setLiveTime] = useState("")
@@ -497,28 +501,37 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
   // Similar city fetch
 
   const [suggestions, setSuggestions] = useState<SimilarSchemes[]>([]);
-  const handleSearchFromHistory = (selectCity:string,country_code:string,lat:number,lon:number) =>{
-    if(error.includes("429")) return
+  const handleSearchFromHistory = (selectCity: string, country_code: string,country:string, lat: number, lon: number) => {
+    if (error.includes("429")) return;
     setShowHistory(false);
-    if (selectCity.includes(",")){
-        const partial = selectCity.split(",")
-        const CityName = partial[0].trim();
-        const territory = partial[1].trim();
-         setCity(CityName);
-        fetchCityWeather(
-          CityName,
-         country_code,
-          lat,
-          lon,
-        territory)
-  
+    
+    if (selectCity.includes(",")) {
+      const partial = selectCity.split(",");
+      const CityName = partial[0].trim();
+      const territory = partial[1].trim();
+      setCity(CityName);
+      fetchCityWeather(
+        CityName,
+        "",
+        lat,
+        lon,
+        territory,
+        country, 
+        country_code 
+      );
+    } else {
+      setCity(selectCity);
+      fetchCityWeather(
+        selectCity,
+         "",
+        lat,
+        lon,
+        "", 
+        country,
+        country_code 
+      );
     }
-    else {
-    setCity(selectCity)
-    fetchCityWeather(selectCity,country_code,lat,lon)
-   
-    }
-  }
+  };
   const handleInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if(error.includes("429")) return
     const val = e.target.value;
@@ -543,7 +556,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
     setMapCoords({ lat: item.lat, lon: item.lon }); 
 
     fetchCityWeather(item.city, item.country_code, item.lat, item.lon, item.type, item.country, item.country_code);
-  
   };
     const handleFormSubmit = async (e: React.SubmitEvent) => {
       e.preventDefault();
@@ -588,22 +600,62 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
         handleSearch(e as any);
       }
     };
+    // find the country_code on fav
+    const getCountryCodeFromFav = (cityName: string): string => {
+    const cityLower = cityName.toLowerCase().trim();
+    const found = favList.find(fav => 
+      fav.city.toLowerCase().trim().startsWith(cityLower) ||
+      fav.city.toLowerCase().trim() === cityLower
+    );
+    return found?.country_code || "";
+  };
+  // find the country in fav
+    const getCountryFromFav = (cityName: string): string => {
+    const cityLower = cityName.toLowerCase().trim();
+    const found = favList.find(fav => 
+      fav.city.toLowerCase().trim().startsWith(cityLower) ||
+      fav.city.toLowerCase().trim() === cityLower
+    );
+    return found?.country || "";
+  };
     const [refresh,setRefresh] = useState(false);
     const refreshTimeoutRef = useRef<number|null>(null)
-    const handleRefresh = async () => {
-    playAnimeClick();
-    if(error.includes("429")) return
-    setRefresh(true);
-    
-    const currentCity = weather?.location.city;
-    const currentCountry = weather?.location.country_code || "";
-    const currentLon = weather?.location.lon || 0
-    const currentLat = weather?.location.lat || 0
-    
-    // 1. Refresh main dashboard weather
-    if (currentCity) {
-      fetchCityWeather(currentCity, currentCountry,currentLon,currentLat);
-    }
+   const handleRefresh = async () => {
+      playAnimeClick();
+      if (error.includes("429")) return;
+      setRefresh(true);
+
+      const currentCity = weather?.location.city.split(",")[0].trim() || "";
+      
+      // ✅ រក country_code ពី favList ជំនួសឱ្យ weather
+      let currentCountryCode = getCountryCodeFromFav(currentCity);
+      let currentCountry = getCountryFromFav(currentCity);
+      
+      // ប្រសិនបើរកមិនឃើញក្នុង favList សូមប្រើពី weather ជា fallback
+      if (!currentCountryCode) {
+        currentCountryCode = weather?.location.country_code || "";
+      }
+      if (!currentCountry) {
+        currentCountry = weather?.location.country || "";
+      }
+
+      const currentLon = weather?.location.lon || 0;
+      const currentLat = weather?.location.lat || 0;
+
+      if (currentCity) {
+        // ✅ បញ្ជូន country_code ទៅជា Argument ទី ៧ (suggestionCountryCode)
+        fetchCityWeather(
+          currentCity,
+          "", // country (ទុកទទេ)
+          currentLat,
+          currentLon,
+          "", // suggestionTerritory
+          currentCountry, // suggestionCountry
+          currentCountryCode // suggestionCountryCode ✅
+        );
+      }
+
+
     // 2. Refresh ALL favorite cities in the modal
     try {
       const updatedFavs = await Promise.all(
@@ -837,6 +889,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
       />
+    
       <aside
         className={`sidebar fixed top-0 left-0 z-40  h-full -backdrop-blur-[1px] w-72 ${!isDarkMode ? "bg-black/50 drop-shadow-lg/20 drop-shadow-gray-500":"bg-white/30 backdrop-blur-[2px]  font-bold text-black  drop-shadow-lg/90"}  p-6  rounded-tr-[5%] rounded-br-[5%] ${
           open ? "translate-x-0" : "-translate-x-full"} 
@@ -1041,7 +1094,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                         className = {`transition-all duration-400 block text-center  px-10 py-3 rounded-[10px] border-b-8 \
                       
                           max-[800px]:px-10
-                           max-[500px]:ml-5 ma
+                           max-[500px]:ml-5 max-[400px]:-ml-2
                           ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
                         hover:border-b-7 hover:translate-y-1  \
                         active:border-b-0 active:text-blue-200 active:translate-y-2`}>FeedBack</button>
@@ -1060,23 +1113,39 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           }  
             className= " relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 "
             alt="User profile" /> 
-           <p className="w-full overflow-hidden whitespace-nowrap">
-               <span
-                  ref={textRef}
-                  className={`font-bold inline-block ${scrollDistance > 0 ? 'scroll-username' : ''}`}
-                  style={
-                    scrollDistance > 0
-                      ? ({ '--scroll-amount': `-${scrollDistance}px` } as React.CSSProperties)
-                      : {}
-                  }
+          <p ref={textContainerRef} className="w-full overflow-hidden whitespace-nowrap">
+
+              <span
+                ref={textRef}
+                className="font-bold inline-block"
+                style={
+                  scrollDistance > 0
+                    ? {
+                        animation: `scroll-marquee 5s linear infinite`,
+                        ['--scroll-amount' as any]: `${scrollDistance + 40}px`, // បន្ថែមចន្លោះ
+                      }
+                    : {}
+                }
+              >
+                {username}
+              </span>
+              {scrollDistance > 0 && (
+                <span
+                  className="font-bold inline-block ml-8"
+                  style={{
+                    animation: `scroll-marquee 5s linear infinite`,
+                    ['--scroll-amount' as any]: `${scrollDistance + 40}px`,
+                  }}
                 >
                   {username}
                 </span>
-              </p>    
+              )}
+
+            </p>
             <img 
               onClick={handleSettingClick}
               src={isDarkMode ? "/Icon/weather icon/feature/daymode/setting_black.svg":"/Icon/weather icon/feature/darkmode/setting_white.svg"}
-              className="w-6 h-6 relative top-0.1 ml-auto transition-all duration-500 animate-[spin_2s_linear_infinite]  cursor-pointer hover:scale-90 active:scale-80" 
+              className="w-6 h-6 relative top-0.1 left-1 ml-auto transition-all duration-500 animate-[spin_2s_linear_infinite]  cursor-pointer hover:scale-90 active:scale-80" 
               alt="settings"
             />
           </div>
@@ -1162,21 +1231,53 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                </>
              )}
         </button>
+
+        <button 
+        disabled={true}
+        className = " disabled:opacity-50 disabled:cursor-not-allowed \
+        hover:scale-105 active:scale-100 fixed z-100 top-5 drop-shadow-lg/30  left-25 \
+        max-[600px]:left-[88%] max-[600px]:top-35 max-[600px]:scale-95 \
+        max-[500px]:left-[86%] \
+        max-[400px]:left-[90%] max-[400px]:top-33 max-[400px]:scale-95"
+         onClick={()=>{playAnimeClick()}}>
+              <img src = "/Icon/weather icon/feature/chat.svg"
+              alt = "Chatting button"
+             className = {` ${isDarkMode ? "":"invert"} w-13 h-13 scale-110 drop-shadow-lg/60
+               max-[600px]:w-11 max-[600px]:scale-115 max-[600px]:h-11 
+               max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
+      </button>
+
+      <button
+         disabled={true}
+         className = "disabled:opacity-50 disabled:cursor-not-allowed \
+          hover:scale-95 active:scale-90 fixed z-100 left-50 top-5 drop-shadow-lg/30 \
+          max-[800px]:left-[91%] max-[800px]:top-40 \
+          max-[600px]:top-50 max-[600px]:left-[89%] \
+          max-[500px]:left-[86%] \
+          max-[400px]:left-[90%] max-[400px]:top-45 max-[400px]:scale-95"
+          onClick={()=>{playAnimeClick()}}>
+                <img src = "/Icon/weather icon/feature/darkmode/radar_white.svg"
+                alt = "Chatting button"
+              className = {` w-13 h-13 drop-shadow-lg/
+                ${isDarkMode ? "invert":""}
+                max-[600px]:w-11 max-[600px]:scale-100 max-[600px]:h-11 
+                max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
+      </button>
+
         <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
         max-[1100px]:left-5
         max-[800px]:absolute max-[800px]:top-30
-        max-[500px]:left-5 max-[500px]:top-35
-        max-[400px]:left-10`}>
+        max-[500px]:left-10`}>
           <h1 className={`text-4xl flex ${isDarkMode ? "text-black" : "text-white"}
           max-[500px]:text-2xl
           max-[600px]: text-3xl
-          max-[400px]:text-[1.4rem] max-[400px]:relative  max-[400px]:right-5.5`}>
+          max-[500px]:text-[1.4rem] max-[500px]:relative  max-[500px]:right-5.5`}>
              <img 
              alt = "Location icon"
              src = {`${isDarkMode ? "/Icon/weather icon/feature/daymode/location_black.svg":"/Icon/weather icon/feature/darkmode/location_white.svg"}`}
               className={` relative ${ isDarkMode ? "w-13 h-13":"w-11 h-11"} mr-3
               max-[800px]:-top-2
-              max-[400px]:w-6 max-[400px]:h-6 max-[400px]:top-1.5
+              max-[500px]:w-6 max-[500px]:h-6 max-[500px]:top-1.5
               `}/>
             <span className = "relative top-3 ">
                {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-allmax-[500px]:px-30`} ></span>}
@@ -1192,7 +1293,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                      className="w-14 h-14 ml-5 relative -top-2.5 object-contain rounded-[15px] \
                         max-[800px]:-top-4
                         max-[600px]:w-12 max-[600px]:h-12
-                        max-[400px]:w-10 max-[400px]:h-10 max-[400px]:-top-2.5" 
+                        max-[500px]:w-10 max-[500px]:h-10 max-[500px]:-top-2.5" 
                       /> 
                       :
                        <span className = {`px-8 py-5 mb-5 rounded-sm animate-pulse durataion-400 transition-all  ${!isDarkMode ? "bg-white":"bg-black"}`}></span>
@@ -1202,7 +1303,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           </h1>
               <p className={`text-3xl pl-15.5 flex ${isDarkMode  ? "text-slate-900" : "text-gray-50"}
                max-[800px]:text-[1.6rem]
-              max-[400px]:mb-3 max-[400px]:text-xl  max-[400px]:relative max-[400px]:right-5.5 text-shadow-lg/20  max-[400px]:pl-9.5`}>
+              max-[500px]:mb-3 max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
                 It's <span className = {`drop-shadow-lg/50 text-shadow-none font-bold ml-3 flex bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.weather.climate || <span className = {`px-25 py-1 max-[500px]:px-15 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
                  {weather?.weather.climate !==  undefined ?
                   <img 
@@ -1215,20 +1316,20 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               </p>  
               <span className = {`text-3xl pl-15.5  font-bold flex py-5 ${isDarkMode ? "text-slate-300":"text-slate-300 "}
               max-[800px]:text-[1.6rem]
-              max-[400px]:mb-3 max-[400px]:text-xl  max-[400px]:relative max-[400px]:right-5.5 text-shadow-lg/20  max-[400px]:pl-9.5`}>
+              max-[500px]:mb-3 max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
                   <span className ={` mr-2  ${isDarkMode ? "text-black":"text-white"}`}>Level: </span>
                   { weather?.level ?
                     <span className={`drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.level}</span>
                     :
                     <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
-                {LevelIcon &&  (<img src={LevelIcon}  alt = "level status icon" className = "ml-2.5  w-8 h-8 drop-shadow-lg/40 max-[400px]:pb-1 "/>)}
+                {LevelIcon &&  (<img src={LevelIcon}  alt = "level status icon" className = "ml-2.5  w-8 h-8 drop-shadow-lg/40 max-[500px]:pb-1 "/>)}
                 
                 </span>
-          <h1 className={`text-[9rem] px-5 relative -top-15 mx-7 mb-20 mt-10 flex text-nowrap drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText}  bg-clip-text text-transparent 
+          <h1 className={`text-[9rem] px-5 relative -top-15 mx-7 mb-15 mt-10 flex text-nowrap drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText}  bg-clip-text text-transparent 
                   max-[1100px]:text-[7rem]
                   max-[1000px]:text-[6rem]
                   max-[800px]:text-[5rem]
-                  max-[400px]:text-[4.2rem] max-[400px]:m-2 max-[400px]:-top-8 max-[400px]:right-5`}>
+                  max-[500px]:text-[4.2rem] max-[500px]:m-2 max-[500px]:-top-8 max-[500px]:right-5`}>
                     {isCelsius ? (weather?.temperature.celsius === undefined ? (<span className = {`px-30 py-15 m-5 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`} />):weather?.temperature.celsius.toFixed(1) + " " + "°C")
                     :
                     weather?.temperature.fahrenheit === undefined ? (<span className = {`px-30 py-15 m-5 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`} />)
@@ -1238,19 +1339,19 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                     weather?.temperature.kelvin.toFixed(1) + " °K")}
           </h1>
          <div className= "block px-15 text-nowrap relative text-3xl -top-30 \
-         max-[400px]:px-0 max-[400px]:-top-10">
+         max-[500px]:px-0 max-[500px]:-top-10">
               <h1 className={`text-4 mb-3 text-nowrap ${isDarkMode ? "text-black" : "text-white"}\
               max-[1000px]:text-[1.2rem]
-              max-[400px]:text-xl`}>
+              max-[450px]:text-xl`}>
                 {weather?.datetime.full_date}
               </h1>
               <h1 className={`text-3xl flex  ${isDarkMode ? "text-black" : "text-white"}
               max-[1000px]:text-[1.2rem]
-              max-[400px]:text-xl`}>
+              max-[500px]:text-xl`}>
                 {liveClock || <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 ${!isDarkMode ? "bg-white":"bg-black"} transition-all `}></span>}
                 <p className = {`text-3xl ml-8 ${isDarkMode  ? "text-black" : "text-gray-50"}
               max-[1000px]:text-[1.2rem]
-               max-[400px]:mb-3 max-[400px]:text-xl max-[400px]:ml-5  text-shadow-lg/20  max-[400px]:pl-1.5`}>{weather?.weather.daytime}
+               max-[500px]:mb-3 max-[500px]:text-xl max-[500px]:ml-5  text-shadow-lg/20  max-[500px]:pl-1.5`}>{weather?.weather.daytime}
                 </p>
                 {
                weather?.weather.daytime !== undefined ?
@@ -1259,7 +1360,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                 :
                 (weather?.weather.daytime.toLowerCase().includes("day") ? "/Icon/weather icon/feature/daymode/light_black.svg" : "/Icon/weather icon/feature/daymode/darkmoon.svg" )} 
 
-                className = "w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[400px]:pb-2 max-[1000px]:bottom-2 \
+                className = "w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
                 max-[500px]:bottom-1.5 max-[400px]:bottom-0.5"
                 alt = "Mode icon"/>
                 : 
@@ -1278,7 +1379,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                 : (isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/darkmode/darkmode_favorite.svg")
             } 
             className={`fixed top-4 right-5  cursor-pointer ${isDarkMode ? "w-12 h-12" : "w-13 h-13"} \
-            max-[400px]:w-10 max-[400px]:h-10 max-[400px]:top-5.5 max-[400px]:right-1`}
+            max-[500px]:w-10 max-[500px]:h-10 max-[500px]:top-5.5 max-[500px]:right-1`}
         
           />
         </button>
