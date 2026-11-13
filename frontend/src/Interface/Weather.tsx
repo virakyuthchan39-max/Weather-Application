@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef,useCallback } from 'react';
+import React, { useState, useEffect,useLayoutEffect, useRef,useCallback } from 'react';
 import "./weather.css";
 import "./welcome/account.css"
 import "../Interface/welcome/account.css";
@@ -128,13 +128,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
   const textRef = useRef<HTMLSpanElement>(null);
   const [scrollDistance, setScrollDistance] = useState(0);
 
-  useEffect(() => {
-    if (textRef.current) {
-      // គណនាចម្ងាយដែលលើសពីទទឹងប្រអប់ (បើលើស)
-      const diff = textRef.current.scrollWidth - textRef.current.clientWidth;
-      setScrollDistance(diff > 0 ? diff : 0);
-    }
-  }, [username])
+   useLayoutEffect(() => {
+  if (textRef.current && open) { // គណនាតែពេល Sidebar បើក
+    const diff = textRef.current.scrollWidth - textRef.current.clientWidth;
+    setScrollDistance(diff > 0 ? diff : 0);
+  }
+}, [username, open]);
 
   // create the continue timeclock
   const [liveClock,setLiveTime] = useState("")
@@ -1062,15 +1061,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
             className= " relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 "
             alt="User profile" /> 
            <p className="w-full overflow-hidden whitespace-nowrap">
-                <span 
+               <span
                   ref={textRef}
-                  className="font-bold inline-block"
+                  className={`font-bold inline-block ${scrollDistance > 0 ? 'scroll-username' : ''}`}
                   style={
-                    scrollDistance > 0 
-                      ? ({ 
-                          animation: "scroll-pingpong 2s ease-in-out infinite alternate",
-                          "--scroll-amount": `-${scrollDistance}px` 
-                        } as React.CSSProperties) 
+                    scrollDistance > 0
+                      ? ({ '--scroll-amount': `-${scrollDistance}px` } as React.CSSProperties)
                       : {}
                   }
                 >

@@ -120,8 +120,12 @@
 
 .hide-scrollbar {-ms-overflow-style: none;scrollbar-width: none;}
 
-/* overflow username play animation */
+
+.scroll-username {
+  animation: scroll-pingpong 2s ease-in-out infinite alternate;
+}
+
 @keyframes scroll-pingpong {
-  0% {transform: translateX(0);}
-  100% {transform: translateX(var(--scroll-amount));}
+  0% { transform: translateX(0); }
+  100% { transform: translateX(var(--scroll-amount, 0px)); }
 }
