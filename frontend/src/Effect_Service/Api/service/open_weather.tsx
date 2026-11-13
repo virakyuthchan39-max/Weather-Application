@@ -6,10 +6,19 @@ export interface WindySchemes{
   speed: number;
   direction: string;
 }
+export interface WeatherExtraInfo{
+  air_quality:number
+  uv_rate:number
+  chance_of_rain: number
+  check_air_quality: string;
+  check_uv_rate: string;
+}
+
 /* ---------- Types ---------- */
 export interface WeatherInfo {
   daytime: string;
   climate: string;
+  extra_info: WeatherExtraInfo
   wind:WindySchemes;
 }
 
@@ -33,6 +42,7 @@ export interface LocationInfo {
   lon: number;
   country_code: string;
   territory: string;
+
 }
 
 export interface DateTimeInfo {
@@ -41,11 +51,17 @@ export interface DateTimeInfo {
   offset:number;
   full_date: string;
   dt: number;
+  hour: number
+  sunrise:string;
+  sunset:string
+  sunset_dt: number
+  sunrise_dt: number
 }
 
 export interface WeatherResponse {
   weather: WeatherInfo;
   temperature: Temperature;
+  
   level: string;
   location: LocationInfo;
   datetime: DateTimeInfo;

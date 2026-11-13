@@ -25,8 +25,6 @@ const SimilarCity: React.FC<SimilarCityProps> = ({ results,count, isDarkMode, on
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [onClose]);
 
-   
-
   if (results.length === 0 && !error) return null;
 
   return (
@@ -38,12 +36,14 @@ const SimilarCity: React.FC<SimilarCityProps> = ({ results,count, isDarkMode, on
           : "bg-white/90 border-black/20 text-black backdrop-blur-md"
       }`}
     >
-      {/* ✅ បង្ហាញ Error ពេលគ្មាន Results ឬពេលមានបញ្ហា Connection */}
-      {(error && count !== 0 )&& (
+      {(error)&& (
+        
         <p className="text-center p-4 font-bold text-red-500">
           {error.toLowerCase().includes("weather service unreachable:") 
-            ? "Failed the connection! Please check your network" 
-            : (error.toLowerCase().includes("429") ? `Too much request! Please wait for a minute ${count <= 1? `${count} second`:`${count} seconds`} ` :error)}
+            ?
+             "Failed the connection! Please check your network" 
+            :
+             (error.toLowerCase().includes("429") ? `Too much request! Please wait for a minute ${count <= 1? `${count} second`:`${count} seconds`}`:error)}
         </p>
       )} 
     

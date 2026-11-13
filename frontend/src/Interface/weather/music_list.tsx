@@ -201,7 +201,6 @@ const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSl
     return `${m}:${sec}`
   }
 
-  
   return (
     <>    
     <div 

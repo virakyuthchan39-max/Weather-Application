@@ -179,7 +179,7 @@ const Feedback: React.FC<FeedbackProps> = ({ isOpen, onClose, isDarkMode, user }
             >
               <img 
                 src="/Icon/weather icon/feature/darkmode/add_white.svg" 
-                className="w-6 h-6 " 
+                className={`w-6 h-6 ${isDarkMode ? "invert":""} `} 
                 alt="add icon" 
               />
               Add Image

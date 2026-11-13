@@ -5,31 +5,61 @@ import Weather from '../Interface/Weather';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
 import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch';
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
+import { fetchNotificationsList } from '../Effect_Service/Api/service/notification_fetch';
+import LoadingScreen from '../Interface/welcome/loadingScreen';
 
 export const App: React.FC = () => {
   // ទាញយក Object ពី LocalStorage
+  const [daysLeft, setDaysLeft] = useState<number>(7);
+  const [isLoading, setIsLoading] = useState(true)
   const [user, setUser] = useState<any>(() => {
     const savedUser = localStorage.getItem("weather_user");
     return savedUser ? JSON.parse(savedUser) : null;
   });
-  
+  useEffect(() => {
+      const calculateDaysLeft = () => {
+        const now = new Date().getTime();
+        const expiryTime = now + (7* 24* 60 * 60 * 1000);
+        const distance = expiryTime - now
+
+        if (distance < 0) {
+          setDaysLeft(0);
+        } else {
+          // បំប្លែងមីលីវិនាទី ទៅជាចំនួនថ្ងៃ
+          const days = Math.ceil(distance / (1000 * 60 * 60 * 24));
+          setDaysLeft(days);
+        }
+      };
+
+      calculateDaysLeft();
+      // ឆ្ពិនិត្យមើលរៀងរាល់ ១ម៉ោងម្តង ឬ១នាទីម្តង គ្រប់គ្រាន់សម្រាប់ TTL គិតជាថ្ងៃ
+      const timer = setInterval(calculateDaysLeft, 60000); 
+
+      return () => clearInterval(timer);
+    }, []);
+
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const handleLoginSuccess = async (userData: any,token:string) => {
-    localStorage.setItem("weather_user", JSON.stringify(userData)); // ✅ រក្សាទុក Object
-    setUser(userData);
+    localStorage.setItem("weather_user", JSON.stringify(userData));
      saveToken(token);
     saveUserInfo(userData);
     await mergePersonalInfo(userData);
 
     // ✅ ហៅ API ទាញយក Notification តែម្តងគត់នៅទីនេះ
     try {
-       const test = await fetchNotificationUpdate(userData.id,userData.gmail,userData.account_type)
-        const notifRes = await fetchWelcomeLogin(userData.id, userData.gmail, userData.account_type);
+       await fetchNotificationUpdate(userData.id,userData.gmail,userData.account_type,daysLeft)
+        const notifRes = await fetchWelcomeLogin(userData.id, userData.gmail, userData.account_type,daysLeft);
         if (notifRes && notifRes.notifcation_info) {
-            localStorage.setItem("user_notification", JSON.stringify(notifRes.notifcation_info));
-        
+              try{
+                  const res = await fetchNotificationsList(user.gmail,user.account_type);
+                  const readSet= new Set<string>();
+                  res.notifcations.forEach((n:any) => {
+                    if(n.is_read) readSet.add(n.notification_id)
+                  })
+                 }catch(err){
+                  console.error("Failed to load notifications", err);
+              }
         }
-        localStorage.setItem("user_notification",JSON.stringify(test.notifcation_info))
     } catch (err) {
         console.error("No welcome notification", err);
     }
@@ -43,11 +73,17 @@ export const App: React.FC = () => {
     await mergePersonalInfo(userData);
 
     try {
-        await fetchNotificationUpdate(userData.id,userData.gmail,userData.account_type)
-        const notifRes = await fetchWelcomeSignIn(userData.id, userData.gmail, userData.account_type);
-        if (notifRes && notifRes.notifcation_info) {
-            localStorage.setItem("user_notification", JSON.stringify(notifRes.notifcation_info));
-        }
+        await fetchNotificationUpdate(userData.id,userData.gmail,userData.account_type,daysLeft)
+        await fetchWelcomeSignIn(userData.id, userData.gmail, userData.account_type,daysLeft);
+          try{
+              const res = await fetchNotificationsList(userData.gmail,userData.account_type);
+              const readSet= new Set<string>();
+              res.notifcations.forEach((n:any) => {
+                if(n.is_read) readSet.add(n.notification_id)
+              })
+             }catch(err){
+              console.error("Failed to load notifications", err);
+            }
     } catch (err) {
         console.error("No welcome notification", err);
     }
@@ -57,7 +93,6 @@ export const App: React.FC = () => {
       setIsLoggingOut(true); 
       setTimeout(() => {
         localStorage.removeItem("weather_user"); 
-        localStorage.removeItem("user_notification")
         setUser(null);
         setIsLoggingOut(false);
         clearToken();
@@ -121,15 +156,22 @@ export const App: React.FC = () => {
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-black">
-      <div className={`w-full h-full transition-opacity duration-1000 ease-in-out ${isLoggingOut ? "opacity-0" : "opacity-100"}`}>
-        {user ? (
-          <Weather user={user} onLogout={handleLogout}  onUserUpdate={handleUserUpdate}  /> 
-        ) : (
-          <GoogleReCaptchaProvider reCaptchaKey="6LeYsxcuAAAAAOSM8xWadSpMcA79STAR6YepgLiX">
-              <Account onLoginSuccess={handleLoginSuccess} onRegisterSuccess={handleRegisterSuccess}/>
-          </GoogleReCaptchaProvider>
-        )}
-      </div>
+      {/* ✅ បង្ហាញ Loading Screen បើ isLoadiវាពិត */}
+      {isLoading && (
+        <LoadingScreen onComplete={() => setIsLoading(false)} />
+      )}
+      {!isLoading && (
+        <div className={`w-full h-full transition-opacity duration-1000 ease-in-out ${isLoggingOut ? "opacity-0" : "opacity-100"}`}>
+          {user ? (
+            <Weather user={user} onLogout={handleLogout} ttl={daysLeft} onUserUpdate={handleUserUpdate}  /> 
+          ) : (
+            <GoogleReCaptchaProvider  reCaptchaKey="6LeYsxcuAAAAAOSM8xWadSpMcA79STAR6YepgLiX">
+                <Account onLoginSuccess={handleLoginSuccess} onRegisterSuccess={handleRegisterSuccess}/>
+            </GoogleReCaptchaProvider>
+          )}
+        </div>)
+      }
+      
     </main>
   );
 };

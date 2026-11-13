@@ -173,9 +173,6 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
   const reuse_color_hover = "hover:text-purple-500 text-cyan-200";
 
   return (
- 
-  
- 
     <div className= {`relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-black font-welcome
      ${pageFade} ${hideAll ? "anim-fade-page":""}`}>
       {/* Background Music */}
@@ -202,7 +199,7 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
 
       {/* Dark Overlay Filter — also stays mounted */}
       <div className="absolute inset-0 bg-black/40" />
-
+     
       {/* Inner card container: only this swaps + animates */}
       {showContent && (
         <div

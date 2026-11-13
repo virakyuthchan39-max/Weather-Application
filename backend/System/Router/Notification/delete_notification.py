@@ -6,12 +6,13 @@ from Service.favorite_list import verify_user
 from fastapi import APIRouter, status, Depends, HTTPException
 from typing import Annotated
 from Database.database import get_session, get_application
-from Database.model_application import NotificationUser
+from Database.model_application import NotificationUser,NotificationMessage
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from pydantic import BaseModel
 
 from Router.Account.logout_ThirdParty import Check_Valid_Token
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
+
 router = APIRouter()
 security = HTTPBearer()
 
@@ -56,19 +57,26 @@ async def delete_notification_by_id(
     await return_username(db_user, user_id, gmail, account_type)
 
     # Find the notification belonging to this user and ID
+    stmt_msg = (await db.scalars(select(NotificationMessage).where((NotificationMessage.notification_id == notification_id) & (NotificationMessage.gmail == gmail) & (NotificationMessage.account_type == account_type)))).first()
+    if stmt_msg:
+            stmt_msg.notification_id=None
+            await db.delete(stmt_msg)
     stmt = select(NotificationUser).where(
         (NotificationUser.notification_id == notification_id) & (NotificationUser.gmail == gmail)
     )
     result = await db.scalars(stmt)
     notification = result.first()
-
+ 
     if not notification:
         raise HTTPException(
             detail="Notification not found or unauthorized to delete.",
             status_code=status.HTTP_404_NOT_FOUND
         )
-
-    await db.delete(notification)
+    if notification.time_live == 0:
+        await db.delete(notification)
+    else:
+        await db.delete(notification)
+        
     await db.commit()
 
     return DeleteResponse(detail=f"Notification with ID {notification_id} deleted successfully✅ ! ")
@@ -92,6 +100,10 @@ async def delete_all_notifications(
     await return_username(db_user, user_id, gmail, account_type)
 
     # Bulk delete all notifications matching the user's gmail
+    stmt_msg = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == gmail) & (NotificationMessage.account_type == account_type)))).all()
+    for item in stmt_msg:
+        item.notification_id=None
+        await db.delete(item)
     stmt = (await db.scalars(select(NotificationUser).where(NotificationUser.gmail == gmail))).all()
     for item in stmt: await db.delete(item) 
     await db.commit()

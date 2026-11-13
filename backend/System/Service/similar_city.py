@@ -127,9 +127,10 @@ async def Finding_Similar_City(
                     dt_time = item.get("dt",0)
             except Exception:
                 pass
-       
-        dt = format_datetime(tz_offset,offset=tz_offset,dt=dt_time)
-        daytime = get_detailed_time_phase(dt.hour)
+        sunrise= item.get("sys",{}).get("sunrise",0)
+        sunset= item.get("sys",{}).get("sunset",0)
+        dt = format_datetime(tz_offset,offset=tz_offset,dt=dt_time,sunrise=sunrise,sunset=sunset)
+        daytime = get_detailed_time_phase(dt.hour,sunrise_timestamp=sunrise,sunset_timestamp=sunset,offset_seconds=tz_offset)
         return {
             "unique_key": f"{c_name.lower()}-{formatted_country.lower()}",
             "schema": SimilarSchemes(

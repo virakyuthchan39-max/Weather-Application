@@ -1,6 +1,88 @@
 import React, { useEffect, useState } from 'react';
 import { WeatherResponse } from '../Effect_Service/Api/service/open_weather';
 
+
+
+interface SunArcGraphProps {
+  dt: number;        // ម៉ោងបច្ចុប្បន្ន (Unix Timestamp)
+  sunrise: number;   // ម៉ោងថ្ងៃរះ (Unix Timestamp)
+  sunset: number;    // ម៉ោងថ្ងៃលិច (Unix Timestamp)
+}
+
+export const SunArcGraph: React.FC<SunArcGraphProps> = ({ dt, sunrise, sunset }) => {
+  // 1. គណនាភាគរយវឌ្ឍនភាពនៃព្រះអាទិត្យ (ពី 0.0 ដល់ 1.0)
+  let progress = (dt - sunrise) / (sunset - sunrise);
+  
+  // កំណត់ព្រំដែនកុំឱ្យវាហួសរង្វង់ (0% ទៅ 100%)
+  if (progress < 0) progress = 0;
+  if (progress > 1) progress = 1;
+
+  // 2. កំណត់ទំហំ SVG Canvas
+  const width = 300;
+  const height = 150;
+
+  const centerX = 150;
+  const centerY = 140;
+
+  // កាំអ័ក្ស X (ទទឹងខ្សែកោង) និង កាំអ័ក្ស Y (កម្ពស់/ភាពស្រួច)
+  const radiusX = 60;
+  const radiusY = 120; // 💡 កាន់តែតូច (ឧ. 70 ឬ 60) ខ្សែកោងកាន់តែខ្ពស់ស្រួច
+
+  // 3. បំប្លែង Progress ទៅជាមុំ (Angle) ពី 180 ដឺក្រេ (ឆ្វេង/Sunrise) ទៅ 0 ដឺក្រេ (ស្តាំ/Sunset)
+  const angle = Math.PI * (1 - progress);
+
+  // គណនាកូអរដោនេ X និង Y របស់ព្រះអាទិត្យឱ្យត្រូវគ្នាជាមួយ Ellipse
+  const sunX = centerX + (radiusX * Math.cos(angle));
+  const sunY = centerY - (radiusY * Math.sin(angle));
+
+  // 2. ប្រើប្រាស់ SVG Elliptical Arc Path ដែលស៊ីសង្វាក់គ្នាល្អឥតខ្ចោះ
+  const pathD = `M ${centerX - radiusX} ${centerY} A ${radiusX} ${radiusY} 0 0 1 ${centerX + radiusX} ${centerY}`;
+  return (
+    <div className="relative w-full max-w-75 h-40 drop-shadow-lg/80 flex  flex-col items-center">
+      <svg width={width} height={height} className="overflow-visible ">
+        {/* ខ្សែកោងផ្ទៃខាងក្រោយ (Background Track) */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.2)"
+
+          strokeWidth="4"
+          strokeDasharray="4 4" // បើចង់បានបន្ទាត់ខ្សែកោងដាច់ៗ
+        />
+
+        {/* ខ្សែកោងបង្ហាញដំណើរការដែលបានដើររួច (Active Track) */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke="gray"
+          strokeWidth="3.5"
+        
+          
+          // អ្នកអាចប្រើ strokeDashoffset ដើម្បីធ្វើ Animation បន្ថែមបើចង់បាន
+        />
+
+        {/* រូបតំណាងព្រះអាទិត្យ (Sun Icon / Circle) ដែលរំកិលតាម dt */}
+        <circle
+          cx={sunX}
+          cy={sunY}
+          r="8"
+          fill="yellow"
+          className="drop-shadow-lg transition-all drop-shadow-lg/100 drop-shadow-yellow-400 duration-500 "
+        />
+        {/* ពន្លឺជុំវិញព្រះអាទិត្យ (Glow effect) */}
+        <circle
+          cx={sunX}
+          cy={sunY}
+          r="14"
+          fill="yellow"
+          opacity="0.2"
+          className="transition-all duration-500 drop-shadow-lg/100  drop-shadow-yellow-400  animate-pulse"
+        />
+      </svg>
+    </div>
+  );
+};
+
 interface WeatherStatsProps {
   isLocalHour: boolean;
   isfarh: boolean;
@@ -11,6 +93,7 @@ interface WeatherStatsProps {
   weather: WeatherResponse | null;
   isDarkMode: boolean;
 }
+
 
 const WeatherStats: React.FC<WeatherStatsProps> = ({ 
   isLocalHour, weather, isDarkMode, isfarh, isKelvin, isKm, isMile, isWindySecond 
@@ -150,15 +233,94 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
         </span>
       </div>
 
-        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
-        <span className="font-semibold flex text-sm">Wind Direction To
-            <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/direction_white.svg":"/Icon/weather icon/feature/daymode/direction_black.svg"} alt="Feels Like icon" className="ml-2 w-5.5 h-5.5"/>
+      <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+        <span className="font-semibold flex text-sm">UV Rate
+            <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/uv_white.svg" : "/Icon/weather icon/feature/daymode/uv_black.svg"} 
+                alt="UV rate icon" className="ml-2 w-5.5 h-5.5 pb-0.5"/>
         </span>
-        <span className="font-bold text-sm">({weather.weather.wind.direction}) {weather.weather.wind.deg}°</span>
+        <span className="font-bold text-sm">({weather.weather.extra_info.check_uv_rate}) {weather.weather.extra_info.uv_rate}</span>
       </div>
+
+       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+        <span className="font-semibold flex text-sm">Chance Of Rain
+            <img src="/Icon/weather icon/weather/chance_of_rain.svg"
+                alt="Rain icon" className="ml-2 w-5.5 h-5.5"/>
+        </span>
+        <span className="font-bold text-sm">{weather.weather.extra_info.chance_of_rain}%</span>
+      </div>
+
+      <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+        <span className="font-semibold flex text-sm"> Air Quality
+            <img src="/Icon/weather icon/feature/air_quality.svg"
+                alt="Air quality icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 scale-120 pb-0.5`}/>
+        </span>
+        <span className="font-bold text-sm">({weather.weather.extra_info.check_air_quality}) {weather.weather.extra_info.air_quality}</span>
+      </div>
+
+      <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+        <div className="flex gap-2 absolute bottom-70 z-20">
+          <span className="font-bold text-sm text-nowrap relative ">{weather.datetime.sunrise}</span>
+          <span className="font-semibold flex text-sm">Sunset
+              <img src="/Icon/weather icon/feature/sunset.svg"
+                  alt="Sunset icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 pb-0.5 relative bottom-1.5`}/>
+            </span>
+         
+            
+        </div>
+        <div className="flex gap-2 absolute bottom-85 z-20">
+              <span className="font-bold text-sm text-nowrap relative">{weather.datetime.sunset}</span>
+              <span className="font-semibold flex text-sm">Sunrise
+                  <img src="/Icon/weather icon/feature/sunrise.svg"
+                      alt="Sunrise icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 relative bottom-1.5 pb-0.5`}/>
+              </span>
+           
+        </div>
+        <div className = "relative left-20">
+            <SunArcGraph sunrise={weather.datetime.sunrise_dt} sunset={weather.datetime.sunset_dt} dt={weather.datetime.dt}/> 
+        </div>
+   
+      </div>
+ 
+      <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
+        <span className="font-semibold flex text-sm max-[400px]:text-[0.8rem]">Wind Direction To
+            <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/direction_white.svg":"/Icon/weather icon/feature/daymode/direction_black.svg"} 
+            alt="Feels Like icon"
+            className="ml-2 w-5.5 h-5.5 relative max-[400px]:scale-95 max-[400px]:right-1 max-[400px]:pb-0.5"/>
+        </span>
+        <span className="font-bold text-sm pl-10 absolute text-right left-80 
+          max-[2000px]:left-72.5
+          max-[900px]:left-55
+          max-[800px]:left-84 
+          max-[700px]:left-51 
+          max-[600px]:left-72
+          max-[500px]:left-55 
+          max-[400px]:left-42.5 max-[400px]:text-[0.8rem]">({weather.weather.wind.direction}) {weather.weather.wind.deg}°</span>
+       <div className= "relative \
+       max-[900px]:left-10 max-[900px]:scale-110 scale-130 \
+       max-[800px]:left-10 max-[800px]:-top-3 \
+       max-[500px]:left-10 max-[500px]:-top-2 max-[500px]:scale-110 \
+       max-[400px]:scale-20  max-[400px]:-left-10 max-[400px]:top-2">
+          <img
+            src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/compass_white.svg":"/Icon/weather icon/feature/daymode/compass_black.svg"}
+          className="w-30 h-50 mt-10 relative drop-shadow-lg/30 right-30 scale-130
+          max-[900px]:scale-160 max-[900px]:right-35 max-[800px]:scale-170 max-[800px]:right-35
+          max-[500px]:scale-180 max-[500px]:right-35 
+          max-[400px]:scale-900 max-[400px]:right-40"/>
+            <img
+            style={{
+                transform: `rotate(${weather.weather.wind.deg}deg)`,
+                transition: "transform 1.2s ease-in-out"
+              }}
+            src="/Icon/weather icon/feature/arrow_pointer.svg"
+          className= {`w-10 h-10 top-30  drop-shadow-lg/30 rotate-180 absolute  right-40 scale-130
+          max-[900px]:right-45
+          max-[400px]:scale-750 max-[400px]:right-40`}/>
+         </div>
+      </div>
+
+    
 
     </div>
   );
 };
-
 export default WeatherStats;

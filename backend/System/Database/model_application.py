@@ -12,7 +12,7 @@ class FavoriteCity(SQLModel, table=True):
     fav_id: Annotated[str, Field(default=None, index=True)]
     
     user_id: Annotated[int, Field(default=None, index=True)]
-    account_type: Annotated[str, Field(default=None)]
+    account_type: Annotated[str, Field(default=None,index=True)]
     gmail: Annotated[str, Field(default=None, index=True)]
     city: Annotated[str, Field(default=None, index=True)]
     country: Annotated[str, Field(default=None, index=True)]
@@ -39,25 +39,13 @@ class FavoriteCity(SQLModel, table=True):
     visibility: Annotated[float, Field(default=0)]
     humidity: Annotated[float, Field(default=0)]
     
-class NotificationUser(SQLModel, table=True, ):
-    __tablename__ = "notification"
-    id: Optional[int] = Field(default=None, primary_key=True, index=True)
-    is_read: Annotated[bool,Field(default=False,index=True)]
-    title: Annotated[str,Field(default=None)]
-    notification_id: Annotated[str,Field(default=None)]
-    time_live: Annotated[int,Field(default=None)]
-    gmail: Annotated[str,Field(default=None)]
-    color: Annotated[str,Field(default=None)]
-    account_type: Annotated[str, Field(default=None,index=True)]
-    read_at: Optional[str] = Field(default=None)
-    sended_at: Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
-    type_msg: Annotated[str, Field(default=None)]
 
+   
 class DonationByUser(SQLModel, table=True, ):
     __tablename__ = "donation"
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     gmail: Annotated[str, Field(default=None,index=True)]
-    account_type: Annotated[str, Field(default=None)]
+    account_type: Annotated[str, Field(default=None,index=True)]
     donated_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     description: Annotated[str,Field(default=None)]
     amount: Annotated[str,Field(default=0)]
@@ -69,7 +57,7 @@ class PersonalInfo(SQLModel, table=True, ):
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     full_name: Annotated[str, Field(default=None,index=True)]
     gmail: Annotated[str, Field(default=None,index=True)]
-    account_type: Annotated[str, Field(default=None)]
+    account_type: Annotated[str, Field(default=None,index=True)]
     change_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     profile: Annotated[str,Field(default =None)]
     bio: Annotated[str,Field(default=None)]
@@ -78,7 +66,7 @@ class PersonalSong(SQLModel,table=True):
     __tablename__ = "personal_song"
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     gmail: Annotated[str, Field(default=None,index=True)]
-    account_type: Annotated[str, Field(default=None)]
+    account_type: Annotated[str, Field(default=None,index=True)]
     change_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     song: Annotated[str,Field(default="")]
 
@@ -86,7 +74,30 @@ class FeedBackByUser(SQLModel, table=True, ):
     __tablename__ = "feedback"
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     gmail: Annotated[str, Field(default=None,index=True)]
-    account_type: Annotated[str, Field(default=None)]
+    account_type: Annotated[str, Field(default=None,index=True)]
     sended_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     message: Annotated[str,Field(default=None,max_length=(255))]
     image: Annotated[Optional[str],Field(default="")]
+    
+class NotificationUser(SQLModel, table=True):
+    __tablename__ = "notification"
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    is_read: Annotated[bool, Field(default=False, index=True)]
+    title: Optional[str] = Field(default=None)             
+    notification_id: Optional[str] = Field(default=None,unique=True,index=True)    
+    time_live: Optional[int] = Field(default=None)        
+    gmail: Optional[str] = Field(default=None)              
+    color: Optional[str] = Field(default=None,index=True)          
+    account_type: Optional[str] = Field(default=None, index=True)
+    read_at: Optional[str] = Field(default=None)
+    sended_at: Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
+    type_msg: Optional[str] = Field(default=None)       
+    
+class NotificationMessage(SQLModel, table=True):
+    __tablename__ = "notification_message"
+    
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    notification_id: str = Field(foreign_key="notification.notification_id", index=True, unique=True)
+    gmail: Annotated[str, Field(default=None,index=True)]
+    account_type: Annotated[str, Field(default=None,index=True)]
+    message: str = Field(default="")  # គ្មានកំណត់ចំនួនតួអក្សរ (អាចវែងបានតាមចិត្ត)

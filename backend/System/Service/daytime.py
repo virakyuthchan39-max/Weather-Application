@@ -1,32 +1,43 @@
+from datetime import datetime, timezone, timedelta
 
-# daytime
-def get_detailed_time_phase(current_time_str: int) -> str:
+def get_detailed_time_phase(dt_timestamp: int, sunrise_timestamp: int, sunset_timestamp: int, offset_seconds: int) -> str:
 
-    hour = current_time_str
-
-    # 1. กำหนดช่วงเวลาលម្អិត
-    if 5 <= hour < 11:
-        phase = "Morning"
-    elif 11 <= hour < 14:
-        phase = "Noon"
-    elif 14 <= hour < 17:
-        phase = "Evening"
-    elif 17 <= hour <= 18:
-        phase = "Sunset"
-    elif 19 <= hour < 23:
-        phase = "Night"
-    elif 23 <= hour or hour < 5:
-        phase = "Midnight"
+   # ✅ កូដត្រឹមត្រូវ៖ អនុញ្ញាតឱ្យតម្លៃ 0 ដំណើរការបានធម្មតា
+    if offset_seconds is not None:
+        tz = timezone(timedelta(seconds=offset_seconds))
     else:
-        phase = "Night"
+        tz = timezone.utc # តម្លៃสำรองករណីគ្មានទិន្នន័យពិតប្រាកដ
+    
+    # 2. បំប្លែង Timestamp ទាំងអស់ទៅជា datetime តាម Timezone របស់ទីក្រុងគោលដៅ
+    current_dt = datetime.fromtimestamp(dt_timestamp, tz)
+    sunrise_dt = datetime.fromtimestamp(sunrise_timestamp, tz)
+    sunset_dt = datetime.fromtimestamp(sunset_timestamp, tz)
+    
+    current_hour = current_dt.hour + current_dt.minute / 60.0
+    sunrise_hour = sunrise_dt.hour + sunrise_dt.minute / 60.0
+    sunset_hour = sunset_dt.hour + sunset_dt.minute / 60.0
 
-    # 2. កំណត់ Day ឬ Night នៅខាងមុខ (ចន្លោះម៉ោង 6 ដល់ 17 គឺ Day ក្រៅពីนั้น Night)
-    if 6 <= hour < 18:
+    # 3. Control Statements ផ្អែកលើម៉ោងពិតប្រាកដ
+    if sunrise_hour <= current_hour < 11:
+        phase = "Morning"
+    elif 11 <= current_hour < 14:
+        phase = "Noon"
+    elif 14 <= current_hour < (sunset_hour - 1):
+        phase = "Evening"
+    elif (sunset_hour - 1) <= current_hour <= (sunset_hour + 1):
+        phase = "Sunset"
+    elif (sunset_hour + 1) < current_hour < 23:
+        phase = "Night"
+    else:
+        phase = "Midnight"
+
+    # 4. កំណត់ Day/Night Prefix ដោយប្រៀបធៀប datetime ផ្ទាល់ (ធានាថាមិនខុសម៉ោង 9 ព្រឹកឡើយ)
+    if sunrise_dt <= current_dt <= sunset_dt:
         day_night_prefix = "Day"
     else:
         day_night_prefix = "Night"
 
-    if phase == "Night":
+    if phase == "Night" or phase == "Midnight":
         return f"{phase}"
-    else: 
+    else:
         return f"{phase} ({day_night_prefix})"

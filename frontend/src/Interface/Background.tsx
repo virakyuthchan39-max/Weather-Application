@@ -135,7 +135,10 @@ export const getWeatherIcon = (climate: string, daytime: string) => {
     return "/Icon/weather icon/weather/storm.svg";
   } else if (lower.includes("snow") && lower_daytime.includes("night")) {
     return "/Icon/weather icon/weather/snow.svg";
-  } else if (lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) {
+  } else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) && lower_daytime.includes("night")) {
+    return "/Icon/weather icon/weather/night_mist.svg";
+  }
+  else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze"))  && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/mist.svg";
   } else if ((lower.includes("cloud") || lower.includes("overcast")) && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/cloudy.svg";

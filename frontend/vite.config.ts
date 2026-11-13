@@ -4,12 +4,15 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(),tailwindcss()],
-  server:{
-    allowedHosts:[
+  plugins: [
+    react(),
+    tailwindcss()
+  ],
+  server: {
+    allowedHosts: [
       "vividly-greyhound-coffee.ngrok-free.dev",
-      'https://weather-application-t633.onrender.com',
-      '.onrender.com'
+      "weather-application-t633.onrender.com",
+      ".onrender.com"
     ]
   },
 })

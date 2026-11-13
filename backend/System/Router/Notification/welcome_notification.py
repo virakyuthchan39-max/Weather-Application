@@ -1,4 +1,4 @@
-import uuid
+import uuid,httpx
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
@@ -6,9 +6,10 @@ from Service.favorite_list import verify_user
 from fastapi import APIRouter,status,Depends,HTTPException
 from typing import Annotated
 from Database.database import get_session,get_application
-from Database.model_application import NotificationUser # Assuming this is your model path
+from Database.model_application import NotificationUser ,NotificationMessage
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from pydantic import BaseModel
+from datetime import timedelta
 router = APIRouter()
 
 class Notification_Welcome(BaseModel):
@@ -26,7 +27,19 @@ class Notification_Welcome(BaseModel):
 class  Welcome_Response(BaseModel):
     detail: str
     notifcation_info: Notification_Welcome
-    
+
+async def deal_timezone():
+    offset = 0                              
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            res = await client.get("https://ipwho.is/")
+            if res.status_code == 200:
+                data = res.json()
+                offset = data.get("timezone", {}).get("offset", 0)
+    except Exception:
+        offset = 0
+    return datetime.now(timezone.utc) + timedelta(seconds=offset)  
+
 async def return_username(db_user:AsyncSession,user_id:int,gmail:str,account_type:str):
     account_type = account_type.lower()
     if account_type == "regular":
@@ -46,7 +59,6 @@ async def return_username(db_user:AsyncSession,user_id:int,gmail:str,account_typ
         raise HTTPException(detail=f"This {account_type} account isn't found!", status_code=status.HTTP_404_NOT_FOUND)
     return final_result
 
-    
 @router.post("/welcome_notification_signin",status_code=status.HTTP_200_OK,response_model = Welcome_Response)
 async def send_welcome_notification(
     db:Annotated[AsyncSession,Depends(get_application)],
@@ -54,7 +66,7 @@ async def send_welcome_notification(
     user_id:int,
     gmail: str,
     account_type: str,
-
+    ttl: int
     ):
     """
     Creates and saves a welcome notification to the database for a newly authenticated user.
@@ -62,9 +74,7 @@ async def send_welcome_notification(
     await verify_user(db_user,user_id,gmail,account_type)
     user = await return_username(db_user,user_id,gmail,account_type)
     notification_id = str(uuid.uuid4())
-
-    # 2. Get current full date and local time format (e.g., "Friday 30 October 2026, 04:51 PM")
-    current_time_utc = datetime.now(timezone.utc)
+    current_time_utc = await deal_timezone()
     # You can also format this using your existing format_datetime helper if needed
     formatted_date_time = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
 
@@ -78,10 +88,9 @@ async def send_welcome_notification(
     )
     notification_type = "welcome_signin"
     color = "green"
-    time_live = 7  # Active for 7 days
     query_notification_signin = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.type_msg == notification_type)))).first()
     if query_notification_signin:
-        query_notification_signin.sended_at = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
+        query_notification_signin.sended_at = datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p")
         query_notification_signin.time_live=7
         new_notification = query_notification_signin
         db.add(new_notification)
@@ -91,13 +100,16 @@ async def send_welcome_notification(
             title=title,
             is_read=False,
             notification_id=notification_id,
-            time_live=time_live,
+            time_live=ttl,
             account_type=account_type,
             sended_at= formatted_date_time,
             type_msg=notification_type,
             color=color,  
         )
         db.add(new_notification)
+        await db.flush()     
+        new_message = NotificationMessage(notification_id=notification_id, message=message)
+        db.add(new_message)
     await db.commit()
     result_response = Notification_Welcome(
             notification_id= new_notification.notification_id,
@@ -107,8 +119,8 @@ async def send_welcome_notification(
             message= message,
             type= notification_type,
             color= color,
-            sended_at= formatted_date_time,
-            time_live= time_live,
+            sended_at= datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p"),
+            time_live= ttl,
             account_type= account_type,
     )
 
@@ -125,6 +137,7 @@ async def send_welcome_notification(
     user_id:int,
     gmail: str,
     account_type: str,
+    ttl: int
     ):
     """
     Creates and saves a welcome notification to the database for a newly authenticated user.
@@ -132,9 +145,9 @@ async def send_welcome_notification(
     await verify_user(db_user,user_id,gmail,account_type)
     user =  await return_username(db_user,user_id,gmail,account_type)
     notification_id = str(uuid.uuid4())
-
+    
     # 2. Get current full date and local time format (e.g., "Friday 30 October 2026, 04:51 PM")
-    current_time_utc = datetime.now(timezone.utc)
+    current_time_utc = await deal_timezone()
     # You can also format this using your existing format_datetime helper if needed
     formatted_date_time = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
 
@@ -148,10 +161,9 @@ async def send_welcome_notification(
     )
     notification_type = "welcome_login"
     color = "green"
-    time_live = 7  # Active for 7 days
     query_notification_login = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.type_msg == notification_type)))).first()
     if query_notification_login:
-        query_notification_login.sended_at = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
+        query_notification_login.sended_at = datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p")
         query_notification_login.time_live=7
         new_notification = query_notification_login
         db.add(new_notification)
@@ -161,15 +173,16 @@ async def send_welcome_notification(
             title=title,
             is_read=False,
             notification_id=notification_id,
-            time_live=time_live,
+            time_live=ttl,
             account_type=account_type,
             sended_at= formatted_date_time,
             type_msg=notification_type,
             color=color,  
         )
-
-  
         db.add(new_notification)
+        await db.flush() 
+        new_message = NotificationMessage(notification_id=notification_id, message=message,gmail= new_notification.gmail,account_type= new_notification.account_type)
+        db.add(new_message)       
     await db.commit()
     result_response = Notification_Welcome(
             notification_id= new_notification.notification_id,
@@ -179,8 +192,8 @@ async def send_welcome_notification(
             type= notification_type,
             color= color,
             gmail= gmail,
-            sended_at= formatted_date_time,
-            time_live= time_live,
+            sended_at= datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p"),
+            time_live= ttl,
             account_type= account_type,
        
     )
