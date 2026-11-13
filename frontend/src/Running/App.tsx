@@ -1,7 +1,8 @@
-import React, { useState ,useEffect} from 'react';
-import Account from '../Interface/welcome/account';
+import React, { useState ,lazy,Suspense,useEffect} from 'react';
+
 import { saveToken, saveUserInfo ,clearUserInfo,clearToken} from '../Effect_Service/Api/service/fetch';
-import Weather from '../Interface/Weather';
+const Weather = lazy(() => import('../Interface/Weather.tsx'));
+const Account = lazy(() => import('../Interface/welcome/account.tsx'));
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
 import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch';
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
@@ -156,22 +157,38 @@ export const App: React.FC = () => {
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-black">
-      {/* ✅ បង្ហាញ Loading Screen បើ isLoadiវាពិត */}
+      {/* បង្ហាញ Loading Screen ដំបូងបង្អស់ */}
       {isLoading && (
         <LoadingScreen onComplete={() => setIsLoading(false)} />
       )}
+
+      {/* ពេល Loading ចប់ ទើបបង្ហាញ Content */}
       {!isLoading && (
         <div className={`w-full h-full transition-opacity duration-1000 ease-in-out ${isLoggingOut ? "opacity-0" : "opacity-100"}`}>
-          {user ? (
-            <Weather user={user} onLogout={handleLogout} ttl={daysLeft} onUserUpdate={handleUserUpdate}  /> 
-          ) : (
-            <GoogleReCaptchaProvider  reCaptchaKey="6LeYsxcuAAAAAOSM8xWadSpMcA79STAR6YepgLiX">
-                <Account onLoginSuccess={handleLoginSuccess} onRegisterSuccess={handleRegisterSuccess}/>
-            </GoogleReCaptchaProvider>
-          )}
-        </div>)
-      }
-      
+          
+          {/* ✅ 2. ប្រើ Suspense ដើម្បីបង្ហាញ Fallback ពេលកំពុងរង់ចាំ Download Component */}
+          <Suspense fallback={
+             <LoadingScreen onComplete={() => setIsLoading(false)} />
+          }>
+            {user ? (
+              <Weather 
+                user={user} 
+                onLogout={handleLogout} 
+                ttl={daysLeft} 
+                onUserUpdate={handleUserUpdate} 
+              /> 
+            ) : (
+              <GoogleReCaptchaProvider reCaptchaKey="6LeYsxcuAAAAAOSM8xWadSpMcA79STAR6YepgLiX">
+                <Account 
+                  onLoginSuccess={handleLoginSuccess} 
+                  onRegisterSuccess={handleRegisterSuccess}
+                />
+              </GoogleReCaptchaProvider>
+            )}
+          </Suspense>
+
+        </div>
+      )}
     </main>
   );
 };
