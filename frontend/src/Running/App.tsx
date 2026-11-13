@@ -2,7 +2,7 @@ import React, { useState ,lazy,Suspense,useEffect} from 'react';
 
 import { saveToken, saveUserInfo ,clearUserInfo,clearToken} from '../Effect_Service/Api/service/fetch';
 const Weather = lazy(() => import('../Interface/Weather.tsx'));
-const Account = lazy(() => import('../Interface/welcome/account.tsx'));
+import Account from '../Interface/welcome/account.tsx';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
 import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch';
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
@@ -12,6 +12,7 @@ import LoadingScreen from '../Interface/welcome/loadingScreen';
 export const App: React.FC = () => {
   // ទាញយក Object ពី LocalStorage
   const [daysLeft, setDaysLeft] = useState<number>(7);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true)
   const [user, setUser] = useState<any>(() => {
     const savedUser = localStorage.getItem("weather_user");
@@ -134,32 +135,43 @@ export const App: React.FC = () => {
   };
 
 
-  useEffect(() => {
-  if (!user) return;
-  (async () => {
-    try {
-      const personal = await getPersonalAccount(user.gmail, user.account_type, user.id);
-      if (personal && personal.user_info) {
-        const merged = {
-          ...user,
-          profile:   personal.user_info.profile   || user.profile   || "",
-          bio:       personal.user_info.bio       || "",
-          full_name: personal.user_info.full_name || user.full_name || user.username || "",
-        };
-        localStorage.setItem("weather_user", JSON.stringify(merged));
-        setUser(merged);
-      }
-    } catch (err) {
-      // មិនទាន់មាន PersonalInfo → ទុកដើម
-    }
-  })();
-}, []); // រត់តែម្ដងពេល App mount
+   useEffect(() => {
+      const initializeApp = async () => {
+        try {
+          if (user) {
+            // បើមាន User ស្រាប់ អាចហៅផ្ទៀងផ្ទាត់ ឬទាញយក Personal Account បន្ថែម
+            const personal = await getPersonalAccount(user.gmail, user.account_type, user.id);
+            if (personal && personal.user_info) {
+              const merged = {
+                ...user,
+                profile: personal.user_info.profile || user.profile || "",
+                bio: personal.user_info.bio || "",
+                full_name: personal.user_info.full_name || user.full_name || user.username || "",
+              };
+              localStorage.setItem("weather_user", JSON.stringify(merged));
+              setUser(merged);
+            }
+          }
+          
+         
+          await new Promise((resolve) => setTimeout(resolve, 600));
+
+        } catch (err) {
+          console.error("Initialization error:", err);
+        } finally {
+          // ✅ ពេលដំណើរការគ្រប់យ៉ាងរួចរាល់ ផ្លាស់ប្តូរជា true ដើម្បីឱ្យ Loading Screen រត់ដល់ 100%
+          setIsDataLoaded(true);
+        }
+      };
+
+      initializeApp();
+  }, []);
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-black">
       {/* បង្ហាញ Loading Screen ដំបូងបង្អស់ */}
       {isLoading && (
-        <LoadingScreen onComplete={() => setIsLoading(false)} />
+        <LoadingScreen isDataLoaded={isDataLoaded} onComplete={() => setIsLoading(false)} />
       )}
 
       {/* ពេល Loading ចប់ ទើបបង្ហាញ Content */}
@@ -167,9 +179,7 @@ export const App: React.FC = () => {
         <div className={`w-full h-full transition-opacity duration-1000 ease-in-out ${isLoggingOut ? "opacity-0" : "opacity-100"}`}>
           
           {/* ✅ 2. ប្រើ Suspense ដើម្បីបង្ហាញ Fallback ពេលកំពុងរង់ចាំ Download Component */}
-          <Suspense fallback={
-             <LoadingScreen onComplete={() => setIsLoading(false)} />
-          }>
+          <Suspense>
             {user ? (
               <Weather 
                 user={user} 
