@@ -52,7 +52,7 @@ origins = [
     "https://weather-application-t633.onrender.com",
 ]
 
-# ✅ 1. CORS Middleware 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
