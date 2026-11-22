@@ -131,12 +131,13 @@ async def Favorite_City(
         print(f"IP lookup failed: {e}")
 
     result_temp = convert_temperature(
-        input.temp.kelvin,
+        input.temp.celsius,
         humidity=input.temp.humidity,
         visibility=input.temp.visibility,
         pressure=input.temp.pressure,
         feel_like=input.temp.feel_like_kelvin
     )
+   
 
     existing_fav_result = await db.scalars(
         select(FavoriteCity)

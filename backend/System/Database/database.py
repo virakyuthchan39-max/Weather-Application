@@ -59,4 +59,3 @@ get_role = get_session
 async def create_table():
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
-    print("Database tables created successfully in PostgreSQL!")

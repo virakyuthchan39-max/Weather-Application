@@ -3,6 +3,7 @@ import React from 'react';
 import { WeatherResponse } from '../../Effect_Service/Api/service/open_weather';
 import WeatherStats from '../WeatherState';
 
+
 interface WeatherMapProps {
   isLocalHour:boolean
   isDarkMode: boolean
@@ -10,6 +11,7 @@ interface WeatherMapProps {
   isWindySecond: boolean
   isKm: boolean;
   isMile: boolean;
+  isCelsius: boolean
   isKelvin: boolean;
   lat: number;
   lon: number;
@@ -43,7 +45,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon,
         max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-10
        
         max-[500px]:w-95 max-[500px]:h-50 max-[500px]:right-8
-        max-[400px]:w-80 max-[400px]:h-50 max-[400px]:left-0.5">
+        max-[400px]:w-75 max-[400px]:h-50 max-[400px]:left-3">
          
         <div className="absolute inset-0 overflow-hidden">
             <iframe
@@ -58,6 +60,8 @@ const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon,
         
         </div>
         <div className="w-full h-auto relative top-85 right-3
+        max-[900px]:top-95
+        max-[700px]:top-75
         max-[500px]:top-70">
             <WeatherStats isLocalHour = { isLocalHour} isWindySecond={isWindySecond} isKm ={isKm} isMile ={isMile} isKelvin={isKelvin}  isfarh= {isfarh} weather={weather} isDarkMode={isDarkMode} />
         </div>

@@ -55,7 +55,7 @@ const SimilarCity: React.FC<SimilarCityProps> = ({ results,count, isDarkMode, on
               <button
                 type="button"
                 onClick={() => onSelect(item)}
-                className={`w-full text-left px-4 py-2 hover:bg-cyan-500/20 transition-colors ${
+                className={`w-full text-left px-4 py-2 hover:bg-cyan-500/20 transition-colors max-2xl:px-10 max-[900px]:px-4 ${
                   !isDarkMode ? "text-gray-200" : "text-gray-800"
                 }`}
               >

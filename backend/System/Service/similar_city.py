@@ -69,7 +69,7 @@ async def Finding_Similar_City(
             pass
     geo_params = {
         "q": city,
-        "limit": 10,
+        "limit": 20,
         "appid": OPEN_WEATHER_API_KEY,
     }
     

@@ -25,14 +25,14 @@ router = APIRouter()
 
 class PersonalRequest(BaseModel):
     id: int
-    full_name: Annotated[str, Field(default=None, max_length=40, min_length=3)]
+    full_name: Annotated[str, Field(default=None, max_length=50, min_length=3)]
     gmail: EmailStr
     account_type:str
     bio: Annotated[str, Field(default="",max_length=255)]
     profile: Annotated[str, Field(default="")]
 class PersonalSchema(BaseModel):
     id: int
-    full_name: Annotated[str, Field(default=None, max_length=40, min_length=3)]
+    full_name: Annotated[str, Field(default=None, max_length=50, min_length=3)]
     gmail: EmailStr
     account_type:str
     change_at: Annotated[str, Field(default_factory=lambda:datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]

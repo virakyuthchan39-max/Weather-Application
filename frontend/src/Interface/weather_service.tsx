@@ -8,6 +8,7 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
   const [city, setCity] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [searchCoord,setSearchCoord] = useState({lat:0,lon:0})
   const [daytime, setDaytime] = useState("");
   const [cloneCity, setClone] = useState("");
   const [Coord,setCoord] = useState({lat:0,lon:0})
@@ -62,13 +63,15 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
                   localStorage.setItem("user_notification", JSON.stringify(notifRes.notifcation_info));
                   if (onAlertSent) onAlertSent(); // ✅ ប្រាប់ឱ្យ Weather.tsx ដឹង
                 }
+              
        }catch (notifErr) {
         console.warn("Failed to send weather alert:", notifErr);
       }
         setClone(targetCity);
       }
-
+   
       setWeather(res);
+      setSearchCoord({lat:res.location.lat,lon:res.location.lon})
       setDaytime(res.weather.daytime);
     
     } catch (err) {
@@ -97,14 +100,14 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
   }, []);
 
 
-  const handleSearch = (e: React.SubmitEvent) => {
+  const handleSearch = (e: React.SubmitEvent,lat:number =0,lon:number =0) => {
     e.preventDefault();
     const parts = city.split(",");
     const cityName = parts[0].trim();
     const countryOrTerritory = parts.length > 1 ? parts[1].trim() : "";
-    
+    setSearchCoord({ lat: 0, lon: 0 });
 
-    fetchCityWeather(cityName, "", 0, 0, countryOrTerritory);
+    fetchCityWeather(cityName,"", lat,lon, countryOrTerritory);
   };
 
   return {
@@ -112,10 +115,12 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
     cloneCity,
     weather,
     city,
+    searchCoord,
     daytime,
     setCity,
     setLoading,
     error,
+    setSearchCoord,
     setError,
     locationUser,
     loading,

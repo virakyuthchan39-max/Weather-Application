@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { playButtonSound } from '../../Effect_Service/sound_effect';
+import { playAnimeClick, playButtonSound } from '../../Effect_Service/sound_effect';
 
 interface ProfileChangeProps {
   isOpen: boolean;
@@ -177,7 +177,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
   };
 
   const handleClose = () => {
-    playButtonSound();
+    playAnimeClick();
     onClose();
   };
 

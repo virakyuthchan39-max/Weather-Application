@@ -14,9 +14,21 @@ export interface WeatherExtraInfo{
   check_uv_rate: string;
 }
 
+
+export interface ForecastResponseSchema{
+     lat: number;
+     lon: number;
+     timezone: string;
+     hourly: HourlyForecast[]
+     daily: DailyForecast[]
+}
+
+
 /* ---------- Types ---------- */
 export interface WeatherInfo {
   daytime: string;
+  snow_hour: number;
+  rain_hour: number;
   climate: string;
   extra_info: WeatherExtraInfo
   wind:WindySchemes;
@@ -42,6 +54,8 @@ export interface LocationInfo {
   lon: number;
   country_code: string;
   territory: string;
+  landscape_level: string;
+  landscape: number;
 
 }
 
@@ -61,12 +75,62 @@ export interface DateTimeInfo {
 export interface WeatherResponse {
   weather: WeatherInfo;
   temperature: Temperature;
-  
+  forecast: ForecastResponseSchema;
   level: string;
   location: LocationInfo;
   datetime: DateTimeInfo;
 }
 
+// forecast interface
+export interface HourlyForecast {
+  dt: number;
+  temp: number;
+  pop: number;
+  wind_speed: number;
+  wind_deg: number;
+  time: string;
+  local_time: string;
+  clouds_cover: number;
+  dew_point_celsius: number;
+  dew_point_kelvin: number;
+  dew_point_farhrenheit: number;
+  dew_level:string;
+  snow_hour?: number;
+  rain_hour?: number;
+  snow_level?: string;
+  rain_level?: string;
+  clouds_level: string;
+  wind_level: string
+  pressure_level: string;
+  weather: { description: string; icon: string; main: string; }[];
+}
+
+export interface DailyForecast {
+  dt: number;
+  temp: { day: number; min: number; max: number; };
+  pop: number;
+  wind_speed: number;
+  wind_deg: number;
+  clouds_cover: number;
+  dew_point_celsius: number;
+  dew_point_kelvin: number;
+  dew_level:string;
+  snow_hour?: number;
+  rain_hour?: number;
+  dew_point_farhrenheit: number;
+  snow_level?: string;
+  rain_level?: string;
+  moonrise: string;
+  moonset: string;
+  moon_phase: number;
+  moonset_dt: number;
+  moonrise_dt: number;
+  mp_level: string;
+  wind_level: string;
+  pressure_level: string;
+  clouds_level: string;
+  weather: { description: string; icon: string; main: string; }[];
+}
 
 /* ---------- Fetch weather by city ---------- */
 export async function fetchWeather(city: string,country_code:string,lat:number,lon:number): Promise<WeatherResponse> {

@@ -100,4 +100,98 @@ class NotificationMessage(SQLModel, table=True):
     notification_id: str = Field(foreign_key="notification.notification_id", index=True, unique=True)
     gmail: Annotated[str, Field(default=None,index=True)]
     account_type: Annotated[str, Field(default=None,index=True)]
-    message: str = Field(default="")  # គ្មានកំណត់ចំនួនតួអក្សរ (អាចវែងបានតាមចិត្ត)
+    message: str = Field(default="")
+    
+class ChatMessage(SQLModel, table=True):
+    """
+    Stores every chat message — both public (receiver_id = None)
+    and private (receiver_id = <other user>).
+    """
+    __tablename__ = "chat_message"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+
+    sender_id: Annotated[str, Field(index=True)]               # user.id as string
+    sender_name: Annotated[str, Field(default="")]              # display name
+    receiver_id: Annotated[Optional[str], Field(default=None, index=True)]  # None → public
+    receiver_name: Annotated[Optional[str], Field(default=None)]
+
+    content: Annotated[str, Field(max_length=2000)]
+    message_type: Annotated[str, Field(default="public", index=True)]  # "public" | "private"
+
+    created_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+
+    is_deleted: Annotated[bool, Field(default=False, index=True)]
+
+
+class ChatOnlineUser(SQLModel, table=True):
+    """
+    Tracks which users currently have an open WebSocket.
+    Cleaned up automatically on disconnect.
+    """
+    __tablename__ = "chat_online_user"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+
+    user_id: Annotated[str, Field(index=True, unique=True)]
+    user_name: Annotated[str, Field(default="")]
+    account_type: Annotated[str, Field(default="")]
+
+    connected_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    last_seen: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+
+class ChatPrivateThread(SQLModel, table=True):
+    """
+    Creates a unique conversation between two users.
+    `pair_key` is a sorted composite so (A,B) == (B,A).
+    """
+    __tablename__ = "chat_private_thread"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    # e.g. "12_45" — smallest id first
+    pair_key: Annotated[str, Field(index=True, unique=True)]
+
+    user_a_id: Annotated[str, Field(index=True)]
+    user_a_name: Annotated[str, Field(default="")]
+    user_b_id: Annotated[str, Field(index=True)]
+    user_b_name: Annotated[str, Field(default="")]
+
+    last_message: Annotated[Optional[str], Field(default=None)]
+    last_message_at: Annotated[Optional[str], Field(default=None)]
+    created_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+
+    is_archived: Annotated[bool, Field(default=False)]
+
+class ChatDeletedUser(SQLModel, table=True):
+    """
+    When a user is deleted from the account system, we keep a copy here
+    so that their chat history remains readable / auditable.
+    """
+    __tablename__ = "chat_deleted_user"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+
+    user_id: Annotated[str, Field(index=True)]
+    user_name: Annotated[str, Field(default="")]
+    gmail: Annotated[str, Field(default="")]
+    account_type: Annotated[str, Field(default="")]
+
+    deleted_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    deleted_by: Annotated[str, Field(default="self")]
+    reason: Annotated[Optional[str], Field(default=None)]
+
+
+class ChatAddedUser(SQLModel, table=True):
+    """
+    Records the first time a user connects to the chat system.
+    Useful for the "List_User_add" view.
+    """
+    __tablename__ = "chat_added_user"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+
+    user_id: Annotated[str, Field(index=True, unique=True)]
+    user_name: Annotated[str, Field(default="")]
+    gmail: Annotated[str, Field(default="")]
+    account_type: Annotated[str, Field(default="")]
+    added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]

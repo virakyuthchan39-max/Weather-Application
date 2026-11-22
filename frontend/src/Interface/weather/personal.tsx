@@ -1,5 +1,5 @@
 import React, {type ChangeEvent, useEffect, useRef,useState } from 'react';
-import { playButtonSound } from '../../Effect_Service/sound_effect';
+import { playAnimeClick, playButtonSound } from '../../Effect_Service/sound_effect';
 import ProfileChange from './profile_change';
 import { savePersonalAccount } from '../../Effect_Service/Api/service/personal_fetch';
 interface PersonalInfoProps {
@@ -86,13 +86,13 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
         onClose();
       }
     };
-    window.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('mousedown',handleClickOutside);
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, onClose,showProfileChange]);
 
   
 
-  const handleClose = () => { playButtonSound(); onClose(); setBioEdite(true)};
+  const handleClose = () => { playAnimeClick(); onClose(); setBioEdite(true),setNameEdite(true)};
   const handleEditBio = (e: ChangeEvent<HTMLTextAreaElement>) => {
      setLocalBio(e.target.value)
      
@@ -148,12 +148,12 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
             <input 
             disabled={isNameEdite}
             onChange={handleEditName}
-            className="text-xl font-bold focus:outline-none text-center mb-2 w-45"
+            className="text-xl font-bold focus:outline-none text-center mb-2 w-40 mr-3"
            minLength={3}
            maxLength={51} 
             value={ localName} />
             <button
-                onClick={() => {playButtonSound(),setNameEdite(!isNameEdite)}}
+                onClick={() => {playAnimeClick(),setNameEdite(!isNameEdite)}}
                 className={`cursor-pointer`}>
                 <img
          
@@ -179,7 +179,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
           
           }
           <button
-                onClick={() => { playButtonSound(); setShowProfileChange(true); }}
+                onClick={() => { playAnimeClick(); setShowProfileChange(true); }}
                 className={`cursor-pointer`}>
                 <img
                   src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"

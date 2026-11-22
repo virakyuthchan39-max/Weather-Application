@@ -18,7 +18,8 @@ from Database.database import create_table, engine
 from Router.Account.account_route import router as Account_Router
 from Router.Notification.notification_main_route import router as Notification_Router
 from Router.OpenWeather.open_weather import router as OpenWeather_Router
-
+from Router.OpenWeather.websocket import router as chat_router
+from Router.OpenWeather.chat_user import router as chat_user_router
 # Security routers
 from Security.ThirdParty.google.google_route import router as Google_Router
 from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
@@ -78,6 +79,8 @@ app.include_router(Service_Router, tags=["Weather app's Service"])
 app.include_router(Google_Router, tags=["Google Auth"])
 app.include_router(Facebook_Router, tags=["Facebook Auth"])
 app.include_router(Github_Router, tags=["Github Auth"])
+app.include_router(chat_router,tags=["Chat Operation"])
+app.include_router(chat_user_router,tags=["Chat Operation"])
 
 # prevent the cold start
 @app.get("/health", tags=["Health Check"])

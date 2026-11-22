@@ -202,7 +202,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
             </>
           ) : (
            favList.map((fav) => {
-
+             
               let windySpeed = "";
               if (isMile) { windySpeed = `${((fav.wind_speed || 0) / 1609.344).toFixed(4)} mi`; }
               else if (isKm) { windySpeed = `${((fav.wind_speed || 0) / 1000).toFixed(4)} km`; }
@@ -210,7 +210,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
 
               let windySpeedPeriod = "";
               if (!isWindySecond && isKm) { windySpeedPeriod = `${(((fav.wind_speed || 0) * 3600) / 1000).toFixed(2)} km/h`; }
-              else if (!isWindySecond && isMile) { windySpeedPeriod = `${(((fav.wind_speed || 0) * 3600) / 1609.344).toFixed(2)} mi/h`; }
+              else if (!isWindySecond && isMile) { windySpeedPeriod = `${(((fav.wind_speed || 0) * 3600) / 1609.344).toFixed(2)} mph`; }
               else if (!isWindySecond) { windySpeedPeriod = `${((fav.wind_speed || 0) * 3600)} m/h`; }
               else { windySpeedPeriod = `${windySpeed}/s`; }
               return (<React.Fragment key={fav.fav_id}>

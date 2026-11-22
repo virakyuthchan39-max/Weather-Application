@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+
 class TemperatureSchema(BaseModel):
     celsius: float
     kelvin: float
@@ -11,38 +12,30 @@ class TemperatureSchema(BaseModel):
     feel_like_farhrenheit: float
     feel_like_level: str
 
+def celsius_to_kelvin(c: float) -> float:
+    return round(c + 273.15, 2)
 
-
-
-def kelvin_to_celsius(k: float) -> float:
-    return round(k - 273.15, 2)
-
-
-def kelvin_to_fahrenheit(k: float) -> float:
-    return round((k - 273.15) * 9 / 5 + 32, 2)
-
-def feels_like_to_celsius(k:float):
-    return round(k-273.15,2)
-def feels_like_to_farhrenheit(k:float):
-    return round((k-273.15) * 9 / 5 + 32,2)
+def celsius_to_fahrenheit(c: float) -> float:
+    return round(c * 9 / 5 + 32, 2)
 
 def convert_temperature(
-    kelvin: float,
-    humidity:float,
-    feel_like:float,
-    visibility:float,
-    pressure:float) -> TemperatureSchema:
+    celsius: float,
+    humidity: float,
+    feel_like: float,
+    visibility: float,
+    pressure: float
+) -> TemperatureSchema:
     return TemperatureSchema(
-        humidity= humidity,
-        feel_like_celsius=feels_like_to_celsius(feel_like),
-        feel_like_kelvin=feel_like,
-        feel_like_farhrenheit=feels_like_to_farhrenheit(feel_like),
-        feel_like_level=classify_feel_like_level(feels_like_to_celsius(feel_like)),
-        visibility=visibility,
+        celsius=round(celsius, 2),
+        kelvin=celsius_to_kelvin(celsius),
+        fahrenheit=celsius_to_fahrenheit(celsius),
+        humidity=humidity,
         pressure=pressure,
-        celsius=kelvin_to_celsius(kelvin),
-        kelvin=round(kelvin, 2),
-        fahrenheit=kelvin_to_fahrenheit(kelvin),
+        visibility=visibility,
+        feel_like_celsius=round(feel_like, 2),
+        feel_like_kelvin=celsius_to_kelvin(feel_like),
+        feel_like_farhrenheit=celsius_to_fahrenheit(feel_like),
+        feel_like_level=classify_feel_like_level(feel_like),
     )
 
 def classify_level(celsius: float) -> str:
@@ -56,7 +49,7 @@ def classify_level(celsius: float) -> str:
         return "Hot"
     else:
         return "Extremely Hot"
-    
+
 def classify_feel_like_level(celsius: float) -> str:
     if celsius < 0:
         return "Extremely Cold"
