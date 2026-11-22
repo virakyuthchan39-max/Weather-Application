@@ -60,7 +60,7 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
   const isDarkModeRef = useRef(isDarkMode);
 
   useEffect(() => {
-    isHideRef.current = !isHide;
+    isHideRef.current = isHide;
   }, [isHide]);
 
   useEffect(() => {
@@ -269,7 +269,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
   const [iconVisible,setIconVisible] =useState<string>("/Icon/weather icon/feature/visible_disabled.svg")
   const handleHiddenClick = ()=>{
       playAnimeClick();
-      if(!isHide) 
+      if(isHide) 
        {setHide (false);setIconVisible("/Icon/weather icon/feature/visible_disabled.svg")}
       else{
       setHide(true)
