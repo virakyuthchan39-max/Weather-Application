@@ -1,0 +1,6 @@
+readme/
+infrastructure/
+ref/
+notebook.*
+image.*
+.gitignore
