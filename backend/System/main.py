@@ -61,7 +61,7 @@ app.add_middleware(
     allow_headers=["*"], 
 )
 
-# ✅ 2. GZip Middleware (កែទម្រង់ការហៅឱ្យត្រូវស្តង់ដារ FastAPI)
+
 app.add_middleware(
     GZipMiddleware, 
     minimum_size=1000
