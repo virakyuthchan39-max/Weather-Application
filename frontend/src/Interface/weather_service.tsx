@@ -1,16 +1,19 @@
 import { useState, useEffect } from "react";
 import { fetchDefaultLocation } from "../Effect_Service/Api/service/default_city_location";
 import { fetchWeather, type WeatherResponse } from "../Effect_Service/Api/service/open_weather";
+import { fetchNotificationAlert} from "../Effect_Service/Api/service/notification_fetch";
 
-export const useWeatherService = () => {
+export const useWeatherService = (user_id:number, email:string,account_type:string, onAlertSent?: ()=>void) => {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [city, setCity] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [searchCoord,setSearchCoord] = useState({lat:0,lon:0})
   const [daytime, setDaytime] = useState("");
   const [cloneCity, setClone] = useState("");
   const [Coord,setCoord] = useState({lat:0,lon:0})
-
+  const [locationUser,SetUserLocation] = useState({city:"",country:""})
+  
   // ១. កែឱ្យ country ក្លាយជា Optional (មាន ឬគ្មានក៏បាន)
     const fetchCityWeather = async (
     targetCity: string, 
@@ -26,7 +29,14 @@ export const useWeatherService = () => {
     setError("");
     try {
       const res = await fetchWeather(targetCity, country, lat, lon);
-      
+      if (res.datetime && res.datetime.hour === undefined) {
+            // គណនាម៉ោងពី offset ឬ local_time
+            const date = new Date();
+            const utcTime = date.getTime() + (date.getTimezoneOffset() * 60000);
+            const cityTime = new Date(utcTime + (res.datetime.offset * 1000));
+            res.datetime.hour = cityTime.getHours();
+          }
+   
       if (res && res.location) {
         let territory = res.location.territory; 
         
@@ -47,12 +57,23 @@ export const useWeatherService = () => {
           res.location.country_code = suggestionCountryCode;
         }
         if (!res.location.country || res.location.country === "N/A" || res.location.country === ""){res.location.country = suggestionCountry;}
-        
+           try {
+                const notifRes = await fetchNotificationAlert(res, user_id, email, account_type, 7);
+                if (notifRes && notifRes.notifcation_info) {
+                  localStorage.setItem("user_notification", JSON.stringify(notifRes.notifcation_info));
+                  if (onAlertSent) onAlertSent(); // ✅ ប្រាប់ឱ្យ Weather.tsx ដឹង
+                }
+              
+       }catch (notifErr) {
+        console.warn("Failed to send weather alert:", notifErr);
+      }
         setClone(targetCity);
       }
-
+   
       setWeather(res);
+      setSearchCoord({lat:res.location.lat,lon:res.location.lon})
       setDaytime(res.weather.daytime);
+    
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -66,7 +87,9 @@ export const useWeatherService = () => {
         const res = await fetchDefaultLocation();
         setCity(res.location.city);
         setCoord({lat:res.location.lat,lon:res.location.lon})
+        SetUserLocation({city:res.location.city,country:res.location.country})
         fetchCityWeather(res.location.city, res.location.country || "");
+        
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Failed to load default location"
@@ -77,14 +100,14 @@ export const useWeatherService = () => {
   }, []);
 
 
-  const handleSearch = (e: React.SubmitEvent) => {
+  const handleSearch = (e: React.SubmitEvent,lat:number =0,lon:number =0) => {
     e.preventDefault();
     const parts = city.split(",");
     const cityName = parts[0].trim();
     const countryOrTerritory = parts.length > 1 ? parts[1].trim() : "";
-    
+    setSearchCoord({ lat: 0, lon: 0 });
 
-    fetchCityWeather(cityName, "", 0, 0, countryOrTerritory);
+    fetchCityWeather(cityName,"", lat,lon, countryOrTerritory);
   };
 
   return {
@@ -92,11 +115,14 @@ export const useWeatherService = () => {
     cloneCity,
     weather,
     city,
+    searchCoord,
     daytime,
     setCity,
     setLoading,
     error,
+    setSearchCoord,
     setError,
+    locationUser,
     loading,
     handleSearch,
     fetchCityWeather, 

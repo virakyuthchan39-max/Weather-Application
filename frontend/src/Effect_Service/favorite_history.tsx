@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { FavoriteSchemes } from './Api/service/favorite.tsx';
 import { playAnimeClick } from './sound_effect.tsx';
 import { getWeatherIcon } from '../Interface/Background.tsx';
-import { WeatherResponse } from './Api/service/open_weather.tsx';
+
 
 // ✅ 1. Create a dedicated ticking clock component for each city
 const FavoriteClock = ({ offset, islocalHour }: { offset?: number; islocalHour: boolean }) => {
   const [timeStr, setTimeStr] = useState("");
   const [dateStr, setDateStr] = useState("");
-
+  
+      
   useEffect(() => {
     // If offset is missing, fall back to 0 (UTC)
     const cityOffset = offset !== undefined ? offset : 0;
@@ -48,10 +49,8 @@ const FavoriteClock = ({ offset, islocalHour }: { offset?: number; islocalHour: 
 };
 
 interface FavoriteHistoryProps {
-  weather: WeatherResponse | null;
   error: string;
   refresh: boolean;
-  isKelvin: boolean;
   isKm:boolean;
   isMile: boolean;
   isCelsius: boolean;
@@ -61,7 +60,7 @@ interface FavoriteHistoryProps {
   cloneCity: string | undefined;
   isOpen: boolean;
   count: number;
-  onSearch: (city: string,country_code:string,lat:number,lon:number) => void;
+  onSearch: (city: string,country_code:string,country:string,lat:number,lon:number) => void;
   onClose: () => void;
   favList: FavoriteSchemes[];
   isDarkMode: boolean;
@@ -73,13 +72,12 @@ interface FavoriteHistoryProps {
 const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
   isCelsius,
   isWindySecond,
-  isKelvin,
   error,
   refresh,
   isMile,
   count,
   isKm,
-  weather,
+
   islocalHour,
   isfarh,
   isOpen,
@@ -108,8 +106,19 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
     onDelete(fav_id);
   };
 
-  const handleResearch = (city: string,country_code:string,lat:number,lon:number) => {
-    onSearch(city,country_code,lat,lon);
+  const handleResearch = (city: string,country_code:string,country:string,lat:number,lon:number) => {
+    onSearch(city,country_code,country,lat,lon);
+  }
+
+  const [isRefresh, setIsRefresh] = useState(false);
+  const handleRefreshData = ()=> {
+    if (onRefresh) {
+      onRefresh();
+      setIsRefresh(true);
+    }
+    setTimeout(() => setIsRefresh(false),4000);
+  
+    
   };
 
   
@@ -120,7 +129,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
       <div
        onClick={(e) => {e.stopPropagation()}}
         className={`
-          animate-modal-pop w-[95vw] max-w-2xl p-6 rounded-3xl shadow-2xl flex flex-col max-h-[85vh] backdrop-blur-md ${
+          animate-modal-pop w-[95vw] max-w-2xl p-6 rounded-3xl shadow-2xl max-h-screen flex flex-col backdrop-blur-md ${
             !isDarkMode
               ? "bg-black/80 text-white"
               : "bg-white/80 text-black"
@@ -148,7 +157,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
         {refresh ?
           <p
          className = {`text-md my-4 border-4 p-1 w-18 rounded-xl border-solid absolute transition-all duration-500  ${!isDarkMode ? "text-white":"text-black"}
-          max-[500px]:top-1
+          max-[500px]:top-1 max-[500px]:w-22
           `}>Updated</p>
           :
           (error && count !== 0 )&& (
@@ -160,25 +169,40 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
       )
           }
         
-        {/* ✅ 2. Fixed the Refresh Button onClick */}
+   
         <button 
-          onClick={onRefresh}
+          disabled={count !== 0}
+          onClick={handleRefreshData}
           className="absolute right-8 max-[500px]:right-6 hover:scale-95 active:scale-90"
         >
           <img
             src={isDarkMode ? "/Icon/weather icon/feature/daymode/refresh_black.svg" : "/Icon/weather icon/feature/darkmode/refresh_white.svg"}
-            className="w-10 h-10 max-[500px]:w-8 max-[500px]:h-8 active:rotate-180 transition-all duration-200  cursor-pointer "
+            className={`w-10 h-10 max-[500px]:w-8 max-[500px]:h-8 ${count !== 0 ? "":"active:rotate-180"}  transition-all duration-200  cursor-pointer `}
             alt="refresh button"
           />
         </button>
        
         {/* Scrollable list container */}
-        <div className="flex-1 overflow-y-auto hide-scrollbar h-full flex flex-col gap-3 mb-4 pr-1">
+        <div className="flex-1  overflow-y-auto hide-scrollbar min-h-[50vh] flex flex-col gap-3 pr-1">
           {favList.length === 0 ? (
-            <p className="text-center italic opacity-70 mt-4">No favorites yet.</p>
+            <>
+            <div className = "relative  h-full top-35">
+              <picture>
+                    <source srcSet="/Background/feature/weather/avif/fav_not_found.avif" type="image/avif" />
+                    <source srcSet="/Background/feature/weather/webp/fav_not_found.webp" type="image/webp" />
+                    <img 
+                      src="/Background/feature/weather/webp/not_found.webp" 
+                      alt="anime girl question mark" 
+                      className= {`w-20 opacity-80 relative drop-shadow-lg/20 ${!isDarkMode ? "drop-shadow-blue-400":""} bottom-2 left-[42.5%] h-20 scale-200  object-contain 
+                      max-[500px]:left-[40%]`}
+                    />
+              </picture>
+              <p className="text-center text-md mt-10 italic opacity-70">No favorites yet.</p>
+            </div>
+            </>
           ) : (
            favList.map((fav) => {
-
+             
               let windySpeed = "";
               if (isMile) { windySpeed = `${((fav.wind_speed || 0) / 1609.344).toFixed(4)} mi`; }
               else if (isKm) { windySpeed = `${((fav.wind_speed || 0) / 1000).toFixed(4)} km`; }
@@ -186,7 +210,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
 
               let windySpeedPeriod = "";
               if (!isWindySecond && isKm) { windySpeedPeriod = `${(((fav.wind_speed || 0) * 3600) / 1000).toFixed(2)} km/h`; }
-              else if (!isWindySecond && isMile) { windySpeedPeriod = `${(((fav.wind_speed || 0) * 3600) / 1609.344).toFixed(2)} mi/h`; }
+              else if (!isWindySecond && isMile) { windySpeedPeriod = `${(((fav.wind_speed || 0) * 3600) / 1609.344).toFixed(2)} mph`; }
               else if (!isWindySecond) { windySpeedPeriod = `${((fav.wind_speed || 0) * 3600)} m/h`; }
               else { windySpeedPeriod = `${windySpeed}/s`; }
               return (<React.Fragment key={fav.fav_id}>
@@ -200,7 +224,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                
                   {(fav.country_code !== undefined || fav.city.toLowerCase() === "antarctica") && (
                     <div
-                      className="absolute inset-0 z-0 pointer-events-none top-1 rounded-2xl max-[500px]:left-0 opacity-80"
+                      className="absolute inset-0 z-0 pointer-events-none top-1  rounded-2xl max-[500px]:left-0 opacity-80"
                       style={{
                         backgroundImage: `${(!fav.country_code || fav.country_code === "") ? `url('/Icon/weather icon/feature/antartica_flag.svg')` : `url(https://flagcdn.com/w320/${fav.country_code.toLowerCase()}.png)`}`,
                         backgroundSize: `${(!fav.country_code || fav.country_code === "") ? "cover" : "40rem 15rem"}`, 
@@ -221,7 +245,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                   {/* Content Layer */}
                   <div
                     className="relative z-10 w-full text-nowrap flex items-center justify-between"
-                    onClick={() => handleResearch(fav.city,fav.country_code,fav.lat,fav.lon)}
+                    onClick={() => handleResearch(fav.city,fav.country_code,fav.country,fav.lat,fav.lon)}
                   >
                     <div className="flex flex-col gap-1">
                       <h1 className="font-bold relative -top-5  flex items-center text-lg">
@@ -282,7 +306,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                     </div>
            
                     <div className="flex items-center gap-4 mr-12 right-58 top-0 max-[500px]:right-58   max-[500px]:top-0 relative">
-                      <span className={`relative text-2xl my-18 font-semibold flex items-center gap-2 ${(fav.temp.celsius=== undefined || fav.temp.kelvin=== undefined || fav.temp.fahrenheit=== undefined) ? "px-2 py-1  bg-white rounded-md animate-pulse duration-500 transition-all":""}
+                      <span className={`relative text-2xl my-18 ${isRefresh ? "text-emerald-500":""}  font-semibold flex items-center gap-2 ${(fav.temp.celsius=== undefined || fav.temp.kelvin=== undefined || fav.temp.fahrenheit=== undefined) ? "px-2 py-1  bg-white rounded-md animate-pulse duration-500 transition-all":""}
                        max-[500px]:text-xl`}>
                        
                         {isCelsius
@@ -304,14 +328,13 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
 
                     </div>
                      <div className="flex items-center gap-4 mr-12 right-58 top-0 max-[500px]:right-58  max-[500px]:top-0 relative">
-                      <span className={`relative text-2xl my-15 font-semibold flex items-center gap-2 ${(!fav.wind_speed || !windySpeedPeriod) ? "px-2 py-1  bg-white rounded-md animate-pulse duration-500 transition-all":""}
+                      <span className={`relative ${isRefresh ? "text-emerald-500":""} text-2xl my-15 font-semibold flex items-center gap-2 
                       max-[500px]:text-xl  max-[500px]:right-2`}>
                          {windySpeedPeriod}
                         <img
                           src={isDarkMode ? "/Icon/weather icon/feature/daymode/wind_black.svg":"/Icon/weather icon/feature/darkmode/wind_white.svg"}
                           alt="weather response"
-                          className={`w-9 h-9 p-1  ${!fav.wind_speed || !windySpeedPeriod ? "px-2 py-1  bg-white rounded-md opacity-0":""}
-                           max-[500px]:w-8  max-[500px]:h-8 `}
+                          className={`w-9 h-9 p-1   max-[500px]:w-8  max-[500px]:h-8 `}
                         />
                       </span>
 

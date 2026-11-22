@@ -1,46 +1,45 @@
-import React, { useEffect, useState,useRef } from 'react';
+import React, { useEffect, useState} from 'react';
 import { deleteNotificationById, deleteAllNotifications, NotificationData, fetchReadNotif, fetchReadAllNotif } from '../Effect_Service/Api/service/notification_fetch';
 import { playAnimeClick } from '../Effect_Service/sound_effect';
+import { fetchNotificationsList } from '../Effect_Service/Api/service/notification_fetch';
+
 
 interface NotificationProps {
   isOpen: boolean;
+  time_live: number;
   onClose: () => void;
   isDarkMode: boolean;
   user: any;
+  refreshTrigger?:number;
   onUpdateStatus?: (hasUnread: boolean, color: string) => void; 
 }
 
-export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isDarkMode, user, onUpdateStatus }) => {
+
+export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, refreshTrigger, onClose, isDarkMode, user, onUpdateStatus }) => {
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   
   const token = localStorage.getItem("access_token") || "";
-  const loadNotifications = () => {
-    const saved = localStorage.getItem("user_notification");
-    if (saved) {
-      try {
-        const notif = JSON.parse(saved);
-        setNotifications([notif]);
-        // កំណត់ Read ឬ Unread តាមទិន្នន័យដែលបាន Save ទុក
-        if (notif.is_read) {
-          setReadIds(new Set([notif.notification_id]));
-        } else {
-          setReadIds(new Set());
-        }
-      } catch (err) {
-        console.error("Failed to parse notification from storage", err);
-      }
-    } else {
-      setNotifications([]);
-      setReadIds(new Set());
+  const loadNotifications = async () => {
+     try{
+      const res = await fetchNotificationsList(user.gmail,user.account_type);
+      console.log(res)
+      if(res && res.notifications){setNotifications(res.notifications)}
+      const readSet= new Set<string>();
+      res.notifications.forEach((n:any) => {
+        if(n.is_read) readSet.add(n.notification_id)
+      })
+     setReadIds(readSet);
+     }catch(err){
+      console.error("Failed to load notifications", err);
     }
   };
-
+  
   useEffect(() => {
-    if (user && !isOpen) {
+    if ((!isOpen || isOpen) && user) {
       loadNotifications();
     }
-  }, [user,isOpen]); 
+  }, [isOpen, user,refreshTrigger]); 
   // គណនា Ping និងពណ៌
   useEffect(() => {
     if (!onUpdateStatus) return;
@@ -57,7 +56,7 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
     
     onUpdateStatus(true, topColor);
   }, [notifications, readIds, onUpdateStatus]);
-
+  
   const getColorClasses = (color: string) => {
     const c = color.toLowerCase();
     if (c === "green") return { ping: "bg-emerald-500", outline: "bg-emerald-400" };
@@ -67,40 +66,37 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
 
   // ✅ ២. ពេលចុច Read ត្រូវ Update ក្នុង LocalStorage ផង
   const handleReadClick = async (id: string) => {
-    playAnimeClick();
-    const newReadIds = new Set(readIds);
-    newReadIds.add(id); 
-    setReadIds(newReadIds);
+        playAnimeClick();
 
-    // Update LocalStorage
-    const saved = localStorage.getItem("user_notification");
-    if (saved) {
-      const notif = JSON.parse(saved);
-      notif.is_read = true;
-      localStorage.setItem("user_notification", JSON.stringify(notif));
-    }
+      setReadIds(prev => new Set(prev).add(id));
+      setNotifications(prev => prev.map(n => 
+        n.notification_id === id ? { ...n, is_read: true } : n
+      ));
 
-    try {
-      await fetchReadNotif(id, user.id, user.gmail, user.account_type);
-    } catch (err) {
-      console.error("Failed to save read status: ", err);
-    }
-  };
+      try {
+        await fetchReadNotif(id, user.id, user.gmail, user.account_type);
+      } catch (err) {
+        console.error("Failed to save read status: ", err);
+        // បើ Error សូមត្រឡប់ UI ដើមវិញ
+        setReadIds(prev => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setNotifications(prev => prev.map(n => 
+          n.notification_id === id ? { ...n, is_read: false } : n
+        ));
+      }
+    };
 
   // ✅ ៣. ពេលចុច Read All ត្រូវ Update ក្នុង LocalStorage ផង
   const handleReadAll = async () => {
     playAnimeClick();
     const allIds = notifications.map(n => n.notification_id);
-    setReadIds(new Set(allIds));
-
-    // Update LocalStorage
-    const saved = localStorage.getItem("user_notification");
-    if (saved) {
-      const notif = JSON.parse(saved);
-      notif.is_read = true;
-      localStorage.setItem("user_notification", JSON.stringify(notif));
-    }
-
+  
+  // ✅ Update UI ភ្លាមៗ
+  setReadIds(new Set(allIds));
+  setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
     try {
       await fetchReadAllNotif(user.id, user.gmail, user.account_type);
     } catch (err) {
@@ -112,10 +108,13 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
     playAnimeClick();
     try {
       await deleteNotificationById(id, user.id, user.gmail, user.account_type, token);
-      setNotifications((prev) => prev.filter(n => n.notification_id !== id));
-      
-      // លុបចេញពី LocalStorage
-      localStorage.removeItem("user_notification");
+      setNotifications(prev => prev.filter(n => n.notification_id !== id));
+      setReadIds(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next
+      });
+
     } catch (err) {
       console.error(err);
     }
@@ -127,13 +126,12 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
       await deleteAllNotifications(user.id, user.gmail, user.account_type, token);
       setNotifications([]);
       
-      // លុបចេញពី LocalStorage
-      localStorage.removeItem("user_notification");
     } catch (err) {
       console.error(err);
     }
   };
-
+  
+ 
   if (!isOpen) return null;
 
   return (
@@ -141,7 +139,7 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
     <div onClick={() => { onClose(); }} className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 transition-opacity duration-300">
       <div
         onClick={(e) => e.stopPropagation()}  
-       className={`animate-modal-pop w-[90vw] max-w-2xl h-400  p-6 rounded-3xl shadow-2xl flex flex-col max-h-[80vh] backdrop-blur-md
+       className={`animate-modal-pop w-[90vw]  max-w-2xl h-400  p-6 rounded-3xl shadow-2xl flex flex-col max-h-[80%] backdrop-blur-md
          ${!isDarkMode ? "bg-black/20 text-white" : "bg-white/20 text-black"}`}>
         
         <div className="flex justify-between items-center border-b-2 pb-4 mb-4">
@@ -154,9 +152,30 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col p-4 gap-4">
           {notifications.length === 0 ? (
-            <p className="text-center text-4xl  absolute top-[50%] bottom-0 right-0 left-0 italic opacity-70">No notifications yet.</p>
+            <div className= "relative top-[30%] bottom-0 \
+            [@media(max-height:400px)]:top-0 \
+            [@media(max-height:1000px)]:top-[40%] \
+            [@media(max-height:800px)]:top-[20%]">
+              <picture>
+                  <source srcSet="/Background/feature/weather/avif/not_found.avif" type="image/avif" />
+                  <source srcSet="/Background/feature/weather/webp/not_found.webp" type="image/webp" />
+                  <img 
+                    src="/Background/feature/weather/webp/not_found.webp" 
+                    alt="anime girl question mark" 
+                    className= {`w-50 opacity-80 relative drop-shadow-lg/20 ${!isDarkMode ? "drop-shadow-white":""} top-0 left-[33%] h-50 scale-125 object-contain 
+                    max-[600px]:left-[28%] 
+                    max-[500px]:left-[25%] 
+                    max-[450px]:left-[21%]
+                     max-[400px]:left-[12.5%]`}
+                  />
+            </picture>
+              <p className="text-center text-2xl  relative top-0 bottom-0 right-0 left-0 italic opacity-70"
+              >No notifications yet.
+              
+              </p>
+            </div>
           ) : (
             notifications.map((notif) => {
               const colors = getColorClasses(notif.color);
@@ -164,12 +183,12 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
               
               return (
                 <React.Fragment key={notif.notification_id}>
-                  <div className={`absolute top-18 ${isRead ?"showForecast":"hideForecast"} `}>
+                  <div className={`relative  ${isRead ?"showForecast":"hideForecast"} `}>
                     <div className={`w-7 h-7 ${colors.outline} rounded-full absolute top-2.5 -left-1 animate-ping duration-400 transition-all`}/>
                     <div className={`w-5 h-5 ${colors.ping} absolute top-3 rounded-full`}/>
                   </div>
                 
-                  <div className={`relative p-4 rounded-xl shadow-lg/40 transition-opacity duration-300
+                  <div className={`relative p-4 rounded-xl shadow-lg/40 traanimate-[pulse_4s_infinite] transition-opacity duration-300
                   ${isRead ? "opacity-50":"opacity-100"}
                     ${notif.color.toLowerCase() === "green" ? "bg-emerald-500/80" :
                       notif.color.toLowerCase() === "yellow" ? "bg-yellow-400/80" : "bg-red-500/80"
@@ -185,17 +204,17 @@ export const Notification: React.FC<NotificationProps> = ({ isOpen, onClose, isD
                         className="w-8 h-8 ml-2" alt="Read icon" />
                     </button>
                   
-                    <h3 className={`font-bold border-b-2 pb-2 text-2xl mb-2 pr-6 
-                      max-[500px]:mt-8 max-[500px]:text-xl`}>{notif.title}
+                    <h3 className={`font-bold border-b-2 pb-2 text-xl mb-2 pr-6 
+                     max-[800px]:text-lg
+                      max-[700px]:mt-8 max-[500px]:text-lg`}>{notif.title}
                     </h3>
-                    <p className="text-lg text-nowrap opacity-60 mb-3 absolute bottom-1.5
-                    max-[500px]:text-sm">
-                      ({notif.time_live <= 1 ? `${notif.time_live} day before delete` : `${notif.time_live} days before delete`})
-                    </p>
+                  <p className="text-lg text-nowrap opacity-60 mb-3 absolute bottom-1.5 max-[600px]:text-sm">
+                     {time_live <= 1 ? `${time_live} day before delete`:`${time_live} days before delete`}
+                  </p>
                     <p className="text-lg opacity-90 mb-3 whitespace-pre-wrap pr-12 \
-                    max-[500px]:text-sm max-[500px]:pr-5">{notif.message}</p>
+                    max-[600px]:text-sm max-[600px]:pr-5">{notif.message}</p>
                     <p className="text-md text-right opacity-60  text-nowrap font-semibold
-                    max-[500px]:text-sm max-[500px]:my-10 max-[500px]:text-left">{notif.sended_at}</p>
+                    max-[600px]:text-sm max-[600px]:my-10 max-[600px]:text-left">{notif.sended_at}</p>
                   </div>
                 </React.Fragment>
               )

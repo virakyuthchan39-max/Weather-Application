@@ -1,6 +1,6 @@
 import { WeatherResponse } from "./open_weather";
 
-const BASE_URL = "http://127.0.0.1:8000";
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
 
 export interface NotificationData {
   notification_id: string;
@@ -20,8 +20,8 @@ export interface NotificationResponse {
   notifcation_info: NotificationData;
 }
 
-export async function fetchWelcomeSignIn(user_id: number, gmail: string, account_type: string): Promise<NotificationResponse> {
-  const res = await fetch(`${BASE_URL}/welcome_notification_signin?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
+export async function fetchWelcomeSignIn(user_id: number, gmail: string, account_type: string,ttl:number): Promise<NotificationResponse> {
+  const res = await fetch(`${BASE_URL}/welcome_notification_signin?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}&ttl=${ttl}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
   });
@@ -29,8 +29,8 @@ export async function fetchWelcomeSignIn(user_id: number, gmail: string, account
   return res.json();
 }
 
-export async function fetchWelcomeLogin(user_id: number, gmail: string, account_type: string): Promise<NotificationResponse> {
-  const res = await fetch(`${BASE_URL}/welcome_notification_login?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
+export async function fetchWelcomeLogin(user_id: number, gmail: string, account_type: string,ttl:number): Promise<NotificationResponse> {
+  const res = await fetch(`${BASE_URL}/welcome_notification_login?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}&ttl=${ttl}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
   });
@@ -78,8 +78,8 @@ export async function fetchReadAllNotif(user_id: number, gmail: string, account_
   return res.json();
 }
 
-export async function fetchNotificationAlert(input:WeatherResponse,user_id: number, gmail: string, account_type: string): Promise<NotificationResponse> {
-  const res = await fetch(`${BASE_URL}/weather_notification_alert?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
+export async function fetchNotificationAlert(input:WeatherResponse,user_id: number, gmail: string, account_type: string,ttl:number): Promise<NotificationResponse> {
+  const res = await fetch(`${BASE_URL}/weather_notification_alert?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}&ttl=${ttl}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input)
@@ -87,12 +87,22 @@ export async function fetchNotificationAlert(input:WeatherResponse,user_id: numb
   if (!res.ok) throw new Error("Failed to fetch login notification");
   return res.json();
 }
-export async function fetchNotificationUpdate(user_id: number, gmail: string, account_type: string): Promise<NotificationResponse> {
-  const res = await fetch(`${BASE_URL}/weather_notification_update?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
-    method: "POST",
+export async function fetchNotificationUpdate(user_id: number, gmail: string, account_type: string,ttl:number): Promise<NotificationResponse> {
+  const res = await fetch(`${BASE_URL}/weather_notification_update?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}&ttl=${ttl}`, {
+    method: "GET",
     headers: { "Content-Type": "application/json" },
 
   });
   if (!res.ok) throw new Error("Failed to fetch login notification");
+  return res.json();
+}
+
+// list of notification
+export async function fetchNotificationsList(gmail: string, account_type: string): Promise<any> {
+  const res = await fetch(`${BASE_URL}/list_notifications?gmail=${gmail}&account_type=${account_type}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch notifications list");
   return res.json();
 }

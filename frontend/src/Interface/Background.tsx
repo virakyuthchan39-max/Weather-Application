@@ -35,9 +35,10 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
       setVideoName(isDay ? "Snow_Day" : "Snow");
     } 
     // 4. Mist, Fog, Wind
-    else if (lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) {
-      setVideoName("Mist");
+    else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze"))) {
+      setVideoName(isDay ? "Mist":"Mist_Night");
     } 
+
     else if (lower.includes("wind") || lower.includes("breeze")) {
       setVideoName("Windy");
     } 
@@ -107,6 +108,7 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
     <div className="absolute inset-0 z-0 pointer-events-none">
       <video
         key={videoName}
+        preload="metadata"
         autoPlay
         loop
         muted
@@ -132,9 +134,11 @@ export const getWeatherIcon = (climate: string, daytime: string) => {
     return "/Icon/weather icon/weather/rainy_day.svg";
   } else if (lower.includes("thunder") || lower.includes("storm")) {
     return "/Icon/weather icon/weather/storm.svg";
-  } else if (lower.includes("snow") && lower_daytime.includes("night")) {
-    return "/Icon/weather icon/weather/snow.svg";
-  } else if (lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) {
+  } 
+  else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) && lower_daytime.includes("night")) {
+    return "/Icon/weather icon/weather/night_mist.svg";
+  }
+  else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze"))  && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/mist.svg";
   } else if ((lower.includes("cloud") || lower.includes("overcast")) && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/cloudy.svg";
@@ -150,6 +154,9 @@ export const getWeatherIcon = (climate: string, daytime: string) => {
     return "/Icon/weather icon/weather/night_clear.svg";
   } else if (lower.includes("snow") && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/snow_day.svg";
+  }
+  else if (lower.includes("snow") && lower_daytime.includes("night")) {
+    return "/Icon/weather icon/weather/snow_night.svg";
   }
   
   // Default Icon បើគ្មានអ្វីត្រូវគ្នា

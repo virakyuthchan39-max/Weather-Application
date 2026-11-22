@@ -173,16 +173,11 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
   const reuse_color_hover = "hover:text-purple-500 text-cyan-200";
 
   return (
- 
-  
- 
     <div className= {`relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-black font-welcome
      ${pageFade} ${hideAll ? "anim-fade-page":""}`}>
       {/* Background Music */}
       <BackgroundMusic stop={stopMusic} />
 
-
-      {/* Background Video — STAYS MOUNTED across all views */}
       <video
         autoPlay
         loop
@@ -204,7 +199,7 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
 
       {/* Dark Overlay Filter — also stays mounted */}
       <div className="absolute inset-0 bg-black/40" />
-
+     
       {/* Inner card container: only this swaps + animates */}
       {showContent && (
         <div
@@ -241,7 +236,7 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
 
                         ${
                           animeImg === AnimeShock
-                            ? "w-30 max-[3000px]:w-45  max-[3000px]:left-80  max-[3000px]:top-23  max-[3000px]:scale-90 \
+                            ? "w-30 scale-98 max-[3000px]:w-45  max-[3000px]:left-80  max-[3000px]:top-23   \
                             max-[800px]:active:scale-89 max-[800px]:top-20.5 max-[800px]:w-45 max-[800px]:left-77.5 \
                             max-[600px]:w-37 max-[600px]:top-22 max-[600px]:left-76.5 \
                             max-[500px]:w-37 max-[500px]:left-13 max-[500px]:m-5 "

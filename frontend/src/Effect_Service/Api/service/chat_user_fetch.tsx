@@ -1,0 +1,76 @@
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+
+export interface ChatUser {
+  user_id: string;
+  user_name: string;
+  profile?: string;
+  is_online?: boolean;
+  gmail:string;
+  added_at?: string;
+}
+
+// Get list of users you have chatted with (or all online users)
+export async function fetchChatUsers(userId: string): Promise<ChatUser[]> {
+  const res = await fetch(`${BASE_URL}/chat/users?user_id=${userId}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch chat users");
+  return res.json();
+}
+
+// Search users by name or ID
+export async function searchChatUsers(query: string): Promise<ChatUser[]> {
+  const res = await fetch(`${BASE_URL}/chat/search?query=${encodeURIComponent(query)}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to search users");
+  return res.json();
+}
+
+// Add a user to your chat list
+export async function addChatUser(userId: string, targetId: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/chat/add`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, target_id: targetId }),
+  });
+  if (!res.ok) throw new Error("Failed to add user");
+}
+
+// Delete a user from your chat list
+export async function deleteChatUser(userId: string, targetId: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/chat/delete`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, target_id: targetId }),
+  });
+  if (!res.ok) throw new Error("Failed to delete user");
+}
+
+// Fetch private chat history between two users
+export async function fetchPrivateHistory(
+  userA: string,
+  userB: string
+): Promise<any[]> {
+  const res = await fetch(
+    `${BASE_URL}/chat/history?user_a=${userA}&user_b=${userB}`,
+    {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    }
+  );
+  if (!res.ok) throw new Error("Failed to fetch history");
+  return res.json();
+}
+
+// Fetch public chat history
+export async function fetchPublicHistory(): Promise<any[]> {
+  const res = await fetch(`${BASE_URL}/chat/public_history`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch public history");
+  return res.json();
+}

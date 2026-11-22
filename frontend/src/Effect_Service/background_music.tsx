@@ -93,6 +93,7 @@ export const WeatherMusicPlay: React.FC<WeatherMusic> = ({
    
     audio.loop = configRef.current.loop;
     audioRef.current = audio;
+    audio.preload = "none"
     const handleEnded = () => {
       const { loop, random, tracks, onNext } = configRef.current;
       if (loop) return;                
