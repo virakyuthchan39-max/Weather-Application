@@ -79,9 +79,9 @@ export default function ChatRoom({
   }, [searchQuery]);
   const currentChatUser = chatUsers.find((u) => u.user_id === receiverId);
 
-  // ប្រសិនបើអ្នកចង់ Debug សូមដាក់ Console.log នៅខាងក្រៅ
-  console.log("Receiver ID:", receiverId);
-  console.log("Current Chat User:", currentChatUser);
+  // // ប្រសិនបើអ្នកចង់ Debug សូមដាក់ Console.log នៅខាងក្រៅ
+  // console.log("Receiver ID:", receiverId);
+  // console.log("Current Chat User:", currentChatUser);
 
   // Open / close WebSocket
   useEffect(() => {
