@@ -233,14 +233,15 @@ def calculate_wind_direction(value:int):
 
 async def get_weather_extras(lat: float, lon: float) -> WeatherExtraInfo:
     async with httpx.AsyncClient() as client:
-        # ១. ទាញយក Air Quality Data
-        aqi_url =f"https://api.openweathermap.org/data/2.5/air_pollution?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}"
+        # ប្រើ lat និង lon ដែលបានផ្ទៀងផ្ទាត់រួច
+        aqi_url = f"https://api.openweathermap.org/data/2.5/air_pollution?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}"
         aqi_response = await client.get(aqi_url)
         aqi_data = aqi_response.json()
+        
         onecall_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={lon}&exclude=minutely,alerts&appid={OPEN_WEATHER_API_KEY}"
         onecall_response = await client.get(onecall_url)
         weather_data = onecall_response.json()
-        print(onecall_url)
+        
         aqi_index = int(round(aqi_data["list"][0].get("main").get("aqi", 0)))
         uv_index = int(round(weather_data.get("current",{}).get("uvi",0)))
         chance_of_rain = int(round(weather_data["hourly"][0].get("pop", 0.0) * 100))
@@ -249,13 +250,13 @@ async def get_weather_extras(lat: float, lon: float) -> WeatherExtraInfo:
             uv_rate=uv_index,
             air_quality=aqi_index,
             chance_of_rain=chance_of_rain,
-            check_uv_rate= check_uv_rate(uv_index),
+            check_uv_rate=check_uv_rate(uv_index),
             check_air_quality=check_quality_of_air(aqi_index)
         )
         return result
 
-async def get_forecast(lat:float,lon:float) -> ForecastResponseSchema:
-     async with httpx.AsyncClient() as client:
+async def get_forecast(lat: float, lon: float) -> ForecastResponseSchema:
+    async with httpx.AsyncClient() as client:
         forecast_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}&units=metric"
         forecast_response = await client.get(forecast_url)
         forecast_data = forecast_response.json()
@@ -278,7 +279,6 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         geo_url = OPEN_WEATHER_GEO_URL
         geo_params = {"q": query, "limit": 1, "appid": OPEN_WEATHER_API_KEY}
    
-    # ---------- 1. ពិនិត្យ cache ----------
     cached = await cache_get(cache_key)
     if cached:
        try: 
@@ -308,6 +308,10 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         )
   
     data = res.json()
+    
+    # ✅ យក lat និង lon ពី data["coord"] ជានិច្ច
+    actual_lat = data["coord"].get("lat", 0.0)
+    actual_lon = data["coord"].get("lon", 0.0)
 
     state_name = ""
     try:
@@ -328,24 +332,22 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     current_wind_gust = 0.0
     current_wind_deg = 0
     current_climate = "N/A"
-    landscape_result=0.0
+    landscape_result = 0.0
    
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            onecall_url =f"https://api.openweathermap.org/data/3.0/onecall?lat={lat or data['coord']['lat']}&lon={lon or data['coord']['lon']}&exclude=minutely,hourly,daily,alerts&appid={OPEN_WEATHER_API_KEY}&units=metric"
+            onecall_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={actual_lat}&lon={actual_lon}&exclude=minutely,hourly,daily,alerts&appid={OPEN_WEATHER_API_KEY}&units=metric"
             onecall_response = await client.get(onecall_url)
             onecall_data = onecall_response.json()
             
             current_data = onecall_data.get("current", {})
             
-            # ✅ ទាញយកតែ ៥ តម្លៃដែលអ្នកចង់បាន
             current_celsius = float(current_data.get("temp", 0.0))
             current_feel_like = float(current_data.get("feels_like", 0.0))
             current_humidity = float(current_data.get("humidity", 0.0))
             current_pressure = float(current_data.get("pressure", 0.0))
             current_visibility = float(current_data.get("visibility", 10000.0))
             
-            # ទាញយកទិន្នន័យខ្យល់ និងអាកាសធាតុពី current ដែរ
             if "wind_speed" in current_data:
                 current_wind_speed = float(current_data.get("wind_speed", 0.0))
                 current_wind_gust = float(current_data.get("wind_gust", 0.0))
@@ -366,18 +368,19 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         current_wind_deg = int(data.get("wind", {}).get("deg", 0))
         if "weather" in data and len(data["weather"]) > 0:
             current_climate = data["weather"][0].get("description", "N/A").title()
+
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            landscape_url = f"https://api.open-meteo.com/v1/elevation?latitude={data["coord"].get("lat", 0.0)}&longitude={data["coord"].get("lon", 0.0)}"
+            landscape_url = f"https://api.open-meteo.com/v1/elevation?latitude={actual_lat}&longitude={actual_lon}"
             res_landscape = await client.get(landscape_url)
             data_landscape = res_landscape.json()
-            landscape_result = data_landscape.get("elevation",0.0)
+            landscape_result = data_landscape.get("elevation", 0.0)
     except httpx.RequestError as e:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Landscape service unreachable: {e}",
-            )    
-    # ---------- 3. បង្កើត Response ----------
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Landscape service unreachable: {e}",
+        )    
+
     sys_data = data.get("sys", {})
     tz_offset = data.get("timezone", 0)
     dt_time = data.get("dt", 0)
@@ -386,10 +389,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     country_codes = sys_data.get("country", "N/A")
     formatted_country = convert_country_name(country_codes)
     
-    air_uv_rain = await get_weather_extras(
-        lat=data["coord"].get("lat", 0.0),
-        lon=data["coord"].get("lon", 0.0)
-    )
+    air_uv_rain = await get_weather_extras(lat=actual_lat, lon=actual_lon)
 
     windy = WindySchemes(
         speed=current_wind_speed, 
@@ -409,11 +409,11 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     location = build_location(
         country=formatted_country,
         city=data.get("name", "N/A"),
-        lon=data["coord"].get("lon", 0.0),
-        lat=data["coord"].get("lat", 0.0),
+        lon=actual_lon,
+        lat=actual_lat,
         country_code=country_codes,
         territory=state_name,
-        landscape=landscape_result[0]
+        landscape=landscape_result[0] if isinstance(landscape_result, list) else landscape_result
     )
     
     dt = format_datetime(tz_offset, offset=tz_offset, dt=dt_time, sunset=sunset, sunrise=sunrise)
@@ -425,13 +425,10 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
             climate=current_climate,
             wind=windy,
             extra_info=air_uv_rain,    
-            snow_hour=data.get("snow",{}).get("1h",0.0),
-            rain_hour=data.get("rain",{}).get("1h",0.0)    
+            snow_hour=data.get("snow", {}).get("1h", 0.0),
+            rain_hour=data.get("rain", {}).get("1h", 0.0)    
         ),
-        forecast=await get_forecast(
-            lat=data["coord"].get("lat", 0.0),
-            lon=data["coord"].get("lon", 0.0)
-        ),
+        forecast=await get_forecast(lat=actual_lat, lon=actual_lon),
         temperature=temperature,
         level=classify_level(temperature.celsius),
         location=location,
@@ -440,14 +437,3 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
 
     await cache_set(cache_key, response.model_dump(), ttl=WEATHER_CACHE_TTL)  
     return response
-
-@router.get("/weather", response_model=WeatherResponse)
-@limiter.limit("15/minute")
-async def get_weather(
-    request: Request,
-    city: Annotated[str, Query(min_length=1, description="City name or Province name")],
-    country_code: Optional[str] = Query(default="", min_length=0, description="Country code"),
-    lat: Optional[float] = Query(default=None, description="Latitude for accurate location"),
-    lon: Optional[float] = Query(default=None, description="Longitude for accurate location")
-):
-    return await fetch_weather(city=city, country_code=country_code,lat=lat,lon=lon)
