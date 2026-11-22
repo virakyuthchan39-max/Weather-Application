@@ -7,14 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import httpx
 from typing import Annotated, Optional
 from Database.database import get_session
-from Database.model import GithubSignIn,UserGithubLogin
+from Database.model_account import GithubSignIn,UserGithubLogin
 from dotenv import load_dotenv
 from pathlib import Path
 from Security.Encryption.token import create_access_token
-<<<<<<< HEAD
-=======
+ 
+ 
 from Security.Encryption.refresh_token import create_refresh_token
->>>>>>> backend
+
 from .github_sign_in import exchange_code_for_token
 
 root_dir = Path(__file__).resolve().parents[3]
@@ -33,19 +33,21 @@ class GithubTokenRequest(BaseModel):
 
 class GithubSchema(BaseModel):
     id: int
-    username: str
+    full_name: str
     gmail: EmailStr
     role: str
     is_active: bool
-    create_at: datetime
+    account_type: str
+    profile: str
+    create_at: str
 
 class GithubSchemaResponse(BaseModel):
     detail: str = "Github user sign in successfully! ✅"
     access_token: str
-<<<<<<< HEAD
-=======
+ 
+ 
     refresh_token: str
->>>>>>> backend
+
     token_type: str = "bearer"
     user_info: GithubSchema
     
@@ -70,6 +72,7 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
             github_data = user_response.json()
             username = github_data.get("login") or "Github User"
             email = github_data.get("email")
+            profile = github_data.get("avatar_url","")
             
             if not email:
                 email_response = await client.get("https://api.github.com/user/emails", headers=headers)
@@ -91,7 +94,8 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
         if not user:
             raise HTTPException(detail="This Github's account didn't sign in yet!",status_code =status.HTTP_400_BAD_REQUEST)
 
-        current_time = datetime.now(timezone.utc)
+        current_time_local = datetime.now(timezone.utc)
+        current_time = current_time_local.strftime("%d %b %Y (%I:%M %p)")
 
         query = await db.scalars(select(UserGithubLogin).where(UserGithubLogin.gmail == email))
         final_query = query.first()
@@ -102,11 +106,12 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
             await db.commit()
         else:
             new_login = UserGithubLogin(
-                username=username,
+                username=username.title(),
                 gmail=email,
                 is_active=True,
                 role="user",
                 github_id=user.id,
+                profile=profile,
                 login_at=current_time,
                 password="GithubPassword",
             )
@@ -114,7 +119,7 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
             await db.commit()
             await db.refresh(new_login)
           
-<<<<<<< HEAD
+ 
 
         token = create_access_token({
             "sub": str(user.id),
@@ -122,7 +127,7 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
             "role": user.role,
         })
 
-=======
+ 
         dicts = {
                 "sub": str(user.id),
                 "gmail": user.gmail,
@@ -131,24 +136,26 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
         token = create_access_token(dicts)
         refresh_token = create_refresh_token(dicts)
    
->>>>>>> backend
+
         result_response = GithubSchema(
             id=user.id,
-            username=user.username,
+            full_name=user.username,
             gmail=user.gmail,
             role=user.role,
             is_active=user.is_active,
+            account_type= user.account_type,
+            profile=profile,
             create_at=user.create_at,
         )
 
         return GithubSchemaResponse(
             detail="Github user sign in successfully! ✅",
             access_token=token,
-<<<<<<< HEAD
-=======
+ 
+ 
             refresh_token=refresh_token,
             token_type="Bearer",
->>>>>>> backend
+
             user_info=result_response,
         )
         

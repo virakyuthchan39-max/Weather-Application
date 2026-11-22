@@ -5,7 +5,7 @@ from datetime import datetime,timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
-from Database.model import UserSignIn
+from Database.model_account import UserSignIn
 from Database.database import get_session
 
 from Security.Encryption.hash import hash_password
@@ -19,27 +19,27 @@ from Security.Encryption.refresh_token import (
     blacklist_token,
     bearer_scheme,
 )
+from Security.ThirdParty.recaptcha.recaptcha import verify_recaptcha
 import asyncio
 
 router = APIRouter()
 
-
 class RefreshRequest(BaseModel):
     refresh_token: str
-
 
 class CreateUserRequest(BaseModel):
     first_name: Annotated[str,Field(max_length=20,min_length=3)]
     last_name: Annotated[str,Field(max_length=20,min_length=3)]
     gmail: EmailStr
     password: Annotated[str,Field(min_length=8,max_length=72)]
-
+    recaptcha_token: str
 
 class CreateSchema(BaseModel):
     id: int
     full_name: Annotated[str,Field(default=None,max_length=40,min_length=5)]
     gmail: EmailStr
-    create_at: Annotated[datetime,Field(default_factory=lambda:datetime.now(timezone.utc))]
+    account_type: str = "Regular"
+    create_at: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active:Annotated[bool,Field(default=True)]
     role: Annotated[str,Field(default="user")]
 
@@ -68,7 +68,16 @@ async def Create_User(
           ***Gmail*** would be EmailStr
           ***Password*** would be Str and at least 8 character range.
     """
-
+    # verify the recapcha bot
+    recaptcha_response = verify_recaptcha(userAccount.recaptcha_token)
+    if not recaptcha_response.get("success") or recaptcha_response.get("score",0.0) < 0.5:
+       raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="reCAPTCHA verification failed. Potential bot activity detected."
+        )
+    if recaptcha_response.get("action") != "signin_action":
+        raise HTTPException(status_code=400, detail="Invalid reCAPTCHA action")
+    
     query = await db.scalars(select(UserSignIn).where(UserSignIn.gmail == userAccount.gmail))
     if query.first():
         raise HTTPException(
@@ -78,12 +87,12 @@ async def Create_User(
 
     hashed_pwd = hash_password(userAccount.password)
     username = full_name(userAccount.first_name, userAccount.last_name)
-
+    current_time = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
     add_user_db = UserSignIn(
-        username=username,
+        username=username.title(),
         password=hashed_pwd,
         gmail=userAccount.gmail,
-        create_at=datetime.now(timezone.utc),
+        create_at=current_time,
         is_active=True,
         role="user",
     )
@@ -102,6 +111,7 @@ async def Create_User(
     result_response = CreateSchema(
         id=add_user_db.id,
         full_name=add_user_db.username,
+        account_type= add_user_db.account_type,
         gmail=add_user_db.gmail,
         create_at=add_user_db.create_at,
         is_active=add_user_db.is_active,

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
-from Database.model import UserLogin, UserSignIn
+from Database.model_account import UserLogin, UserSignIn
 from Database.database import get_session
 
 # security
@@ -13,11 +13,8 @@ from fastapi.security import HTTPAuthorizationCredentials
 from Security.Encryption.hash import verify_password
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import (
-    get_current_user,
     create_refresh_token,
-    refresh_access_token,
-    blacklist_token,
-    bearer_scheme,
+
 )
 import asyncio
 
@@ -35,8 +32,9 @@ class LoginSchema(BaseModel):
     id: int
     full_name: Annotated[str, Field(default=None, max_length=40, min_length=5)]
     gmail: EmailStr
-    login_at: Annotated[datetime, Field(default_factory=lambda: datetime.now(timezone.utc))]
+    login_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active: Annotated[bool, Field(default=True)]
+    account_type: Annotated[str,Field(default="Regular")]
     role: Annotated[str, Field(default="user")]
 
 class LoginSchemaResponse(BaseModel):
@@ -70,7 +68,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     final_query.is_active = True
     db.add(final_query)
     target_user = final_query
-    current_time = datetime.now(timezone.utc)
+    current_time = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
     query_login = await db.scalars(select(UserLogin).where(UserLogin.gmail == userAccount.gmail))
     final_query_login = query_login.first()
@@ -85,7 +83,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     else:
      
         add_user_db = UserLogin(
-            username=final_query.username,
+            username=final_query.username.title(),
             register_id=final_query.id,
             gmail=final_query.gmail,
             login_at=current_time,
@@ -117,6 +115,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
         gmail=final_query.gmail, 
         login_at=target_user.login_at, 
         is_active=target_user.is_active, 
+        account_type= target_user.account_type,
         role=target_user.role
     )
     
