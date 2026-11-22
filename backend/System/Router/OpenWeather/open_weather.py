@@ -234,10 +234,10 @@ def calculate_wind_direction(value:int):
 async def get_weather_extras(lat: float, lon: float) -> WeatherExtraInfo:
     async with httpx.AsyncClient() as client:
         # ១. ទាញយក Air Quality Data
-        aqi_url = f"{OPEN_WEATHER_AIR_POLLUTION}?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}"
+        aqi_url =f"https://api.openweathermap.org/data/2.5/air_pollution?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}"
         aqi_response = await client.get(aqi_url)
         aqi_data = aqi_response.json()
-        onecall_url = f"{OPEN_WEATHER_UV_RAIN}?lat={lat}&lon={lon}&exclude=minutely,alerts&appid={OPEN_WEATHER_API_KEY}"
+        onecall_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={lon}&exclude=minutely,alerts&appid={OPEN_WEATHER_API_KEY}"
         onecall_response = await client.get(onecall_url)
         weather_data = onecall_response.json()
         print(onecall_url)
@@ -256,7 +256,7 @@ async def get_weather_extras(lat: float, lon: float) -> WeatherExtraInfo:
 
 async def get_forecast(lat:float,lon:float) -> ForecastResponseSchema:
      async with httpx.AsyncClient() as client:
-        forecast_url = f"{OPEN_WEATHER_UV_RAIN}?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}&units=metric"
+        forecast_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={lon}&appid={OPEN_WEATHER_API_KEY}&units=metric"
         forecast_response = await client.get(forecast_url)
         forecast_data = forecast_response.json()
         result = await parse_weather_forecast(forecast_data)
@@ -332,7 +332,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
    
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            onecall_url = f"{OPEN_WEATHER_UV_RAIN}?lat={lat or data['coord']['lat']}&lon={lon or data['coord']['lon']}&exclude=minutely,hourly,daily,alerts&appid={OPEN_WEATHER_API_KEY}&units=metric"
+            onecall_url =f"https://api.openweathermap.org/data/3.0/onecall?lat={lat or data['coord']['lat']}&lon={lon or data['coord']['lon']}&exclude=minutely,hourly,daily,alerts&appid={OPEN_WEATHER_API_KEY}&units=metric"
             onecall_response = await client.get(onecall_url)
             onecall_data = onecall_response.json()
             
