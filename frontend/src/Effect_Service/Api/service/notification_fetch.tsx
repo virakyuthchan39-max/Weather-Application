@@ -89,7 +89,7 @@ export async function fetchNotificationAlert(input:WeatherResponse,user_id: numb
 }
 export async function fetchNotificationUpdate(user_id: number, gmail: string, account_type: string,ttl:number): Promise<NotificationResponse> {
   const res = await fetch(`${BASE_URL}/weather_notification_update?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}&ttl=${ttl}`, {
-    method: "POST",
+    method: "GET",
     headers: { "Content-Type": "application/json" },
 
   });
