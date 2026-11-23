@@ -97,7 +97,7 @@ class NotificationMessage(SQLModel, table=True):
     __tablename__ = "notification_message"
     
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
-    notification_id: str = Field(foreign_key="notification.notification_id", index=True, unique=True)
+    notification_id: str = Field(default=None,foreign_key="notification.notification_id", index=True, unique=True)
     gmail: Annotated[str, Field(default=None,index=True)]
     account_type: Annotated[str, Field(default=None,index=True)]
     message: str = Field(default="")

@@ -1,5 +1,6 @@
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
 
+import { fetchWithAuth } from "../service/fetch";
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 export interface GoogleUserInfo {
   id: number;
@@ -74,7 +75,7 @@ export interface DeleteUserRequest {
 }
 
 export async function deleteGoogleAccount(data: DeleteUserRequest): Promise<any> {
-  const res = await fetch(`${BASE_URL}/delete_google`, {
+  const res = await fetchWithAuth(`${BASE_URL}/delete_google`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",

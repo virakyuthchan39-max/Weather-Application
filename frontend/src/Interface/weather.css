@@ -146,14 +146,14 @@
 
 /* Layer 2: Thumb (ផ្នែកដែលកំពុង Active/រំកិល) */
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    cursor: pointer;
+  cursor: pointer;
   background: #3b82f6;
   border-radius: 10px;
   box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2); /* បន្ថែមស្រមោលបន្តិច */
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #2563eb; /* ពណ៌ Blue ចាស់ជាងមុនបន្តិចពេល Hover (blue-600) */
+  background: #2563eb; 
 }
 
 /* music text animation */
@@ -185,4 +185,37 @@
 
 .animate-fadeOut {
   animation: fadeOut 0.5s ease-in-out;
+}
+
+.custom-scrollbar-right {
+  direction: ltr; /* ដាក់ Scrollbar នៅខាងឆ្វេង */
+}
+
+.custom-scrollbar-right > * {
+  direction: rtl; /* ឱ្យ Textarea ខាងក្នុងវាយអក្សរពីឆ្វេងទៅស្តាំធម្មតា */
+  text-align: right;
+}
+
+/* Vertical Scrollbar (ខាងឆ្វេង) */
+.custom-scrollbar-right::-webkit-scrollbar {
+  width: 4px; /* កម្រាស់ Scrollbar បញ្ឈរ */
+}
+
+/* Layer 1: Track */
+.custom-scrollbar-right::-webkit-scrollbar-track {
+  background: rgba(34, 211, 238, 0.2);
+  border-radius: 10px;
+  margin: 10px 0;
+}
+
+/* Layer 2: Thumb */
+.custom-scrollbar-right::-webkit-scrollbar-thumb {
+  cursor: pointer;
+  background: #3b82f6;
+  border-radius: 10px;
+  box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2);
+}
+
+.custom-scrollbar-right::-webkit-scrollbar-thumb:hover {
+  background: #2563eb;
 }

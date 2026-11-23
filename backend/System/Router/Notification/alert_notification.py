@@ -6,12 +6,11 @@ from Service.favorite_list import verify_user
 from fastapi import APIRouter,status,Depends,HTTPException,Body
 from typing import Annotated
 from Database.database import get_session,get_application
-from Router.OpenWeather.open_weather import WeatherResponse
 from Database.model_application import NotificationUser,NotificationMessage
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from pydantic import BaseModel
 from .welcome_notification import deal_timezone
-from ..OpenWeather.open_weather import clean_country_name,clean_territory_name
+from ..OpenWeather.open_weather import WeatherResponse,clean_country_name,clean_territory_name
 router = APIRouter()
 
 # ... (កូដខាងលើដដែល)
@@ -54,100 +53,206 @@ def generate_weather_alert_content(weather_data: WeatherResponse):
     weather = weather_data.weather
     city = clean_territory_name(weather_data.location.city)
     country = clean_country_name(weather_data.location.country)
-    climate = weather.climate.lower() if weather.climate else ""
+    c = weather.climate.lower() if weather.climate else ""
     wind = weather.wind
     wind_speed = wind.speed if wind and wind.speed else 0
     wind_gust = wind.gust if wind and wind.gust else 0
-    temp_cel_felt= weather_data.temperature.feel_like_celsius
+    temp_cel_felt = weather_data.temperature.feel_like_celsius
     humidity = weather_data.temperature.humidity
-    temp_cel= weather_data.temperature.celsius
-    location_str = f"{city} {f'({country.upper()})' if (country != 'N/A') else ""}"
+    temp_cel = weather_data.temperature.celsius
+    location_str = f"{city} {f'({country.upper()})' if (country != 'N/A') else ''}"
+    daytime = weather_data.weather.daytime.lower()  # ✅ បន្ថែម daytime
+    snow_level = weather_data.forecast.hourly[0].snow_level.lower()
+    uv_index = weather_data.weather.extra_info.uv_rate
+    chance_of_rain = weather_data.weather.extra_info.chance_of_rain
+    alerts = []  # ✅ ប្រមូលលក្ខខណ្ឌទាំងអស់
 
-    # 1. Heavy Rain / Thunderstorm & Flood Warning
-    if ("heavy rain" in climate) or ("thunderstorm" in climate) or ("moderate rain" in climate):
-        return {
-            "title": "Heavy Rain & Flood Warning! 🌧️",
-            "message": f"It might become the heavy rain and potential thunderstorms and they will active. This may cause uncomfortable travel conditions and localized flooding in {location_str}. Stay safe!",
+    # 1. ខ្យល់ខ្លាំង
+    if wind_gust > 22 or wind_speed > 18:
+        alerts.append({
+            "title": "Severe Wind Warning! 💨",
+            "message": f"Dangerous winds in {location_str} (Speed: {wind_speed} m/s, Gust: {wind_gust} m/s).",
+            "color": "red",
             "type": "alert",
-            "color": "yellow"
-        }
-    if "heavy intensity rain" in climate: 
-         return {
-                    "title": "Heavy instenity rain 🌧️",
-                    "message": f"It's extremely heavy rain and potential thunderstorms and they will come here in {location_str}. Stay safe!",
-                    "type": "alert",
-                    "color": "red"
-                }   
-    if temp_cel_felt <= 10:
-            return {
-            "title": f"It feel like extremely cold today ({temp_cel_felt} °C) ❄️",
-            "message": f"The weather's temperature become extremely cold today here in {location_str} due of humidity ({humidity}%) and it can give you a caught of cold 🤒 or might getting the heart attack due freeze your body. be careful about yourself from low temperature here if better stay at your comfort zone.",
-            "type": "alert",
-            "color": "red"
-        }
-    if temp_cel_felt <= 10:
-            return {
-            "title": f"It feel like cold today ({temp_cel_felt} °C) ❄️",             
-            "message": f"The weather's temperature might be look normally in {temp_cel} °C. in addition it can touch you the cold vibe here in {location_str} due of humidity ({humidity}%) and however it doesn't hurt you anyway. it would give you a comfortable. Enjoy your weather today!",
-            "type": "alert",
-            "color": "yellow"
-        }
-            
-    if  30 < temp_cel_felt <= 35:
-        return {
-            "title": f"It feel like hot today ({temp_cel_felt} °C) 🔥",
-            "message": f"The weather's temperature might be look normally in {temp_cel} °C. in addition it feel like extremely hot here in {location_str} due of humidity ({humidity}%) and however it sometime burn your skin. So please use the sunscreen to protect your skin/face from high UV attack. Enjoy your weather today!",
-            "type": "alert",
-            "color": "yellow"
-        }
-                
-    if temp_cel_felt > 35:
-            return {
-                "title": f"It feel like extremely hot today ({temp_cel_felt} °C) 🔥",
-                "message": f"The weather's temperature is extremely hot now in {location_str} due of humidity ({humidity}%) and it fully can  burn your skin. so please use the sunscreen to protect your skin/face from high UV attack. Enjoy your weather today!",
-                "type": "alert",
-                "color": "red"
-            }    
-  
-    # 2. Blizzard / Heavy Snow Alert
-    if "snow" in climate and (wind_speed > 8 or wind_gust > 10):
-        return {
+        })
+
+    # 2. ព្រិល + ខ្យល់ (Blizzard)
+    if "snow" in c and (wind_speed > 8 or wind_gust > 10):
+        alerts.append({
             "title": "Blizzard Warning! ❄️",
-            "message": f"Extreme snow conditions and low visibility detected. A blizzard is forming in {location_str}. Stay indoors if possible and keep warm!",
+            "message": f"Strong winds with snow in {location_str}. Stay indoors.",
+            "color": "red",
             "type": "alert",
-            "color": "red"
-        }
-    if "mist" in climate:
-        return {
-            "title": "Mist Warning! ☁️",
-            "message": f"The mist conditions and low visibility detected. it's coming in {location_str}. Be careful on the road of your driving or riding",
+        })
+
+    # 3. ភ្លៀងធ្ងន់ ឬ ព្យុះ
+    if "heavy intensity rain" in c or "thunderstorm" in c:
+        alerts.append({
+            "title": "Heavy Rain & Storm Alert! ⛈️",
+            "message": f"Heavy rain/thunderstorm in {location_str}. Watch for flooding.",
+            "color": "red",
             "type": "alert",
-            "color": "yellow"
-        }
-    if "fog" in climate:
-            return {
-                "title": "Foggy Warning! ☁️",
-                "message": f"The Extreme mist conditions and low visibility detected. it's coming in {location_str}. Be careful on the road of your driving or riding",
-                "type": "alert",
-                "color": "red"
-            }    
-    # 3. Insane Wind / Severe Gusts Alert
-    if (wind_gust > 15 or wind_speed > 12):
-        return {
-            "title": "Wind Alert! 💨",
-            "message": f"Danger! High-speed winds and gusts (Speed: {wind_speed} m/s, Gust: {wind_gust} m/s) detected in {location_str}. Please secure outdoor property and drive carefully on the road.",
+        })
+
+    # 4. ត្រជាក់ខ្លាំង
+    if temp_cel_felt <= 0:
+        alerts.append({
+            "title": f"Extreme Cold Warning ({temp_cel_felt}°C) 🥶",
+            "message": f"Freezing feels-like ({temp_cel_felt}°C) in {location_str}. Limit outdoor exposure.",
+            "color": "red",
             "type": "alert",
-            "color": "yellow"
-        }
-    # 4. Default
-    else:
+        })
+    elif temp_cel_felt <= 10:
+        alerts.append({
+            "title": f"Cold Weather Alert ({temp_cel_felt}°C) ❄️",
+            "message": f"Feels like {temp_cel_felt}°C (actual {temp_cel}°C) in {location_str}. Wear warm clothing.",
+            "color": "yellow",
+            "type": "alert",
+        })
+
+    uv_index = weather_data.weather.extra_info.uv_rate
+    if temp_cel_felt > 35 and "day" in daytime:
+        alerts.append({
+            "title": f"Extreme Heat Warning ({temp_cel_felt}°C) 🔥",
+            "message": f"Feels like {temp_cel_felt}°C in {location_str}. Stay hydrated and use sunscreen.",
+            "color": "red",
+            "type": "alert",
+        })
+    elif 30 < temp_cel_felt <= 35 and "day" in daytime:
+        alerts.append({
+            "title": f"Hot Weather Advisory ({temp_cel_felt}°C) ☀️",
+            "message": f"Feels like {temp_cel_felt}°C in {location_str}. Stay hydrated.",
+            "color": "yellow",
+            "type": "alert",
+        })
+    elif uv_index >= 8 and "day" in daytime:  # ✅ បន្ថែម UV Alert
+        alerts.append({
+            "title": f"High UV Index ({uv_index}) ☀️",
+            "message": f"UV index is very high in {location_str}. Wear sunscreen and sunglasses.",
+            "color": "yellow",
+            "type": "alert",
+        })
+
+    # 6. ភ្លៀងមធ្យម ឬ ខ្យល់បក់
+    if "moderate rain" in c or "heavy rain" in c:
+        alerts.append({
+            "title": "Rain & Localized Flood Advisory 🌧️",
+            "message": f"Moderate to heavy rain in {location_str}. Travel carefully.",
+            "color": "yellow",
+            "type": "alert",
+        })
+    if 15 < wind_gust <= 22 or 12 < wind_speed <= 18:
+        alerts.append({
+            "title": "Breezy / Gusty Wind Alert 💨",
+            "message": f"Gusty winds in {location_str}. Secure loose objects.",
+            "color": "yellow",
+            "type": "alert",
+        })
+    if chance_of_rain >= 80:
+        alerts.append({
+        "title": f"High Chance of Rain ({chance_of_rain}%) 🌧️",
+        "message": f"Rain is very likely in {location_str}. Carry an umbrella.",
+        "color": "yellow",
+        "type": "info",
+    })
+
+    # 7. អ័ព្ទ / ស្អែក / ព្រិលស្រាល / ភ្លៀងស្រាល / សំណើមខ្ពស់
+    if "fog" in c:
+        alerts.append({
+            "title": "Dense Fog Warning 🌫️",
+            "message": f"Low visibility due to fog in {location_str}. Drive slowly.",
+            "color": "red",
+            "type": "alert",
+        })
+    if "mist" in c:
+        alerts.append({
+            "title": "Mist & Low Visibility ☁️",
+            "message": f"Mist in {location_str}. Stay alert while driving.",
+            "color": "yellow",
+            "type": "alert",
+        })
+    if "snow" in c and wind_speed <= 8 and wind_gust <= 10:
+        alerts.append({
+            "title": "Snowfall Notice 🌨️",
+            "message": f"Snow in {location_str}. Watch for slick surfaces.",
+            "color": "yellow",
+            "type": "info",
+        })
+    if "snow" in c and snow_level in ["heavy", "extreme"]:
+        alerts.append({
+        "title": "Heavy Snowfall Warning! 🌨️",
+        "message": f"Heavy snow in {location_str}. Avoid travel and stay warm.",
+        "color": "red",
+        "type": "alert",
+    })
+    elif "snow" in c and snow_level in ["moderate", "light"]:
+        alerts.append({
+            "title": "Snowfall Notice 🌨️",
+            "message": f"Snow in {location_str}. Watch for slick surfaces.",
+            "color": "yellow",
+            "type": "info",
+        })
+    if temp_cel_felt <= 0 and "night" in daytime:
+        alerts.append({
+        "title": f"Extreme Cold & Frost Warning ({temp_cel_felt}°C) 🥶",
+        "message": f"Freezing temperatures at night in {location_str}. Watch for ice on roads.",
+        "color": "red",
+        "type": "alert",
+    })     
+    if "light rain" in c:
+        alerts.append({
+            "title": "Light Rain Possible 🌦️",
+            "message": f"Light rain in {location_str}. Carry an umbrella.",
+            "color": "yellow",
+            "type": "info",
+        })
+    if humidity >= 80 and temp_cel_felt >= 28:
+        alerts.append({
+            "title": "Humid & Muggy Conditions 💧",
+            "message": f"High humidity ({humidity}%) in {location_str}. Drink water.",
+            "color": "yellow",
+            "type": "info",
+        })
+
+    # ✅ ប្រសិនបើគ្មាន Alert សូមបង្ហាញ Stable
+    if not alerts:
         return {
             "title": "Weather Status is Stable ⛅",
-            "message": f"Weather conditions in {location_str} is currently normal and stable. Enjoy your day and check back for live updates!",
+            "message": f"Weather in {location_str} is normal. Enjoy your day!",
             "type": "info",
-            "color": "green"
+            "color": "green",
         }
-    
+
+    if len(alerts) == 1:
+            # បើមានតែ 1 លក្ខខណ្ឌ បង្ហាញធម្មតា
+        return {
+            "title": alerts[0]["title"],
+            "message": f"{alerts[0]['message']} (Location: {location_str})",
+            "type": alerts[0]["type"],
+            "color": alerts[0]["color"],
+        }
+    else:
+        # បើមានច្រើនលក្ខខណ្ឌ យក Title មកតភ្ជាប់ដោយ " & "
+        combined_title = " & ".join([a["title"] for a in alerts])
+        
+        # យក Message មកតភ្ជាប់គ្នា (មិនដាក់ទីក្រុងដដែលៗ)
+        combined_messages = " ".join([a["message"] for a in alerts])
+        combined_message = f"Currently in {location_str}: {combined_messages}"
+        
+        # យក Color ដែលធ្ងន់ធ្ងរជាងគេ (red > yellow > green)
+        color_priority = {"red": 3, "yellow": 2, "green": 1}
+        combined_color = max(alerts, key=lambda a: color_priority.get(a["color"], 0))["color"]
+        
+        # កាត់ Title បើវែងពេក
+        final_title = combined_title if len(combined_title) <= 100 else combined_title[:97] + "..."
+        
+        return {
+            "title": final_title,
+            "message": combined_message,
+            "type": "alert",
+            "color": combined_color,
+        }
+
 @router.post("/weather_notification_alert", status_code=status.HTTP_200_OK, response_model=Welcome_Response)
 async def send_alert_notification(
     db: Annotated[AsyncSession, Depends(get_application)],

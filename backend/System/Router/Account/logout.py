@@ -11,12 +11,9 @@ from Database.database import get_session
 
 # from Security.Encryption.hash import verify_password
 from fastapi.security import HTTPAuthorizationCredentials
-from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import (
     get_current_user,
     decode_token,
-    create_refresh_token,
-    refresh_access_token,
     blacklist_token,
     bearer_scheme,
 )
@@ -50,7 +47,7 @@ async def Logout_User(
             detail="Not authenticated.",
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
-    token = credentials.credentials            # ← កែ crendentials → credentials
+    token = credentials.credentials  
 
 
     try:

@@ -146,12 +146,12 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
             />
               
             <input 
-            disabled={isNameEdite}
-            onChange={handleEditName}
-            className="text-xl font-bold focus:outline-none text-center mb-2 w-40 mr-3"
-           minLength={3}
-           maxLength={51} 
-            value={ localName} />
+              disabled={isNameEdite}
+              onChange={handleEditName}
+              className="text-xl font-bold focus:outline-none text-center mb-2 w-40 mr-3"
+              minLength={3}
+              maxLength={51} 
+              value={ localName} />
             <button
                 onClick={() => {playAnimeClick(),setNameEdite(!isNameEdite)}}
                 className={`cursor-pointer`}>
@@ -162,6 +162,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   className = {`w-7 h-7 p-0.5 object-contain fixed right-22.5 top-52 rounded-full
 
                   max-[500px]:right-27.5
+                  max-[480px]:right-25
                   max-[450px]:right-22.5
                   max-[400px]:right-15
                   ${!isDarkMode && isNameEdite ? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900"}
@@ -186,6 +187,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   }
                   className = {`w-8 h-8 p-0.5 object-contain fixed right-42.5 top-40 rounded-full
                   max-[500px]:right-42
+                  max-[480px]:right-38
                   max-[450px]:right-35
                   max-[400px]:right-30
                   ${!isDarkMode ? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900"}
@@ -200,17 +202,20 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   </div>
                   <div className = "mb-3 ">
                       <span className="text-sm block font-bold opacity-70">Bio</span>
-                      <textarea
+                        <textarea
                           value={localBio}
                           disabled={isBioEdite}
                           onChange={handleEditBio}
-                          maxLength={255}
-                          placeholder="Write your bio..."
-                          className={`w-full text-md italic pr-5  bg-transparent resize-none focus:outline-none
+                          maxLength={100}
+                          placeholder="...Write your bio"
+                          dir="ltr"
+                          className={`w-80 min-h-full  text-md italic pl-1 pr-6 bg-transparent  custom-scrollbar-right resize-none focus:outline-none text-left [direction:ltr]
                           ${isDarkMode ? "text-black" : "text-white"}`}
-                          rows={2} />
+                          rows={4}
+                        />
+                  
                       <img
-                          onClick={() => setBioEdite(!isBioEdite)}
+                          onClick={() =>{playAnimeClick(),setBioEdite(!isBioEdite)}}
                           src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
                           }
                           className = {`w-6 h-6 p-0.5 object-contain cursor-pointer absolute right-10 top-105 bottom-0 rounded-full
@@ -218,7 +223,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                       ${!isBioEdite ? "bg-emerald-400":""}
                         active:scale-95 transition-all duration-300`}
                           alt="Edite icon"/>
-                      
+                      {!isBioEdite && <span className= {`opacity-50 relative left-75 text-sm ${localBio.length >= 100 ? "text-red-400 opacity-80":"text-white opacity-70"}`}>{localBio.length}/100</span>}
                   </div>
                   <div className = "mb-3">
                       <span className="text-sm font-bold opacity-70">Joined at:</span>

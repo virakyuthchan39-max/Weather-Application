@@ -11,7 +11,7 @@ from Database.model_account import (
             GithubSignIn,UserGithubLogin,
             FacebookSignIn,UserFacebookLogin                   
             )
-from Database.model_application import (NotificationUser,FavoriteCity)
+from Database.model_application import (NotificationUser,NotificationMessage,FavoriteCity)
 from Database.database import get_session
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from Security.Encryption.refresh_token import decode_token
@@ -81,8 +81,9 @@ async def delete_Google_User(
     
     query_notif = await db.scalars(select(NotificationUser).where((NotificationUser.gmail == userAccount.gmail) & (NotificationUser.account_type == userAccount.account_type.capitalize())))
     final_query_notif = query_notif.all()
-
-    
+    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
+    for item in final_query_notif_mgs: await db.delete(item)
+    await db.flush()   
     query_delete = await db.scalars(select(UserDelete).where((UserDelete.gmail == userAccount.gmail) & (UserDelete.account_type == userAccount.account_type.capitalize())))
     final_query_delete = query_delete.first()
     
@@ -111,7 +112,6 @@ async def delete_Google_User(
         ))
 
     await db.flush()
-
     for item in final_query_fav:   await db.delete(item)
     for item in final_query_notif: await db.delete(item)
     if final_query_Login:          await db.delete(final_query_Login)
@@ -150,7 +150,9 @@ async def delete_Github_User(
         db.add(final_query_Login)
     query_fav = await db.scalars(select(FavoriteCity).where((FavoriteCity.gmail == userAccount.gmail) & (FavoriteCity.account_type == userAccount.account_type.capitalize())))
     final_query_fav= query_fav.all()
-    
+    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
+    for item in final_query_notif_mgs: await db.delete(item)
+    await db.flush()
     query_notif = await db.scalars(select(NotificationUser).where((NotificationUser.gmail == userAccount.gmail) & (NotificationUser.account_type == userAccount.account_type.capitalize())))
     final_query_notif = query_notif.all()
     query_delete = await db.scalars(select(UserDelete).where((UserDelete.gmail == userAccount.gmail) & (UserDelete.account_type == userAccount.account_type.capitalize())))
@@ -181,7 +183,6 @@ async def delete_Github_User(
         ))
 
     await db.flush()
-
     for item in final_query_fav:   await db.delete(item)
     for item in final_query_notif: await db.delete(item)
     if final_query_Login:          await db.delete(final_query_Login)
@@ -229,7 +230,9 @@ async def delete_Facebook_User(
     
     query_delete = await db.scalars(select(UserDelete).where((UserDelete.gmail == userAccount.gmail) & (UserDelete.account_type == userAccount.account_type)))
     final_query_delete = query_delete.first()
-    
+    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
+    for item in final_query_notif_mgs: await db.delete(item)
+    await db.flush()
     resp_id       = final_query.id
     resp_username = final_query.username
     resp_gmail    = final_query.gmail
@@ -255,7 +258,6 @@ async def delete_Facebook_User(
         ))
 
     await db.flush()
-
     for item in final_query_fav:   await db.delete(item)
     for item in final_query_notif: await db.delete(item)
     if final_query_Login:          await db.delete(final_query_Login)

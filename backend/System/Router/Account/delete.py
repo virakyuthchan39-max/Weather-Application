@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import (UserDelete, UserSignIn, UserLogin)
-from Database.model_application import (NotificationUser, FavoriteCity)                        
+from Database.model_application import (NotificationUser,NotificationMessage, FavoriteCity)                        
 from Database.database import get_session
 
 from fastapi.security import HTTPAuthorizationCredentials
@@ -85,7 +85,10 @@ async def Delete_User(
     
     query_notif = await db.scalars(select(NotificationUser).where((NotificationUser.gmail == userAccount.gmail) & (NotificationUser.account_type == userAccount.account_type)))
     final_query_notif = query_notif.all()
-    
+  
+    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
+    for item in final_query_notif_mgs: await db.delete(item)
+    await db.flush()
     query_Login = await db.scalars(select(UserLogin).where(UserLogin.gmail == userAccount.gmail))
     final_query_Login = query_Login.first()
     
@@ -115,6 +118,7 @@ async def Delete_User(
             role=user_role,
         ))
         await db.flush()
+
         for item in final_query_notif: await db.delete(item)
         for item in final_query_fav: await db.delete(item)
         if final_query_Login: await db.delete(final_query_Login)
@@ -131,7 +135,4 @@ async def Delete_User(
         is_active=False, role=user_role,
     ),
 )
-    return DeleteSchemaResponse(
-        detail="This user Delete account successfully! ✅",
-        user_info=result_response,
-    )
+   

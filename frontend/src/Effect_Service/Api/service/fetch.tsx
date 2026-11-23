@@ -1,6 +1,6 @@
 
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 /* ---------- Request / Response types ---------- */
 export interface CreateUserRequest {
@@ -32,10 +32,7 @@ export interface AuthResponse {
   detail: string;
   access_token: string;
   token_type: string;
- 
- 
   refresh_token:string;
-
   user_info: UserInfo;
 }
 
@@ -94,7 +91,7 @@ export async function logoutAccount(payload: LogoutUserRequest): Promise<LogoutR
   try {
     const token = getToken();
     
-    const res = await fetch(`${BASE_URL}/logoutAccount`, {
+    const res = await fetchWithAuth(`${BASE_URL}/logoutAccount`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -126,7 +123,7 @@ export const clearToken = () => localStorage.removeItem("access_token");
 export async function logoutGoogle(payload: LogoutUserRequest): Promise<LogoutResponse> {
   try {
     const token = getToken()
-    const res = await fetch(`${BASE_URL}/logout_google`, {
+    const res = await fetchWithAuth(`${BASE_URL}/logout_google`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -146,7 +143,7 @@ export async function logoutGoogle(payload: LogoutUserRequest): Promise<LogoutRe
 export async function logoutGithub(payload: LogoutUserRequest): Promise<LogoutResponse> {
   try {
    const token = getToken()
-    const res = await fetch(`${BASE_URL}/logout_github`, {
+    const res = await fetchWithAuth(`${BASE_URL}/logout_github`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -166,7 +163,7 @@ export async function logoutGithub(payload: LogoutUserRequest): Promise<LogoutRe
 export async function logoutFacebook(payload: LogoutUserRequest): Promise<LogoutResponse> {
   try {
    const token = getToken()
-    const res = await fetch(`${BASE_URL}/logout_facebook`, {
+    const res = await fetchWithAuth(`${BASE_URL}/logout_facebook`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -197,7 +194,7 @@ export interface DeleteAccountRequest {
 }
 
 export async function deleteAccount(data: DeleteAccountRequest): Promise<any> {
-  const res = await fetch(`${BASE_URL}/deleteAccount`, {
+  const res = await fetchWithAuth(`${BASE_URL}/deleteAccount`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
@@ -207,4 +204,91 @@ export async function deleteAccount(data: DeleteAccountRequest): Promise<any> {
   });
   if (!res.ok) throw new Error("Failed to delete account");
   return res.json();
+}
+
+// auto refresh token
+// fetch.tsx
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+function subscribeTokenRefresh(cb: (token: string) => void) {
+  refreshSubscribers.push(cb);
+}
+
+function onRefreshed(token: string) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
+export async function fetchWithAuth(url: string, options: RequestInit = {}) {
+  const token = getToken();
+  const headers = {
+    ...options.headers,
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${token}`,
+  };
+
+  let res = await fetch(url, { ...options, headers });
+
+  if (res.status === 401) {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) {
+      // គ្មាន Refresh Token → គ្រាន់តែ Clear ហើយប្រាប់ឱ្យ Logout (មិន Reload)
+      clearToken();
+      clearRefreshToken();
+      clearUserInfo();
+      localStorage.removeItem("weather_user");
+      throw new Error("Session expired. Please login again.");
+    }
+
+    if (!isRefreshing) {
+      isRefreshing = true;
+      try {
+        const refreshRes = await fetch(`${BASE_URL}/refreshToken`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+
+        if (refreshRes.ok) {
+          const data = await refreshRes.json();
+          saveToken(data.access_token);
+          saveRefreshToken(data.refresh_token);
+          onRefreshed(data.access_token);
+        } else {
+          // Refresh បរាជ័យ → Clear ហើយប្រាប់ឱ្យ Logout (មិន Reload)
+          clearToken();
+          clearRefreshToken();
+          clearUserInfo();
+          localStorage.removeItem("weather_user");
+          throw new Error("Session expired. Please login again.");
+        }
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    await new Promise<string>((resolve) => subscribeTokenRefresh(resolve));
+
+    const newToken = getToken();
+    res = await fetch(url, {
+      ...options,
+      headers: { ...headers, "Authorization": `Bearer ${newToken}` },
+    });
+  }
+
+  return res;
+}
+
+// save refresh token
+export function saveRefreshToken(token: string) {
+  localStorage.setItem("refresh_token", token);
+}
+
+export function getRefreshToken(): string | null {
+  return localStorage.getItem("refresh_token");
+}
+
+export function clearRefreshToken() {
+  localStorage.removeItem("refresh_token");
 }

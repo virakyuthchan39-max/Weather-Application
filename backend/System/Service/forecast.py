@@ -116,7 +116,7 @@ def snow_level_modify(mm:float) -> str:
 def moon_phase_level(mp:int):
     if mp <= 2: return "New Moon"
     elif 2 < mp <= 45 : return "Crescent Moon"
-    elif 45 < mp <= 55: return "Quater Moon"
+    elif 45 < mp <= 55: return "Quarter Moon"
     elif 55 < mp <= 96: return "Gibbous Moon"
     return "Full Moon"
 def clouds_level_modify(cl:int =0):

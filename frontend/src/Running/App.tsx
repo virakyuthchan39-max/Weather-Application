@@ -1,6 +1,6 @@
 import React, { useState ,lazy,Suspense,useEffect} from 'react';
 
-import { saveToken, saveUserInfo ,clearUserInfo,clearToken} from '../Effect_Service/Api/service/fetch';
+import { saveToken, saveUserInfo ,clearUserInfo,clearToken, saveRefreshToken} from '../Effect_Service/Api/service/fetch';
 const Weather = lazy(() => import('../Interface/Weather.tsx'));
 import Account from '../Interface/welcome/account.tsx';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
@@ -41,9 +41,10 @@ export const App: React.FC = () => {
     }, []);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const handleLoginSuccess = async (userData: any,token:string) => {
+  const handleLoginSuccess = async (userData: any,token:string,refresh_token:string) => {
     localStorage.setItem("weather_user", JSON.stringify(userData));
-     saveToken(token);
+    saveToken(token);
+    saveRefreshToken(refresh_token);
     saveUserInfo(userData);
     await mergePersonalInfo(userData);
 
@@ -67,10 +68,11 @@ export const App: React.FC = () => {
     }
 
   };
-    const handleRegisterSuccess = async (userData: any,token:string) => {
+    const handleRegisterSuccess = async (userData: any,token:string,refresh_token:string) => {
     localStorage.setItem("weather_user", JSON.stringify(userData));
     setUser(userData);
     saveToken(token);
+    saveRefreshToken(refresh_token)
     saveUserInfo(userData);
     await mergePersonalInfo(userData);
 

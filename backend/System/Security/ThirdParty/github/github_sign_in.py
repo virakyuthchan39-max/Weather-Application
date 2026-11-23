@@ -156,7 +156,6 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
             access_token= token,
             refresh_token=refresh_token,
             token_type="Bearer",
-
             user_info=result_response
         )
         

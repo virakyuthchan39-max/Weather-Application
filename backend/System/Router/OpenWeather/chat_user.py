@@ -1,10 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException,status
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from Database.database import get_session
 from Database.model_application import ChatAddedUser, ChatPrivateThread, PersonalInfo,ChatMessage
 from pydantic import BaseModel
-
+from Security.Encryption.refresh_token import (
+    get_current_user,
+    decode_token,
+    blacklist_token,
+    bearer_scheme,
+)
+from fastapi.security import HTTPAuthorizationCredentials
 router = APIRouter(prefix="/chat")
 
 class AddUserRequest(BaseModel):
@@ -76,8 +82,25 @@ async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)
 
 # 4. Delete user from chat list
 @router.delete("/delete")
-async def delete_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)):
-    # This only removes from the *local* chat list — doesn't delete account
+async def delete_user(
+    data: AddUserRequest,
+    db: AsyncSession = Depends(get_session),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
+    ):
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            detail="Not authenticated.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+    token = credentials.credentials            
+
+    try:
+        await decode_token(token, expected_type="access")
+    except HTTPException:
+        raise
+  
+      # Add token to Redis blacklist
+    await blacklist_token(token)
     return {"ok": True}
 
 

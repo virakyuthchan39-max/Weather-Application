@@ -14,11 +14,12 @@ import {
   githubSignIn,
 } from '../../Effect_Service/Api/ThirdParty/github_fetch';
 import { facebookSignIn, requestFacebookToken } from '../../Effect_Service/Api/ThirdParty/facebook_fetch';
-
+// save refresh token
+import { saveRefreshToken } from '../../Effect_Service/Api/service/fetch';
 interface SignUpProps {
   onSwitchToLogin: () => void;
   onSwitchToHome: () => void;
-  onSuccess: (name:UserInfo ,token:string) => void;
+  onSuccess: (name:UserInfo ,token:string,refresh_token:string) => void;
   githubCode?: string | null;
   onSubmit?: (data: Record<string, string>) => void;
 }
@@ -70,13 +71,12 @@ export const SignUp: React.FC<SignUpProps> = ({
         password: formData.password,
         recaptcha_token: recaptchaToken
       };
-      console.log(recaptchaToken)
-      
       const res = await createAccount(payload);
       saveToken(res.access_token);
+      saveRefreshToken(res.refresh_token)
       setSuccessMsg("Account created successfully!");
       saveUserInfo(res.user_info);
-      onSuccess?.(res.user_info, res.access_token);
+      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
       onSubmit?.(formData);
 
     } catch (err) {
@@ -110,9 +110,9 @@ export const SignUp: React.FC<SignUpProps> = ({
       const googleToken = await requestGoogleIdToken();
       const res = await googleSignIn(googleToken);
       saveToken(res.access_token);
-
+      saveRefreshToken(res.refresh_token)
       setSuccessMsg("Account created successfully!");
-      onSuccess?.(res.user_info,res.access_token);
+      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
@@ -142,9 +142,10 @@ export const SignUp: React.FC<SignUpProps> = ({
       try {
         const res = await githubSignIn(githubCode);
         saveToken(res.access_token);
+        saveRefreshToken(res.refresh_token)
         setSuccessMsg("Account created successfully!");
         clearGithubIntent();
-        onSuccess?.(res.user_info,res.access_token);
+        onSuccess?.(res.user_info, res.access_token,res.refresh_token);
       } catch (err) {
         hasExchanged.current = false;
         const errMsg = err instanceof Error ? err.message : "";
@@ -177,7 +178,7 @@ export const SignUp: React.FC<SignUpProps> = ({
       saveToken(res.access_token);
       setSuccessMsg("Account created successfully!");
       
-      onSuccess?.(res.user_info,res.access_token);
+      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "";
       if (errMsg.includes("bad_verification_code")) {

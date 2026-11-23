@@ -443,7 +443,7 @@ export default function ChatRoom({
                 <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                   {!isMine && senderUser && (<img  src = {(senderUser.profile && senderUser.profile !== "") ?  senderUser.profile : "/Icon/weather icon/feature/darkmode/profile_white.svg"} className = {`w-5 h-5 -left-2 rounded-full border-2 border-cyan-400/50 scale-150  relative top-12`} />)}
                     <div
-                      className={`max-w-[70%] px-4 py-2 rounded-xl text-sm ${
+                      className={`max-w-150 px-4 py-2 rounded-xl text-sm ${
                         msg.isSystem
                           ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
                           : 
@@ -453,14 +453,13 @@ export default function ChatRoom({
                       <span className="block text-xs opacity-50 mb-1">
                           {msg.isSystem ? 'System' : (senderUser?.user_name && (senderUser?.user_name.length >=  20) ? (senderUser?.user_name.slice(0,19) + "..."):(senderUser?.user_name)) || (currentUserName.length >=  20 ? (currentUserName.slice(0,19) + "..."):currentUserName)}
                       </span>
-                      {msg.content}
+                      <span className = "w-md pr-40 text-wrap whitespace-break-spaces ">{msg.content}</span>
                     </div>
                       {isMine && <img  src = {userProfile} className = {`w-5 h-5 rounded-full border-2 border-cyan-400/50 scale-150 ml-2.5 relative top-10`} />}
                   </div>
               );
             })}
           </div>
-
           {/* Composer */}
           <form onSubmit={sendMessage} className="p-4 border-t border-white/10 flex gap-2 bg-black/20">
             <input
@@ -477,10 +476,14 @@ export default function ChatRoom({
             />
             <button
               type="submit"
-              disabled={chatType === 'private' && !receiverId}
-              className="px-6 py-2 rounded-full bg-green-600 hover:bg-green-500 text-white font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={(chatType === 'private' && !receiverId) || (newMessage.length === 0)}
+              className={`px-6 py-2 rounded-full cursor-pointer transition-all active:scale-90 hover:scale-95 disabled:opacity-30 disabled:cursor-not-allowed `}
             >
-              Send
+                 <img 
+                  src="/Icon/weather icon/feature/send.svg" 
+                  className={`w-6 h-6 scale-180  ${!isDarkMode ? "invert":""} `} 
+                  alt="Send Icon" 
+                />
             </button>
           </form>
         </div>
@@ -490,14 +493,21 @@ export default function ChatRoom({
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 backdrop-blur-sm">
             <div className="w-[90%]  bg-gray-900 rounded-xl p-6 border border-white/20">
               <h3 className="text-lg font-bold mb-4 text-white">Add User to Chat</h3>
-              <input
-                type="text"
-                placeholder="Search by name or ID..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 focus:outline-none focus:border-cyan-400 text-white mb-4"
-                autoFocus
-              />
+                <div className= "w-full h-10 flex py-2 rounded-lg bg-gray-800 border-gray-600 px-3">
+                  <input
+                    type="text"
+                    placeholder="Search by name or ID..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full py-3 flex rounded-lg relative focus:outline-none  focus:border-cyan-400 text-white mb-4"
+                    autoFocus
+                  />
+                  <img 
+                      src="/Icon/weather icon/feature/darkmode/search_white.svg" 
+                      className={`w-6 h-6  relative right-0 top-0 scale-120 drop-shadow-lg/60  ${isDarkMode ? "invert":""} `} 
+                      alt="Search icon" 
+                    />
+                </div>    
               <div className="max-h-60 overflow-y-auto space-y-2 mb-4">
                 {searchResults.map((user) => (
                   <div
@@ -511,7 +521,7 @@ export default function ChatRoom({
                     </div>
                     <button
                       onClick={() => handleAddUser(user)}
-                      className="px-3 py-1 rounded-full"
+                      className="px-3 py-1 cursor-pointer rounded-full"
                     >          
                       <img 
                         src="/Icon/weather icon/feature/darkmode/add_white.svg" 

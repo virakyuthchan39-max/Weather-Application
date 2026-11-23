@@ -37,7 +37,7 @@ class AdminAction(SQLModel, table=True, ):
 
 
 class SuperAdmin(SQLModel, table=True, ):
-    __tablename__ = "supervisor_admin" # កែអក្ខរាវិរុទ្ធឱ្យត្រូវ
+    __tablename__ = "supervisor_admin"
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     gmail: Annotated[str, Field(default=None)]
@@ -47,8 +47,6 @@ class SuperAdmin(SQLModel, table=True, ):
     role: Annotated[str, Field(default="supervisor_admin")]
     add_by: Annotated[str, Field(default=None)]
     account_type: Annotated[str, Field(default=None)]
-    
-    # 🔗 ត្រូវចង្អុលទៅ SuperAdminAction មិនមែនខ្លួនឯងទេ
     sup_admin_actions: List["SuperAdminAction"] = Relationship(back_populates="sup_admin_info")
     status_logs: List["UserStatusLog"] = Relationship(back_populates="super_admin_info")
 

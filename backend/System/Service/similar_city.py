@@ -57,7 +57,6 @@ async def Finding_Similar_City(
     request: Request,
     city: Annotated[str, Query(min_length=1, description="City name to find across regions")],
 ):
-    # 1. Fetch matching locations using Geocoding API (returns lat and lon)
 
       
     cache_key = f"weather:{city.lower()}"
@@ -88,6 +87,7 @@ async def Finding_Similar_City(
             detail=f"OpenWeather Geo error ({res.status_code}): {res.text}",
         )
     data = res.json()
+    print(data)
     if not data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -96,23 +96,26 @@ async def Finding_Similar_City(
 
     # Helper function to fetch real-time weather/timezone data using lat and lon
     async def fetch_city_details(client: httpx.AsyncClient, item: dict):
-  
-        c_raw_name =  item.get("name", "N/A")
-        c_name  = clean_territory_name(c_raw_name)
-        country_code = item.get("country", "N/A")
-        raw_name = item.get("state","")
-       
+        local_names = item.get("local_names") or {}
+        en_or_default_name = local_names.get("en") or item.get("name", "N/A")
+        print(en_or_default_name)
+        c_name = clean_territory_name(en_or_default_name)
         
-        state_name = clean_territory_name(raw_name)
+        country_code = item.get("country", "N/A")
+        raw_state = item.get("state", "")
+        state_name = clean_territory_name(raw_state)
+
         country_raw_name = convert_country_name(country_code)
         formatted_country = clean_country_name(country_raw_name)
-        
+
         lat = item.get("lat")
         lon = item.get("lon")
 
-        # Fallback default values if lat/lon are missing
         tz_offset = 0
         dt_time = 0
+        sunrise = 0
+        sunset = 0
+
         if lat is not None and lon is not None:
             weather_params = {
                 "lat": lat,
@@ -124,25 +127,39 @@ async def Finding_Similar_City(
                 if w_res.status_code == status.HTTP_200_OK:
                     w_data = w_res.json()
                     tz_offset = w_data.get("timezone", 0)
-                    dt_time = item.get("dt",0)
+                    dt_time = w_data.get("dt", 0)
+                    sys_data = w_data.get("sys") or {}
+                    sunrise = sys_data.get("sunrise", 0)
+                    sunset = sys_data.get("sunset", 0)
             except Exception:
                 pass
-        sunrise= item.get("sys",{}).get("sunrise",0)
-        sunset= item.get("sys",{}).get("sunset",0)
-        dt = format_datetime(tz_offset,offset=tz_offset,dt=dt_time,sunrise=sunrise,sunset=sunset)
-        daytime = get_detailed_time_phase(dt.hour,sunrise_timestamp=sunrise,sunset_timestamp=sunset,offset_seconds=tz_offset)
+
+        dt = format_datetime(
+            tz_offset,
+            offset=tz_offset,
+            dt=dt_time,
+            sunrise=sunrise,
+            sunset=sunset,
+        )
+        daytime = get_detailed_time_phase(
+            dt.hour,
+            sunrise_timestamp=sunrise,
+            sunset_timestamp=sunset,
+            offset_seconds=tz_offset,
+        )
+
         return {
-            "unique_key": f"{c_name.lower()}-{formatted_country.lower()}",
+            "unique_key": f"{c_name.lower()}-{formatted_country.lower()}-{lat}-{lon}",
             "schema": SimilarSchemes(
                 city=c_name,
-                type= state_name,
-                lat = lat,
-                lon = lon,
-                country_code = country_code,
-                country=clean_country_name(formatted_country),
+                type=state_name,
+                lat=lat,
+                lon=lon,
+                country_code=country_code,
+                country=formatted_country,
                 timezone=dt,
-                daytime=daytime
-            )
+                daytime=daytime,
+            ),
         }
     # 2. Concurrently fetch weather details for all found coordinates using asyncio.gather
     async with httpx.AsyncClient(timeout=5.0) as client:
@@ -155,10 +172,6 @@ async def Finding_Similar_City(
     for result in results:
         if result is None:
             continue
-        schema_data = result["schema"]
-        city_name= schema_data.city
-        if not all(ord(char) < 128  for  char in city_name if char not in " -.,'"):
-                    continue
         unique_key = result["unique_key"]
         if unique_key not in seen:
             seen.add(unique_key)

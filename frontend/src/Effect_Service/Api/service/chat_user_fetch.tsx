@@ -1,4 +1,6 @@
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+import { fetchWithAuth, getToken } from "./fetch";
+
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 export interface ChatUser {
   user_id: string;
@@ -41,9 +43,10 @@ export async function addChatUser(userId: string, targetId: string): Promise<voi
 
 // Delete a user from your chat list
 export async function deleteChatUser(userId: string, targetId: string): Promise<void> {
-  const res = await fetch(`${BASE_URL}/chat/delete`, {
+  const token = getToken()
+  const res = await fetchWithAuth(`${BASE_URL}/chat/delete`, {
     method: "DELETE",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${ token || ""}`},
     body: JSON.stringify({ user_id: userId, target_id: targetId }),
   });
   if (!res.ok) throw new Error("Failed to delete user");

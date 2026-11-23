@@ -199,7 +199,7 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
     
     const moon_value = weather.forecast.daily[0].mp_level.toLowerCase().trim()
     if (moon_value.includes("crescent")) return setMoon("/Icon/weather icon/feature/moon_crescent.svg")
-    else if (moon_value.includes("quater")) return setMoon("/Icon/weather icon/feature/quater_moon.svg")
+    else if (moon_value.includes("quarter")) return setMoon("/Icon/weather icon/feature/quarter_moon.svg")
     else if (moon_value.includes("gibbous")) return setMoon("/Icon/weather icon/feature/waning_gibbous_moon.svg")
     else if (moon_value.includes("new")) return setMoon("/Icon/weather icon/feature/new_moon.svg")
     else {return setMoon("/Icon/weather icon/feature/full_moon.svg")}

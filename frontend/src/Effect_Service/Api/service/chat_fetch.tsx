@@ -1,6 +1,6 @@
 import { playAnimeClick } from '../../sound_effect';
 
-const WS_BASE_URL = "ws://weather-application-backend-5fb0.onrender.com";
+const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
 
 export interface ChatPayload {
   type: "public" | "private" | "system";
@@ -85,7 +85,6 @@ export function createChatSocket(
     if (payload.sender !== userId) {
       try { playAnimeClick(); } catch { /* silent */ }
     }
-
     onMessage(incoming);
   };
 

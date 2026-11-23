@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import "./account.css";
 import { playButtonSound } from '../../Effect_Service/sound_effect';
 import LoginEmoji from "/Icon/Welcome/account_emoji.avif";
-import { loginAccount, saveToken,saveUserInfo, type LoginUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
+import { loginAccount, saveToken,saveUserInfo, type LoginUserRequest ,UserInfo, saveRefreshToken} from '../../Effect_Service/Api/service/fetch';
 import { googleLogin, requestGoogleIdToken } from '../../Effect_Service/Api/ThirdParty/google_fetch';
 import { facebookLogin, requestFacebookToken } from '../../Effect_Service/Api/ThirdParty/facebook_fetch';
 import {
@@ -15,7 +15,7 @@ import {
 interface LoginProps {
   onSwitchToSignUp: () => void;
   onSwitchToHome: () => void;
-  onSuccess?: (user:UserInfo,token:string) => void;
+  onSuccess?: (user:UserInfo,token:string,refresh_token:string) => void;
   githubCode?: string | null;
   onSubmit?: (data: Record<string, string>) => void;
 }
@@ -38,9 +38,7 @@ const Login: React.FC<LoginProps> = ({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const [facebookLoading, setFacebookLoading] = useState(false);
-
   const hasExchanged = useRef(false);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -58,9 +56,10 @@ const Login: React.FC<LoginProps> = ({
       };
       const res = await loginAccount(payload);
       saveToken(res.access_token);
+      saveRefreshToken(res.refresh_token);
       saveUserInfo(res.user_info);
       setSuccessMsg("Account login success !");
-      onSuccess?.(res.user_info, res.access_token);
+      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
       onSubmit?.(formData);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
@@ -89,8 +88,9 @@ const Login: React.FC<LoginProps> = ({
       const googleToken = await requestGoogleIdToken();
       const res = await googleLogin(googleToken);
       saveToken(res.access_token);
+      saveRefreshToken(res.refresh_token)
       setSuccessMsg("Account login success !");
-      onSuccess?.(res.user_info,res.access_token);
+      onSuccess?.(res.user_info,res.access_token,res.refresh_token);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
@@ -117,10 +117,10 @@ const Login: React.FC<LoginProps> = ({
       try {
         const res = await githubLogin(githubCode);
         saveToken(res.access_token);
+        saveRefreshToken(res.refresh_token)
         setSuccessMsg("Account login success !");
-        
         clearGithubIntent();
-         onSuccess?.(res.user_info,res.access_token);
+        onSuccess?.(res.user_info, res.access_token,res.refresh_token);
       } catch (err) {
         hasExchanged.current = false;
         const errMsg = err instanceof Error ? err.message : "";
@@ -147,9 +147,9 @@ const Login: React.FC<LoginProps> = ({
       const fbToken = await requestFacebookToken();
       const res = await facebookLogin(fbToken);
       saveToken(res.access_token);
-  
+      saveRefreshToken(res.refresh_token)
       setSuccessMsg("Account login success !");
-      onSuccess?.(res.user_info,res.access_token);
+      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message.slice(36) : 'Something went wrong');
     } finally {

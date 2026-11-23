@@ -1,4 +1,6 @@
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+import { fetchWithAuth } from "../service/fetch";
+
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 const GITHUB_CLIENT_ID = "Ov23liBQknBp1XcqjPs9";
 
@@ -102,7 +104,7 @@ export interface DeleteUserRequest {
 }
 
 export async function deleteGithubAccount(data: DeleteUserRequest): Promise<any> {
-  const res = await fetch(`${BASE_URL}/delete_github`, {
+  const res = await fetchWithAuth(`${BASE_URL}/delete_github`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",

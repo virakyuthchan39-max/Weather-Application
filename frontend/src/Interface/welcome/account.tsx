@@ -10,7 +10,7 @@ import SignUp from './signup';
 import Login from './login';
 import "./account.css";
  
-import { getToken } from '../../Effect_Service/Api/service/fetch.tsx';
+import { getRefreshToken, getToken } from '../../Effect_Service/Api/service/fetch.tsx';
 import { UserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
 // import the data streaming
 import DataStreaming from '../../Effect_Service/Api/service/data_streaming';
@@ -22,8 +22,8 @@ type AuthView = 'welcome' | 'signup' | 'login' | 'streaming';
 
 // បន្ថែម Prop ថ្មី
 interface AccountProps {
-  onLoginSuccess: (user: UserInfo,token:string) => void;
-  onRegisterSuccess:(user: UserInfo,token:string) => void;
+  onLoginSuccess: (user: UserInfo,token:string,refresh_token:string) => void;
+  onRegisterSuccess:(user: UserInfo,token:string,refresh_token:string) => void;
 }
 
 const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}) => {
@@ -54,10 +54,11 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
     setPageFade('anim-fade-page');
     window.setTimeout(() => {
       const token = getToken()
-      if (!token) return null
+      const refresh_token = getRefreshToken()
+      if (!token || !refresh_token) return null
       setHideAll(true); 
-      onLoginSuccess(user,token);
-      onRegisterSuccess(user,token)
+      onLoginSuccess(user,token,refresh_token);
+      onRegisterSuccess(user,token,refresh_token)
       
       setPageFade('');
       setRedirecting(false);
@@ -171,13 +172,15 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
   );
 
   const reuse_color_hover = "hover:text-purple-500 text-cyan-200";
-
+  useEffect(() => {
+  console.log("Access Token:", getToken());
+  console.log("Refresh Token:", getRefreshToken());
+}, []);
   return (
     <div className= {`relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-black font-welcome
      ${pageFade} ${hideAll ? "anim-fade-page":""}`}>
       {/* Background Music */}
       <BackgroundMusic stop={stopMusic} />
-
       <video
         autoPlay
         loop

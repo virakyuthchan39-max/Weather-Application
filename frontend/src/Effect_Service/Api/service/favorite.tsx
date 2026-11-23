@@ -1,6 +1,6 @@
 import { Temperature } from "./open_weather";
-import { getToken } from "./fetch";
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+import { fetchWithAuth, getToken } from "./fetch";
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 /* ---------- Types ---------- */
 
@@ -116,7 +116,7 @@ export async function deleteAllFavorites(
       account_type: payload.account_type
     })
     const token = getToken()
-    const res = await fetch(`${BASE_URL}/favorite_delete_all?${params}`, {
+    const res = await fetchWithAuth(`${BASE_URL}/favorite_delete_all?${params}`, {
       method: "DELETE",
       headers: { 
         "Content-Type": "application/json",
@@ -149,7 +149,7 @@ export async function deleteFavoriteById(
       account_type: payload.account_type
     })
     const token = getToken()
-    const res = await fetch(`${BASE_URL}/favorite_delete/${fav_id}?${params}`, {
+    const res = await fetchWithAuth(`${BASE_URL}/favorite_delete/${fav_id}?${params}`, {
       method: "DELETE",
       headers: { 
         "Content-Type": "application/json",

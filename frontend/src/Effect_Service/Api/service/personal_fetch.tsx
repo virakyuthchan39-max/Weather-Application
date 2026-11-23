@@ -1,6 +1,7 @@
 
-import { getToken } from "./fetch";
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+import { getToken,fetchWithAuth } from "./fetch";
+
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 export interface PersonalRequest {
   id: number;
   full_name: string;
@@ -27,7 +28,8 @@ export interface PersonalResponse {
 
 export async function savePersonalAccount(data: PersonalRequest): Promise<PersonalResponse> {
   const token = getToken();
-  const res = await fetch(`${BASE_URL}/PersonalAccount`, {
+  console.log(token)
+  const res = await fetchWithAuth(`${BASE_URL}/PersonalAccount`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

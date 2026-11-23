@@ -130,16 +130,9 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
         const x = i * (barWidth + gap) + barWidth / 2 + gap;
 
         ctx.beginPath();
-        ctx.lineWidth = barWidth;
-        if (currentIsHide) {
-          // ✅ ពេល isHide គូរបារពីកណ្តាលទាំងឡើងលើ និងចុះក្រោម (ស៊ីមេទ្រី)
-          ctx.moveTo(x, centerY - barHeight / 2);
-          ctx.lineTo(x, centerY + barHeight / 2);
-        } else {
-          // ✅ ពេលធម្មតា គូរបារតែពីកណ្តាលឡើងលើ
-          ctx.moveTo(x, centerY);
-          ctx.lineTo(x, centerY - barHeight);
-        }
+        ctx.lineWidth = barWidth;    
+        ctx.moveTo(x, centerY);
+        ctx.lineTo(x, centerY - barHeight);
         ctx.stroke();
       }
 
@@ -165,7 +158,7 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
       ref={canvasRef}
       width={canvasWidth}
       height={canvasHeight}
-      className="rounded-md"
+      className="rounded-md drop-shadow-lg/90"
     />
   );
 };
@@ -265,7 +258,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
     playButtonSound();
     onClose();
   }
-  const [isHide,setHide]= useState<boolean>(false)
+  const [isHide,setHide]= useState<boolean>(true)
   const [iconVisible,setIconVisible] =useState<string>("/Icon/weather icon/feature/visible_disabled.svg")
   const handleHiddenClick = ()=>{
       playAnimeClick();
@@ -324,7 +317,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                 playsInline
                 muted
                 preload="auto"
-                className={`bg-cover bg-center  opacity-80 w-full h-full absolute top-0 right-0 left-0 blur-[2px] drop-shadow-lg/95 drop-shadow-blue-400 -z-1 max-[500px]:blur-[1px] max-[500px]:left-0 object-cover
+                className={`bg-cover bg-center  opacity-95 w-full h-full absolute top-0 right-0 left-0 blur-[2px] drop-shadow-lg/95 drop-shadow-blue-400 -z-1 max-[500px]:blur-[1px] max-[500px]:left-0 object-cover
                   ${currentTrackData.name === "Joyful" ? "object-top-left":""}
                   ${(currentTrackData.name === "Peace of love" || currentTrackData.name === "Echoes of lumen emotional"
                   || currentTrackData.name === "Ocean Of Peace" || currentTrackData.name === "Calming" || currentTrackData.name === "We'll Be Alright (Tenki No Go)" || currentTrackData.name === "Try To Feel Alive (Portor Robinson)" ) ? "object-fill":""}
@@ -348,7 +341,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
               </video>
             )}
             <div
-              className={`absolute inset-0 -z-1 pointer-events-none h-full ${
+              className={` ${isHide ? "hideForecast":"showForecast"} absolute inset-0 -z-1 pointer-events-none h-full ${
                 !isDarkMode ? "bg-black/40 " : "bg-white/20"
               }`}
             />
@@ -362,11 +355,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
               alt = "exit button"/>
             </button>
 
-          <div
-              className={`absolute inset-0 -z-1 pointer-events-none h-full ${
-                !isDarkMode ? "bg-black/40 " : "bg-white/20"
-              }`}
-            />
+         
           <button
               onClick={handleHiddenClick}
               className={`${isDarkMode ? "invert":""} scale-110 flex cursor-pointer  absolute top-6 left-5`}
@@ -387,8 +376,9 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                     !isHide
                       ? "right-[60%]  top-1/2  scale-120 opacity-40 z-50 \
                       max-[2000px]:scale-170 max-[2000px]:right-[20%] \
-                      max-[900px]:-right-10 \
-                      max-[800px]:-right-30 \
+                      max-[900px]:right-0 \
+                      max-[800px]:-right-15 \
+                      max-[700px]:-right-25    \
                       max-[500px]:-right-70"
                       : "left-42 top-82 scale-100 opacity-50 z-1 \
                       max-[900px]:left-35 max-[900px]:top-82 \
@@ -475,11 +465,12 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                               ${ !isDarkMode ? "shadow-blue-400 border-blue-500":"shadow-red-400 border-red-500"} 
                               max-[500px]:right-80`}/>
                             }
-                          <div className = "absolute right-[-180%] bottom-20 \
+                          <div className = "absolute right-[-180%] -top-10 \
                           max-[1200px]:right-[-140%] \
-                          max-[1000px]:right-[-125%] max-[900px]:right-[-90%] \
-                          max-[700px]:right-[-80%] max-[650px]:-bottom-15 max-[650px]:right-[-22%] \
-                          max-[500px]:-bottom-20 max-[500px]:right-0 max-[400px]:-bottom-24">
+                          max-[1000px]:right-[-125%] max-[900px]:right-[-110%] \
+                          max-[800px]:right-[-90%] \
+                          max-[700px]:right-[-53%] max-[650px]:top-30 max-[650px]:right-18 \
+                          max-[500px]:top-30 max-[500px]:right-20 max-[400px]:-bottom-24">
                               <VibeCueDisplay
                                 audioRef={audioRef}
                                 isDarkMode={isDarkMode}
@@ -527,8 +518,8 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                   
                 
                 </div> 
-            <div className = "flex gap-15 overflow-y-auto no-scrollbar h-full  border-t-3 border-white/20 pt-4 mt-5  w-full  \
-            max-[800px]:gap-3 max-[800px]:block  \
+            <div className = "flex gap-15 overflow-y-auto no-scrollbar h-full  border-t-3 border-white/20 pt-4 mt-5  w-full \
+            max-[800px]:gap-3 max-[800px]:block  max-[650px]:mt-30 \
             max-[2000px]:grid max-[2000px]:grid-cols-3 max-[2000px]:justify-items-center max-[1800px]:content-normal \
             max-[1200px]:grid max-[1200px]:grid-cols-2 ">
                 <ul className="flex flex-col gap-4  mb-10">

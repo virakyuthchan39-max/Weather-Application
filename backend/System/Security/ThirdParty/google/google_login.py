@@ -9,8 +9,7 @@ from google.auth.transport import requests as google_requests
 from typing import Annotated, Optional
 from Database.database import get_session
 from Database.model_account import GoogleSignIn, UserGoogleLogin
- 
- 
+
 from Security.Encryption.refresh_token import create_refresh_token
 from Security.Encryption.token import create_access_token
 
@@ -122,12 +121,9 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         
         return GoogleSchemaResponse(
             detail="Google'user login successfully!✅",
- 
- 
             access_token = token,
             refresh_token=refresh_token,
             token_type="Bearer",
-
             user_info=result_response
         )
         

@@ -1,6 +1,6 @@
 import { WeatherResponse } from "./open_weather";
-
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+import { fetchWithAuth } from "./fetch";
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 export interface NotificationData {
   notification_id: string;
@@ -39,7 +39,7 @@ export async function fetchWelcomeLogin(user_id: number, gmail: string, account_
 }
 
 export async function deleteNotificationById(notification_id: string, user_id: number, gmail: string, account_type: string,token:string) {
-  const res = await fetch(`${BASE_URL}/delete/${notification_id}?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
+  const res = await fetchWithAuth(`${BASE_URL}/delete/${notification_id}?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
     method: "DELETE",
     headers: { 
       "Content-Type": "application/json",
@@ -51,7 +51,7 @@ export async function deleteNotificationById(notification_id: string, user_id: n
 }
 
 export async function deleteAllNotifications(user_id: number, gmail: string, account_type: string,token:string) {
-  const res = await fetch(`${BASE_URL}/delete_all?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
+  const res = await fetchWithAuth(`${BASE_URL}/delete_all?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
     method: "DELETE",
     headers: { 
       "Content-Type": "application/json",

@@ -172,8 +172,7 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
                   />
             </picture>
               <p className="text-center text-2xl  relative top-0 bottom-0 right-0 left-0 italic opacity-70"
-              >No notifications yet.
-              
+              >No notifications yet.       
               </p>
             </div>
           ) : (
@@ -204,9 +203,9 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
                         className="w-8 h-8 ml-2" alt="Read icon" />
                     </button>
                   
-                    <h3 className={`font-bold border-b-2 pb-2 text-xl mb-2 pr-6 
+                    <h3 className={`font-bold border-b-2 pb-2 text-xl mb-2 mt-10 pr-6 
                      max-[800px]:text-lg
-                      max-[700px]:mt-8 max-[500px]:text-lg`}>{notif.title}
+                     max-[500px]:text-lg`}>{notif.title}
                     </h3>
                   <p className="text-lg text-nowrap opacity-60 mb-3 absolute bottom-1.5 max-[600px]:text-sm">
                      {time_live <= 1 ? `${time_live} day before delete`:`${time_live} days before delete`}
