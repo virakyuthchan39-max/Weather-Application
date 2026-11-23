@@ -23,6 +23,10 @@ load_dotenv(dotenv_path=env_path)
 
 OPEN_WEATHER_GEO_URL = "https://api.openweathermap.org/geo/1.0/direct"
 OPEN_WEATHER_API_KEY = os.getenv("OPEN_WEATHER_API_KEY", "")
+
+OPEN_WEATHER_AIR_POLLUTION = os.getenv("OPEN_WEATHER_AIR_POLLUTION","")
+OPEN_WEATHER_UV_RAIN = os.getenv("OPEN_WEATHER_UV_RAIN","")
+
 OPEN_WEATHER_BASE_URL = os.getenv(
     "OPEN_WEATHER_BASE_URL",
     "https://api.openweathermap.org/data/2.5/weather",
@@ -435,6 +439,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
 
     await cache_set(cache_key, response.model_dump(), ttl=WEATHER_CACHE_TTL)  
     return response
+
 @router.get("/weather", response_model=WeatherResponse)
 @limiter.limit("15/minute")
 async def get_weather(
@@ -445,3 +450,4 @@ async def get_weather(
     lon: Optional[float] = Query(default=None, description="Longitude for accurate location")
 ):
     return await fetch_weather(city=city, country_code=country_code,lat=lat,lon=lon)
+
