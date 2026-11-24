@@ -190,7 +190,7 @@ export const App: React.FC = () => {
                 onUserUpdate={handleUserUpdate} 
               /> 
             ) : (
-              <GoogleReCaptchaProvider reCaptchaKey="6LeYsxcuAAAAAOSM8xWadSpMcA79STAR6YepgLiX">
+              <GoogleReCaptchaProvider reCaptchaKey="6LeyyS8uAAAAAG7ycA6C5Muwt7fqlKnF0BlF4DT-">
                 <Account 
                   onLoginSuccess={handleLoginSuccess} 
                   onRegisterSuccess={handleRegisterSuccess}

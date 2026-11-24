@@ -220,8 +220,8 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
     max-[400px]:w-xs`}>
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Wind Speed 
-                <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/wind_white.svg" : "/Icon/weather icon/feature/daymode/wind_black.svg"} 
-                alt="wind icon" className="ml-2 w-5.5 h-5.5"/>
+                <img src="/Icon/weather icon/feature/darkmode/wind_white.svg"
+                alt="wind icon" className={`ml-2 w-5.5 h-5.5 ${isDarkMode ? "invert":""}`}/>
         </span>
         <span className="font-bold text-sm">
           <span className = "mr-2">({weather.forecast.daily[0].wind_level})</span>
@@ -231,8 +231,8 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
 
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Pressure
-                <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/pressure_white.svg" : "/Icon/weather icon/feature/daymode/pressure_black.svg"} 
-                alt="pressure icon" className="ml-2 w-5.5 h-5.5"/>
+                <img src="/Icon/weather icon/feature/darkmode/pressure_white.svg" 
+                alt="pressure icon" className={`ml-2 w-5.5 h-5.5 ${isDarkMode ? "invert":""}`}/>
         </span>
         <span className="font-bold text-sm">
           <span className = "mr-2">({weather.forecast.hourly[0].pressure_level})</span>
@@ -241,8 +241,8 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
       </div>
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Visibility
-               <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/visible_white.svg" : "/Icon/weather icon/feature/daymode/visible_black.svg"} 
-                alt="visibility icon" className="ml-2 w-5.5 h-5.5"/>
+               <img src= "/Icon/weather icon/feature/darkmode/visible_white.svg"
+                alt="visibility icon" className={`ml-2 w-5.5 h-5.5 ${isDarkMode ? "invert":""}`}/>
         </span>
         <span className="font-bold text-sm">{visibility}</span>
       </div>
@@ -256,16 +256,16 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
 
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Humidity
-            <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/humidity_white.svg" : "/Icon/weather icon/feature/daymode/humidity_black.svg"} 
-                alt="humidity icon" className="ml-2 w-5.5 h-5.5"/>
+            <img src="/Icon/weather icon/feature/darkmode/humidity_white.svg"
+                alt="humidity icon" className={`${isDarkMode ? "invert":""} ml-2 w-5.5 h-5.5`}/>
         </span>
         <span className="font-bold text-sm">{weather.temperature.humidity}%</span>
       </div>
 
        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Update Weather Time 
-               <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/time_white.svg" : "/Icon/weather icon/feature/daymode/time_black.svg"} 
-                alt="visibility icon" className="ml-2 w-5.5 h-5.5"/>
+               <img src="/Icon/weather icon/feature/darkmode/time_white.svg"
+                alt="visibility icon" className={`ml-2 w-5.5 h-5.5 ${isDarkMode ? "invert":""}`}/>
         </span>
 
         <span className="font-bold flex  text-sm"> 
@@ -284,8 +284,8 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
 
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">UV Rate
-            <img src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/uv_white.svg" : "/Icon/weather icon/feature/daymode/uv_black.svg"} 
-                alt="UV rate icon" className="ml-2 w-5.5 h-5.5 pb-0.5"/>
+            <img src="/Icon/weather icon/feature/darkmode/uv_white.svg"
+                alt="UV rate icon" className={` ${isDarkMode ? "invert":""} ml-2 w-5.5 h-5.5 pb-0.5`}/>
         </span>
         <span className="font-bold text-sm">
           <span className = "mr-2">({weather.weather.extra_info.check_uv_rate})</span>

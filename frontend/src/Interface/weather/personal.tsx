@@ -207,7 +207,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                           disabled={isBioEdite}
                           onChange={handleEditBio}
                           maxLength={100}
-                          placeholder="...Write your bio"
+                          placeholder="Write your bio..."
                           dir="ltr"
                           className={`w-80 min-h-full  text-md italic pl-1 pr-6 bg-transparent  custom-scrollbar-right resize-none focus:outline-none text-left [direction:ltr]
                           ${isDarkMode ? "text-black" : "text-white"}`}

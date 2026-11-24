@@ -250,11 +250,11 @@ export default function ChatRoom({
         >
           {/* Header */}
           <div className="p-4 border-b border-white/10">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between relative -top-2 mb-3">
               <h3 className="text-lg font-bold">Chats</h3>
               <button
                 onClick={() => { playAnimeClick(); setShowAddModal(true); }}
-                className="w-8 h-8 rounded-full scale-120 cursor-pointer active:scale-90 hover:scale-95 flex items-center justify-center font-bold text-xl transition-all duration-200"
+                className="w-8 h-8 rounded-full scale-120 cursor-pointer active:scale-90 hover:scale-95  flex items-center justify-center font-bold text-xl transition-all duration-200"
                 title="Add user"
               >   
                 <img 
@@ -269,7 +269,7 @@ export default function ChatRoom({
               placeholder="Search by name or ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-lg bg-gray-800/50 border border-gray-600 focus:outline-none focus:border-cyan-400 text-white"
+              className="w-full px-3 py-2 text-sm relative top-2 rounded-lg bg-gray-800/50 border border-gray-600 focus:outline-none focus:border-cyan-400 text-white"
             />
           </div>
 
@@ -335,7 +335,7 @@ export default function ChatRoom({
                   <p className="text-xs opacity-60 truncate">Last Chat: {user.is_online}
                     <span  className="text-xs mx-3">Don't be gay dude!</span>
                   </p>
-                  <span className="text-xs opacity-60">8:00 PM</span>
+                  <span className="text-xs opacity-60">{user.gmail}</span>
                 </div>
 
                 {/* Delete button */}
@@ -380,15 +380,11 @@ export default function ChatRoom({
         <div className="flex-1 flex flex-col">
           {/* Header */}
           <div className="flex justify-between items-center p-4 border-b border-white/10 bg-black/20">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => { playAnimeClick(); setSidebarOpen(!sidebarOpen); }}
-                className="text-2xl hover:scale-110 transition-transform"
-                title="Toggle sidebar"
-              >
-                ☰
-              </button>
-              <h2 className="text-xl font-bold flex items-center">
+            <div className="flex relative items-center gap-3">
+              
+                <div className="border-b-2 border-white/60 opacity-70 w-screen absolute rounded mb-2 left-0 right-0"/>
+             
+              <h2 className="text-xl mt-15  relative font-bold max-w-screen flex items-center">
                 {chatType === 'private' && currentChatUser && (
                       currentChatUser.profile ? (
                         <img
@@ -414,27 +410,33 @@ export default function ChatRoom({
                 <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
                   {chatType.toUpperCase()}
                 </span>
-                <span
-                  className={`ml-2 text-xs px-2 py-1 rounded ${
-                    connected ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
-                  }`}
-                >
-                  {connected ? '● Live' : '○ Offline'}
-                </span>
+                  <button className = "fixed right-6 hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105  scale-120" type= "button">
+                      <img 
+                          src="/Icon/weather icon/feature/dot_3.svg" 
+                          className={`w-6 h-6 ${!isDarkMode ? "invert":""} `} 
+                          alt="add icon" 
+                        />
+                  </button>
               </h2>
             </div>
+             <button
+                onClick={() => { playAnimeClick(); setSidebarOpen(!sidebarOpen); }}
+                className="text-2xl absolute cursor-pointer scale-110 top-2 hover:scale-100 transition-transform"
+                title="Toggle sidebar"
+              >
+                ☰
+              </button>
             <button
               onClick={() => { playButtonSound(); onClose(); }}
-              className="cursor-pointer hover:scale-90 transition-transform"
+              className="cursor-pointer right-5 absolute top-3 hover:scale-90 transition-transform"
             >
-              <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close" />
+              <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close icon" />
             </button>
           </div>
-
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
             {visibleMessages.length === 0 && (
-              <p className="text-center text-sm opacity-50 italic mt-8">No messages yet.</p>
+              <p className="text-center text-2xl opacity-50 italic relative top-70">No messages yet.</p>
             )}
             {visibleMessages.map((msg) => {
               const isMine = msg.sender_id === currentUserId && !msg.isSystem;
@@ -518,6 +520,8 @@ export default function ChatRoom({
                     <div className="flex-1">
                       <p className="text-white text-sm font-bold">{user.user_name}</p>
                       <p className="text-xs opacity-60 text-white">ID: {user.user_id}</p>
+                      <p className="text-xs opacity-60 text-white">Gmail: {user.gmail}</p>
+                      <p className="text-xs opacity-60 text-white">Region: Cambodia</p>
                     </div>
                     <button
                       onClick={() => handleAddUser(user)}

@@ -897,7 +897,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
       />
     
       <aside
-        className={`sidebar fixed top-0 left-0 z-40  h-full -backdrop-blur-[1px] w-72 ${!isDarkMode ? "bg-black/50 drop-shadow-lg/20 drop-shadow-gray-500":"bg-white/30 backdrop-blur-[2px]  font-bold text-black  drop-shadow-lg/90"}  p-6  rounded-tr-[5%] rounded-br-[5%] ${
+        className={`sidebar fixed top-0 left-0 z-40  h-full -backdrop-blur-[1px] w-72 ${!isDarkMode ? "bg-black/50 drop-shadow-lg/20 drop-shadow-gray-500":"bg-white/50 backdrop-blur-[2px]  font-bold text-black  drop-shadow-lg/90"}  p-6  rounded-tr-[5%] rounded-br-[5%] ${
           open ? "translate-x-0" : "-translate-x-full"} 
           max-[400px]:w-60 max-[400px]:text-[0.8rem] max-[400px]:border
         `}
@@ -912,8 +912,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           <span className = {` flex text-xl border-dashed  font-bold mb-5 border-b-5 pb-2 justify-center ${!isDarkMode ? "text-white":"text-black "} `}>Preference
              <img 
                alt = "preference settings"
-                src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/preference_white.svg":"/Icon/weather icon/feature/daymode/preference_black.svg"}
-                className = "ml-1.5 w-7 h-7 animate-[spin_2s_linear_infinite] transition-all duration-800"
+                src = "/Icon/weather icon/feature/darkmode/preference_white.svg"
+                className = {`ml-1.5 w-7 h-7 animate-[spin_2s_linear_infinite] transition-all duration-800 ${isDarkMode ? "invert":""}`}
              />
           </span>
           <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Forecast <span className={`${isDarkMode ? "text-slate-900":"text-slate-400"} text-3xl relative -top-0.5`}>/</span>Map
@@ -930,8 +930,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Temperature 
                <img 
                alt= "temperature icon"
-               src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/temperature_white.svg":"/Icon/weather icon/feature/daymode/temperature_black.svg"}
-              className = {`${isDarkMode ? "w-10 h-10 pb-3 ml-1.5":"w-7 h-7 pb-1 ml-3"}  `}/>
+               src = "/Icon/weather icon/feature/darkmode/temperature_white.svg"
+              className = {`${isDarkMode ? "invert":""} w-10 h-10 pb-3 ml-1.5`}/>
           </span>
          <div onClick={handleTemperatureClick} className="relative flex py-3 cursor-pointer w-40 my-5 items-center justify-between px-2 rounded-full bg-gray-600 shadow-inner">
               <div className={`absolute h-9 w-11 rounded-full from-cyan-400 to-blue-500 drop-shadow-lg/90 shadow-md transition-transform duration-500 ease-in-out 
@@ -944,8 +944,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isKevin ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>°K</div>
             </div>
               <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Meassure
-                  <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/meassure_white.svg":"/Icon/weather icon/feature/daymode/meassure_black.svg"}
-                  className = {`${isDarkMode ? "w-10 h-10 pb-3 ml-1.5":"w-8.5 h-8.5 pb-1.5 ml-2"}`} 
+                  <img src = "/Icon/weather icon/feature/darkmode/meassure_white.svg"
+                  className = {`${isDarkMode ? "invert":"" } w-10 h-10 pb-3 ml-1.5`} 
                   alt = "Meassure Icon"/>
               </span>
          <button onClick={handleMeassureClick} className="relative flex py-3 cursor-pointer w-40 my-5 items-center justify-between px-2 rounded-full bg-gray-600 shadow-inner">
@@ -962,8 +962,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isMile ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>Mi</div>
           </button>
              <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Windy Speed
-              <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/wind_white.svg":"/Icon/weather icon/feature/daymode/wind_black.svg"}
-              className = "w-8 h-8 ml-2 pb-1"
+              <img src = "/Icon/weather icon/feature/darkmode/wind_white.svg"
+              className = {` ${isDarkMode ? "invert":""} w-8 h-8 ml-2 pb-1`}
               alt = "Windy Icon"/>
             </span>
 
@@ -975,8 +975,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
              </button>
           
             <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Hours
-              <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/time_white.svg":"/Icon/weather icon/feature/daymode/time_black.svg"}
-              className = "w-8 h-8 ml-2 pb-1"
+              <img src = "/Icon/weather icon/feature/darkmode/time_white.svg"
+              className = {`${isDarkMode ? "invert":""} w-8 h-8 ml-2 pb-1`}
               alt = "Clock Icon"/>
             </span>
 
@@ -989,16 +989,16 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Mode
                <img
                alt = "Sunlight icon"
-               src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/light_white.svg":"/Icon/weather icon/feature/daymode/light_black.svg"}
-              className = {`${isDarkMode ? "w-10 h-10 pb-3 ml-1":"w-7 h-7 ml-2"}  `}/>
+               src =  "/Icon/weather icon/feature/darkmode/light_white.svg"
+              className = {`${isDarkMode ? "invert":""} w-10 h-10 pb-3 ml-1`}/>
           </span>     
            <div onClick={handleModeClick} className= "relative flex cursor-pointer w-35 my-5 p-3 items-center justify-center rounded-full bg-gray-600  shadow-inner">
                   <div className = {`absolute h-9 w-17 rounded-full  
                      shadow-md drop-shadow-lg/90 p-5 transition-transform duration-500 ease-in-out 
                      ${isDarkMode ? "-translate-x-8 bg-linear-to-r  from-cyan-400 to-blue-600":"translate-x-8 bg-linear-to-l  from-black/80 via-white/5 to-black/90"}`}
                      />           
-                    <img src ={isDarkMode ? "/Icon/weather icon/feature/darkmode/light_white.svg":"/Icon/weather icon/feature/daymode/light_black.svg"} className = "w-7 h-7 z-20 mr-8"/>
-                    <img src = {isDarkMode ? "/Icon/weather icon/feature/daymode/darkmoon.svg":"/Icon/weather icon/feature/darkmode/whitemoon.svg"} className = "w-7 h-7 z-20"/>
+                    <img src ="/Icon/weather icon/feature/darkmode/light_white.svg" className = {`${!isDarkMode ? "invert":""} w-7 h-7 z-20 mr-8`}/>
+                    <img src ="/Icon/weather icon/feature/daymode/darkmoon.svg" className = {`w-7 h-7 z-20 ${!isDarkMode ? "invert":""}`}/>
             </div>
           <span className ={` font-bold flex  my-10 ${!isDarkMode ? "text-white":"text-black"} `}>Favorite
                <img
@@ -1006,9 +1006,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                src = "/Icon/weather icon/feature/add_favorite.svg"
               className = "w-10 h-10 pb-3 ml-1" />
                <button  className = "cursor-pointer transition-all duration-300" onClick={handleOpenHistory}  type = "button">
-                    <img src = {!isDarkMode ?  "/Icon/weather icon/feature/darkmode/history_white.svg":"/Icon/weather icon/feature/daymode/history_black.svg"} 
+                    <img src = "/Icon/weather icon/feature/darkmode/history_white.svg"
                     className = {`w-8 h-8 pb-0  relative left-25 -top-0.5 
-                    
+                    ${isDarkMode ? "invert":""}
                     active:scale-90 hover:scale-95
                     max-[400px]:left-10`}/>
                 </button>
@@ -1016,14 +1016,15 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
              <span className ={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Music
                   <img
                   alt = "Music icon"
-                   src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/music_white.svg":"/Icon/weather icon/feature/daymode/music_black.svg"}
-                  className = "w-8 h-8 ml-2  pb-1"/>
+                   src ="/Icon/weather icon/feature/darkmode/music_white.svg"
+                  className = {` ${isDarkMode ? "invert":""} w-8 h-8 ml-2  pb-1`}/>
             
                   <button  className = "cursor-pointer transition-all duration-300" onClick={handleChangeMusic} type = "button">
                     <img 
                     alt = "Switch icon"
-                    src = {!isDarkMode ?  "/Icon/weather icon/feature/darkmode/change_music_white.svg":"/Icon/weather icon/feature/daymode/change_music_black.svg"} 
+                    src = "/Icon/weather icon/feature/darkmode/change_music_white.svg"
                     className = {`w-8 h-8 pb-0  relative left-30 -top-0.5
+                      ${isDarkMode ? "invert":""}
                     active:scale-90 hover:scale-95
                     max-[400px]:left-16`}/>
                   </button>
@@ -1048,11 +1049,14 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                     <img 
                     alt = "Volume icon"
                     src = {isEffectOn ? 
-                      (isDarkMode ? "/Icon/weather icon/feature/daymode/muted_black.svg":"/Icon/weather icon/feature/darkmode/muted_white.svg")
+                      "/Icon/weather icon/feature/darkmode/muted_white.svg"
                       :
-                      (!isDarkMode ? "/Icon/weather icon/feature/darkmode/unmuted_white.svg":"/Icon/weather icon/feature/daymode/unmuted_black.svg")
+                     "/Icon/weather icon/feature/darkmode/unmuted_white.svg"
                     }
-                    className = {` ${isEffectOn && !isDarkMode ? "w-10 h-10 -top-0.5":"w-10 h-10 -top-0.5"} relative pl-1 ml-1 w-9 pb-1.5 h-9`}
+                    className = {` 
+                     ${!isEffectOn && isDarkMode  ? "invert":""} 
+                     ${isEffectOn && isDarkMode ? "invert":""}
+                     -top-0.5 relative pl-1 ml-1 w-9 pb-1.5 h-9`}
                     />              
             </span>
              <div onClick={handleEffectClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
@@ -1066,8 +1070,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               <span className={`flex  justify-center border-t-5 border-dashed pt-5 font-bold text-xl text-center  ${!isDarkMode ? "text-white":"text-black"} `}>About
                     <img 
                     alt = "Book icon"
-                    src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/about_white.svg":"/Icon/weather icon/feature/daymode/about_black.svg"}
-                    className = "pl-1 w-7 h-7"
+                    src = "/Icon/weather icon/feature/darkmode/about_white.svg"
+                    className = {`${isDarkMode ? "invert":""} pl-1 w-7 h-7`}
                     />              
               </span>
                 <div className = "mt-5 font-bold gap-4 flex justify-around max-[400px]:text-sm">
@@ -1090,8 +1094,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                    <span className={`flex justify-center  border-t-5 border-dashed pt-5 font-bold text-xl text-center mt-10  ${!isDarkMode ? "text-white":"text-black"} `}>Contact
                         <img 
                         alt = "Book icon"
-                        src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/contact_white.svg":"/Icon/weather icon/feature/daymode/contact_black.svg"}
-                        className = "pl-1 relative bottom-0.5 left-1 w-8 h-8 drop-shadow-lg/20 "
+                        src = "/Icon/weather icon/feature/darkmode/contact_white.svg"
+                        className = {`pl-1 relative bottom-0.5 left-1 w-8 h-8 drop-shadow-lg/20 ${isDarkMode ? "invert":""}`}
                         />       
                      </span>      
                    <div className = "mt-5  font-bold gap-4 mb-70 ml-10 relative block justify-around max-[400px]:text-sm">
@@ -1113,11 +1117,11 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
             <img
               src={        
               !profile_user ?
-            (isDarkMode ? "/Icon/weather icon/feature/daymode/profile_black.svg":"/Icon/weather icon/feature/darkmode/profile_white.svg")
+            "/Icon/weather icon/feature/darkmode/profile_white.svg"
             :
             profile_user
           }  
-            className= " relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 "
+            className= {` ${isDarkMode && !profile_user ? "invert":""} relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 `}
             alt="User profile" /> 
           <p ref={textContainerRef} className="w-full overflow-hidden whitespace-nowrap">
 
@@ -1150,8 +1154,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
             </p>
             <img 
               onClick={handleSettingClick}
-              src={isDarkMode ? "/Icon/weather icon/feature/daymode/setting_black.svg":"/Icon/weather icon/feature/darkmode/setting_white.svg"}
-              className="w-6 h-6 relative top-0.1 left-1 ml-auto transition-all duration-500 animate-[spin_2s_linear_infinite]  cursor-pointer hover:scale-90 active:scale-80" 
+              src= "/Icon/weather icon/feature/darkmode/setting_white.svg"
+              className= {`${isDarkMode ? "invert":""} w-6 h-6 relative top-0.1 left-1 ml-auto transition-all duration-500 animate-[spin_2s_linear_infinite]  cursor-pointer hover:scale-90 active:scale-80`}
               alt="settings"
             />
           </div>
@@ -1173,7 +1177,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                 max-[500px]:text-[0.8rem]`}
               >
                 <img 
-                src= {(isDarkMode ? "/Icon/weather icon/feature/daymode/detail_black.svg":"/Icon/weather icon/feature/darkmode/detail_white.svg")} className="w-5 h-5 mr-2 " alt="detail" />
+                src= "/Icon/weather icon/feature/darkmode/detail_white.svg" className= {` ${isDarkMode ? "invert":""} w-5 h-5 mr-2 `} alt="detail" />
                 <li className="list-none">Personal Info</li>
               </div> 
             </ul>
@@ -1205,9 +1209,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center z-10">
                 <img
                   onClick={playAnimeClick}
-                  src={isDarkMode ? "/Icon/weather icon/feature/daymode/search_black.svg" : "/Icon/weather icon/feature/darkmode/search_white.svg"}
+                  src="/Icon/weather icon/feature/darkmode/search_white.svg"
                   alt="search icon"
-                  className={`h-11 w-11 p-1.5 rounded-full drop-shadow-lg/60 bg-linear-to-bl`}
+                  className={`h-11 w-11 p-1.5 rounded-full drop-shadow-lg/60 bg-linear-to-bl ${isDarkMode ? "invert":""}`}
             />
            </div>
            <SimilarCity 
@@ -1225,9 +1229,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
              max-[600px]:right-5.5 \
              max-[500px]:right-0 \
              max-[400px]:right-1">
-             <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/notification_white.svg":"/Icon/weather icon/feature/daymode/notification_black.svg"}
+             <img src = "/Icon/weather icon/feature/darkmode/notification_white.svg"
              alt = "Notification button"
-             className = {` ${isDarkMode ? "w-13 h-13  max-[600px]:w-11 max-[600px]:h-11 max-[400px]:w-9 max-[400px]:h-9":"w-14 h-14 max-[600px]:w-12 max-[600px]:h-12  max-[400px]:w-9 max-[400px]:h-9"} `}/>
+             className = {` ${isDarkMode ? "invert":""} w-13 h-13 scale-110 max-[600px]:w-11 max-[600px]:h-11 max-[400px]:w-9 max-[400px]:h-9`}/>
              {hasUnreadNotif && (
                <>
                  <div className={`animate-ping ${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-200'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2`}></div>
@@ -1272,23 +1276,24 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
         [@media(max-height:900px)]:top-30  [@media(max-height:900px)]:scale-90  [@media(max-height:900px)]:left-5  
         max-[800px]:absolute max-[800px]:top-30 
         max-[500px]:left-10`}>
-          <h1 className={`text-4xl flex ${isDarkMode ? "text-black" : "text-white"}
+          <h1 className={`text-4xl relative flex ${isDarkMode ? "text-black" : "text-white"}
+          max-[1200px]:scale-80 max-[1200px]:right-15
           max-[500px]:text-2xl
-          max-[600px]: text-3xl
-          max-[500px]:text-[1.4rem] max-[500px]:relative  max-[500px]:right-5.5`}>
+          max-[600px]:text-3xl max-[600px]:right-10
+          max-[500px]:text-[1.4rem]  max-[500px]:scale-90 max-[500px]:right-5.5`}>
              <img 
              alt = "Location icon"
-             src = {`${isDarkMode ? "/Icon/weather icon/feature/daymode/location_black.svg":"/Icon/weather icon/feature/darkmode/location_white.svg"}`}
-              className={` relative ${ isDarkMode ? "w-13 h-13":"w-11 h-11"} mr-3
+             src ="/Icon/weather icon/feature/darkmode/location_white.svg"
+              className={`relative ${ isDarkMode ? "invert": ""} w-13 h-13 mr-3
               max-[800px]:-top-2
               max-[500px]:w-6 max-[500px]:h-6 max-[500px]:top-1.5
               `}/>
             <span className = "relative top-3">
                {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-allmax-[500px]:px-30`} ></span>}
-                    <span className = {` text-4xl relative py-4.5 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
-                max-[900px]:text-[1.8rem]  max-[900px]:scale-90 
+                    <span className = {` text-4xl relative py-4.5 scale-90 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
+                max-[900px]:text-[1.8rem]
                 max-[800px]:py-2.5 max-[800px]:text-[1.6rem]
-                max-[600px]:text-[1.15rem] max-[600px]:p-[0.28rem]  max-[600px]:-mx-1`}>
+                max-[600px]:-mx-1`}>
                   {(weather?.location.country.toLocaleUpperCase() === "N/A"? "": (weather?.location.country_code === "" ? "ANTARCTICA":weather?.location.country.toLocaleUpperCase()))
                    ||
                     <span className = {`px-20 mx-4.5  my-2 relative bottom-2.5 right-3 max-[600px]:right-6 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
@@ -1298,7 +1303,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                      className="w-14 h-14 ml-5 relative -top-2.5 object-contain rounded-[15px] \
                         max-[900px]:-top-3
                         max-[800px]:-top-4
-                        max-[600px]:w-12 max-[600px]:h-12
+                        max-[600px]:w-12 max-[600px]:h-12 max-[600px]:-top-3
                         max-[500px]:w-10 max-[500px]:h-10 max-[500px]:-top-2.5" 
                       /> 
                       :
@@ -1308,7 +1313,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
             </span>
           </h1>
               <p className={`text-3xl pl-15.5 flex ${isDarkMode  ? "text-slate-900" : "text-gray-50"}
-               max-[900px]:text-[1.4rem]
+              max-[900px]:text-[1.4rem]
               max-[800px]:text-[1.6rem]
               max-[500px]:mb-3 max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
                 It's <span className = {`drop-shadow-lg/50 text-shadow-none font-bold ml-3 flex bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.weather.climate || <span className = {`px-25 py-1 max-[500px]:px-15 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
@@ -1365,12 +1370,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                 {
                weather?.weather.daytime !== undefined ?
               <img
-               src = {!isDarkMode ? (weather?.weather.daytime.toLowerCase().includes("night") ? "/Icon/weather icon/feature/darkmode/whitemoon.svg":"/Icon/weather icon/feature/darkmode/light_white.svg") 
-                :
-                (weather?.weather.daytime.toLowerCase().includes("day") ? "/Icon/weather icon/feature/daymode/light_black.svg" : "/Icon/weather icon/feature/daymode/darkmoon.svg" )} 
-
-                className = "w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
-                max-[500px]:bottom-1.5 max-[400px]:bottom-0.5"
+               src = {(weather?.weather.daytime.toLowerCase().includes("night") ? "/Icon/weather icon/feature/darkmode/whitemoon.svg":"/Icon/weather icon/feature/darkmode/light_white.svg")}
+                className = {`w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
+                max-[500px]:bottom-1.5 max-[400px]:bottom-0.5 ${isDarkMode ? "invert":""}`}
                 alt = "Mode icon"/>
                 : 
                 <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-10 py-4 rounded-sm animate-pulse durataion-400 transition-all`}/>
@@ -1382,12 +1384,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
       <button disabled={count !== 0} type = "button" onClick={handleStarClick}>
           <img 
           alt = "Favorite Star icon"
-            src={
-              isDarkMode 
-                ? (isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/daymode/daymode_favorite.svg")
-                : (isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/darkmode/darkmode_favorite.svg")
-            } 
-            className={`fixed top-4 right-5  cursor-pointer ${isDarkMode ? "w-12 h-12" : "w-13 h-13"} \
+            src={(isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/daymode/daymode_favorite.svg")} 
+            className={`fixed top-4 right-5  cursor-pointer ${!isDarkMode && !isStarred ? "invert":""} ? w-12 h-12 \
             max-[500px]:w-10 max-[500px]:h-10 max-[500px]:top-5.5 max-[500px]:right-1`}
         
           />
@@ -1403,7 +1401,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                 <WeatherMap 
                     isLocalHour = {islocalHour}
                     isWindySecond={isWindySecond}
-                     isCelsius = {isCelsius}
+                    isCelsius = {isCelsius}
                     isKelvin={isKevin}
                     isfarh= {isfarh} 
                     isKm={isKm}
