@@ -151,14 +151,14 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
 
   // ✅ ប្តូរទំហំ Canvas តាម isHide
   const canvasWidth = !isHide ? 900 : 300;
-  const canvasHeight = !isHide ? 200 : 50;
+  const canvasHeight = !isHide ? 320 : 50;
 
   return (
     <canvas
       ref={canvasRef}
       width={canvasWidth}
       height={canvasHeight}
-      className="rounded-md drop-shadow-lg/90"
+      className="rounded-md h-full drop-shadow-lg/90"
     />
   );
 };
@@ -174,13 +174,15 @@ interface MusicListProps {
   randomSwitch: () => void;
   loopMusic: ()=> void;
   isMusicStart: boolean;
+  handleMusicStart: ()=> void;
   onClose: () => void;
+  isPlaying: boolean;
   currentTrack: string;
   onSelect: (path: string) => void;
    audioRef: React.MutableRefObject<HTMLAudioElement | null>; 
 }
 
-const MusicList: React.FC<MusicListProps> = ({ isOpen,isDarkMode,volume,volumeSlide,user, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
+const MusicList: React.FC<MusicListProps> = ({handleMusicStart, isPlaying,isOpen,isDarkMode,volume,volumeSlide,user, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
   // បង្កើត Map សម្រាប់បទដែលមាន .lrc
 const LRC_MAP: Record<string, string> = {
   // Musician
@@ -215,44 +217,27 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
   
   const [lrcText, setLrcText] = useState<string | undefined>(undefined);
   const [fallbackQuote, setFallbackQuote] = useState<string>("");
- useEffect(() => {
-  let isMounted = true;
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const loadLyric = async () => {
-    const text = await fetchLrcText(currentTrack);
-    if (isMounted) {
-      setLrcText(text);
-      setFallbackQuote("")
-    }
-  };
-
-  loadLyric();
-
-  return () => {
-    isMounted = false;
-  };
-}, [currentTrack]);
-
- useEffect(() => {
-  const controller = new AbortController();
-
-  const loadLyric = async () => {
-    try {
-      const text = await fetchLrcText(currentTrack, controller.signal);
-      setLrcText(text);
-    } catch (err) {
-      if (err instanceof Error && err.name !== 'AbortError') {
-        console.error(err);
+    const loadLyric = async () => {
+      try {
+        const text = await fetchLrcText(currentTrack, controller.signal);
+        setLrcText(text);
+        setFallbackQuote(""); // បើអ្នកចង់ Reset fallback ពេលប្តូរបទ
+      } catch (err) {
+        if (err instanceof Error && err.name !== 'AbortError') {
+          console.error(err);
+        }
       }
-    }
-  };
+    };
 
-  loadLyric();
+    loadLyric();
 
-  return () => {
-    controller.abort();
-  };
-}, [currentTrack]);
+    return () => {
+      controller.abort();
+    };
+  }, [currentTrack]);
 
   const handleCloseBanner = () =>{
     playButtonSound();
@@ -295,13 +280,33 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
     },250)
     return () => window.clearInterval(id);
   },[isOpen,audioRef,seeking])
-    if (!isOpen) return null;
+   
   const formatTimeMusic = (s:number)=>{
     if(!Number.isFinite(s) || s < 0) return "0:00";
     const m = Math.floor(s/60)
     const sec = Math.floor(s % 60).toString().padStart(2,"0");
     return `${m}:${sec}`
   }
+  // skip forward or backward
+  const [showSkipText, setShowSkipText] = useState<{ type: 'forward' | 'backward' | null }>({ type: null });
+   if (!isOpen) return null;
+ const handleSkip = (seconds: number, type: 'forward' | 'backward') => {
+  if (!audioRef.current) return;
+  
+  let newTime = audioRef.current.currentTime + seconds;
+  if (newTime > audioRef.current.duration) newTime = audioRef.current.duration;
+  if (newTime < 0) newTime = 0;
+
+  audioRef.current.currentTime = newTime;
+  setCurrentTime(newTime); 
+
+  // ✅ បង្ហាញអត្ថបទ រួចលាក់វិញក្នុងរយៈពេល ១ វិនាទី
+  setShowSkipText({ type });
+  setTimeout(() => {
+    setShowSkipText({ type: null });
+  }, 3000);
+
+};
    const currentTrackData = ALL_TRACKS.find(track => track.path === currentTrack)
   return (
     <>    
@@ -331,7 +336,6 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                     <source src={`/Audio/Music/music_switch/${currentTrackData.background}.mp4`} type="video/mp4" />
                   </>
                 ) : (
-                  // ប្រសិនបើបទនោះគ្មាន background ទេ សូមប្រើវីដេអូ default
                   <>
                     <source src="/Audio/Video/webm/amano_hina.webm" type="video/webm" />
                     <source src="/Audio/Video/mp4/amano_hina.mp4" type="video/mp4" />
@@ -384,7 +388,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                       max-[900px]:left-35 max-[900px]:top-82 \
                       max-[800px]:top-80 \
                       max-[700px]:top-85 \
-                      max-[500px]:top-100 max-[500px]:left-20 \
+                      max-[500px]:top-88 max-[500px]:left-20 \
                       max-[400px]:left-15 \
                       "
                   }`}
@@ -397,40 +401,96 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                         />
                     </div>
           <div className ={`${isHide ? "hideForecast":"showForecast"}  h-full`}> 
-            <div className = {`flex mx-15 text-nowrap mb-3 relative \
+            <div className = {`flex mx-15 text-nowrap mb-3 relative left-2 \
                 max-[700px]:mt-5 \
-                max-[500px]:block max-[500px]:-left-5`}>
+                max-[500px]:block max-[500px]:-left-5 max-[400px]:-left-8`}>
                     <h2 className={`text-2xl flex font-bold border-b-2 w-55 pb-1 ${isDarkMode ? "text-black":"text-white"}  text-center tracking-wider`}>
                       Music Playlist
                       <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/music_white.svg":"/Icon/weather icon/feature/daymode/music_black.svg"} 
                       className = "w-8 h-8 ml-3 drop-shadow-lg/50"/>
                       :
                     </h2>
-                    <div className="gap-15 flex relative 
-                    max-[700px]:gap-5
-                    max-[500px]:gap-10 max-[500px]:top-8 max-[500px]:right-20
-                    max-[600px]:gap-5 max-[600px]:right-8">
+                    <div className="gap-10 flex absolute top-15 scale-85 -left-25">
                       <button onClick = {loopMusic}
-                      className= {`w-20 h-10 border-b-6 rounded-xl relative bottom-0 left-20 
+                      className= {`w-10 h-10 drop-shadow-lg/20 relative cursor-pointer scale-150 bottom-0 left-20
                       transition-all duration-500 
-                      hover:scale-95 hover:translate-y-1 hover:border-b-4
-                      active:border-b-transparent active:text-blue-600 active:scale-90
-                        ${loop ? "text-white bg-cyan-400 border-cyan-700":"text-black bg-white/80 hover:bg-gray-700 hover:border-gray-800 border-gray-400"}`}>Loop</button>
+                      hover:scale-145 active:scale-140`}>
+                             <img
+                                  src= "/Icon/weather icon/feature/loop.svg"
+                                  alt="Loop Icon"
+                                  title='Loop Music'
+                                  className={`w-8 h-8  transition-colors duration-200 ${loop ? "filter-[brightness(0)_saturate(100%)_invert(64%)_sepia(88%)_saturate(1532%)_hue-rotate(147deg)_brightness(96%)_contrast(96%)]":""} ${!isDarkMode ? "invert":""}`}
+                              />
+                        </button>
+                     <button 
+                            onClick={() => { playAnimeClick(); handleSkip(-5, 'backward'); }}
+                            className="relative w-10 h-10 cursor-pointer scale-150 bottom-0 left-20 transition-all duration-500 hover:scale-145 active:scale-140"
+                          >
+                            <img
+                              src="/Icon/weather icon/feature/skip_forward.svg"
+                              alt="Skip Backward Icon"
+                              title="Skip Backward 5s"
+                              className={`w-8 h-8 rotate-180 drop-shadow-md transition-colors duration-200 ${!isDarkMode ? "invert" : ""}`}
+                            />
+                            {/* ✅ បង្ហាញ -5 នៅក្រោម Icon */}
+                            {showSkipText.type === 'backward' && (
+                              <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 text-sm font-bold text-cyan-400 animate-fadeIn">
+                                -5
+                              </span>
+                            )}
+                          </button>
+                        <button onClick = {handleMusicStart}
+                      className= {`w-10 h-10  relative cursor-pointer ${isPlaying ? "scale-140 hover:scale-135 active:scale-130":"scale-110 hover:scale-105  active:scale-100"} bottom-0 left-20 
+                      transition-all duration-500`}>
+                             <img
+                                  src= {!isPlaying ? `/Icon/weather icon/feature/play_button.svg`: `/Icon/weather icon/feature/pause_button.svg`}
+                                  alt="Play/Pause Icon"
+                                  title='Play/Pause Music'
+                                  className={`w-8 h-8  drop-shadow-md transition-colors duration-200 ${!isDarkMode ? "invert":""}`}
+                              />
+                        </button>
+                      <button 
+                            onClick={() => { playAnimeClick(); handleSkip(5, 'forward'); }}
+                            className="relative w-10 h-10 cursor-pointer scale-150 bottom-0 left-20 transition-all duration-500 hover:scale-145 active:scale-140"
+                          >
+                            <img
+                              src="/Icon/weather icon/feature/skip_forward.svg"
+                              alt="Skip Forward Icon"
+                              title="Skip Forward 5s"
+                              className={`w-8 h-8 drop-shadow-md transition-colors duration-200 ${!isDarkMode ? "invert" : ""}`}
+                            />
+                            {/* ✅ បង្ហាញ +5 នៅក្រោម Icon */}
+                            {showSkipText.type === 'forward' && (
+                              <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 text-sm font-bold text-cyan-400 animate-fadeIn">
+                                +5
+                              </span>
+                            )}
+                          </button>
                       <button  onClick = {randomSwitch}
-                      className= {`w-20 h-10 rounded-xl relative bottom-0 left-20 border-b-6
-                      transition-all duration-500
-                      hover:scale-95 hover:translate-y-1 hover:border-b-4
-                      active:border-b-transparent active:text-blue-600 active:scale-90
-                      ${random ? "text-white bg-cyan-400 border-cyan-700":"text-black bg-white/80 hover:bg-gray-700 hover:border-gray-800 border-gray-400"}`}>Random</button>
+                      className= {`w-10 h-10 rounded-xl drop-shadow-lg/20 relative cursor-pointer bottom-0 scale-120  left-18
+                        transition-all duration-500
+                        hover:scale-115 active:scale-110`}>
+                        <img
+                            src= "/Icon/weather icon/feature/randomize_button.svg"
+                            alt="Randomize Icon"
+                            className={`w-8 h-8  ${random ? "filter-[brightness(0)_saturate(100%)_invert(64%)_sepia(88%)_saturate(1532%)_hue-rotate(147deg)_brightness(96%)_contrast(96%)]":""} 
+                            ${!isDarkMode ? "invert":""}`}
+                            title='Randomize Music'
+                        />
+                      </button>
                   </div>
               </div>
-              <div className = "mb-10 w-sm mt-10 flex relative left-15 \
+              <div className = "mb-10 w-sm mt-10 flex top-8 relative left-13 \
                   max-[500px]:left-2 max-[500px]:w-92.5 max-[500px]:mt-15 \
                   max-[400px]:-left-2 max-[400px]:w-85">
-                  <img src = {volume !== 0  ? (!isDarkMode ? "/Icon/weather icon/feature/darkmode/muted_white.svg":"/Icon/weather icon/feature/daymode/muted_black.svg")
+                  <img src = {volume !== 0  ? "/Icon/weather icon/feature/darkmode/muted_white.svg"
                 :    
-                (isDarkMode ? "/Icon/weather icon/feature/daymode/muted_black.svg":"/Icon/weather icon/feature/darkmode/unmuted_white.svg")}
-                  className = "w-15 h-15"/>
+                  "/Icon/weather icon/feature/darkmode/unmuted_white.svg"
+                  }
+                  className = {`
+                  ${(isDarkMode && volume !== 0 ) ? "invert":""}
+                   ${(isDarkMode && volume === 0) ? "invert":""}
+                    w-15 h-15 relative max-[500px]:left-2 max-[400px]:left-4`}/>
                   <input type = "range" min="0" max="100" value={volume} onChange={volumeSlide}
                     className = "flex-1 mr-2 ml-5 relative top-0.5 cursor-pointer focus:outline-none accent-blue-400 max-[400px]:left-0"/>
                   <span className = "text-cyan-400 text-md relative top-1 font-welcome font-bold max-[400px]:absolute max-[450px]:right-10 max-[450px]:-top-3 max-[400px]:right-0">{volume}%</span>
@@ -447,9 +507,8 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                                 <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
                                 <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
                                 <img
-                            
                                 src={`/Background/feature/music/webp${track.album}.webp`}                                     
-                                className={`w-20 h-20 rounded-full object-cover opacity-90 relative right-5
+                                className={`w-20 h-20 rounded-full object-cover opacity-90 relative right-5 scale-90
                                           border-4 border-sky-400/40 drop-shadow-sm
                                           ${(track.id === 3 && track.name === "Calming" ) ? "object-bottom-right":""}
                                           ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-500"}
@@ -461,8 +520,8 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                           </picture>
                         
                             {isMusicStart && 
-                              <div className = {`bg-transparent animate-[spin_2s_linear_infinite] border-b-4 absolute right-81.5 shadow-lg/60 backdrop-brightness-90  border-solid rounded-full w-20 h-20 \
-                              ${ !isDarkMode ? "shadow-blue-400 border-blue-500":"shadow-red-400 border-red-500"} 
+                              <div className = {`bg-transparent scale-90 animate-[spin_2s_linear_infinite] border-r-4 border-b-3 absolute right-81 shadow-lg/60 backdrop-brightness-90  border-solid rounded-full w-20 h-20 \
+                              ${ !isDarkMode ? "shadow-blue-400 border-r-blue-500 border-b-blue-400":"shadow-red-400 border-r-red-500 border-b-red-400"} 
                               max-[500px]:right-80`}/>
                             }
                           <div className = "absolute right-[-180%] -top-10 \
@@ -657,8 +716,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                       <button
                         onClick={() => {handleSelect(track.path)}}
                         className={`w-85 relative flex text-left px-5 py-3 cursor-pointer rounded-xl transition-all duration-300 font-semibold border-b-4 
-                          max-[800px]:w-80 
-                        
+                          max-[800px]:w-80     
                           ${currentTrack === track.path 
                             ? 'bg-cyan-600 border-cyan-900 text-white shadow-lg/50' 
                             : `${isDarkMode ? "bg-gray-900/90 text-white  border-b-4 border-black \
@@ -675,10 +733,9 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                         <picture   key={track.id}>
                                 <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
                                 <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
-                                <img
-              
+                                <img             
                                 src={`/Background/feature/music/webp${track.album}.webp`}                                     
-                              className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full"
+                                className = "w-8 h-8 drop-shadow-lg/50 ml-10 absolute top-1.5 right-4 border border-white/20  rounded-full"
                               />
                           </picture>
                       : undefined}   

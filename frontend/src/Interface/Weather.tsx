@@ -380,9 +380,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
       }
     }
   };
-  const handleAboutClick = ()=>{
-     playButtonSound()
-  }
 
 
   const handleDeclineButton = () =>{
@@ -1075,17 +1072,10 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                     />              
               </span>
                 <div className = "mt-5 font-bold gap-4 flex justify-around max-[400px]:text-sm">
-                        <button 
-                        disabled={true}
-                        onClick={handleAboutClick} 
-                        className = {`transition-all duration-400 text-center px-4 py-3  bg-linear-to-l rounded-[10px] border-b-8 \
-                        ${true ? "":"  hover:border-b-7 hover:translate-y-1 \
-                        active:border-b-0 active:text-blue-200 active:translate-y-2"}
-                        ${!isDarkMode ? "bg-linear-to-tl from-blue-400 via-cyan-300 to-blue-600 border-blue-900 shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":"  bg-linear-to-tl from-black/90 via-gray-600 to-black  border-gray-900 shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-white"} \
-                        disabled:opacity-50 disabled:cursor-not-allowed`}>Video</button>
+                
                         <button 
                          onClick={() => { playButtonSound(); setShowSummary(true); }}
-                        className = {`transition-all cursor-pointer duration-400 block text-center px-4 py-3 rounded-[10px] border-b-8 \
+                        className = {`transition-all cursor-pointer duration-400 block text-center px-9 py-3 rounded-[10px] border-b-8 \
                           ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
                         hover:border-b-7 hover:translate-y-1  \
                         active:border-b-0 active:text-blue-200 active:translate-y-2`}>Summary</button>
@@ -1104,7 +1094,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                         className = {`transition-all duration-400 block text-center  px-10 py-3 rounded-[10px] border-b-8 \
                       
                           max-[800px]:px-10
-                           max-[500px]:ml-5 max-[400px]:-ml-2
+                          
                           ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
                         hover:border-b-7 hover:translate-y-1  \
                         active:border-b-0 active:text-blue-200 active:translate-y-2`}>FeedBack</button>
@@ -1254,44 +1244,31 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
       </button>
 
-      <button
-         className = "disabled:opacity-50 disabled:cursor-not-allowed \
-          hover:scale-95 active:scale-90 fixed z-100 left-50 top-5 drop-shadow-lg/30 \
-          max-[800px]:left-[91%] max-[800px]:top-40 \
-          max-[600px]:top-50 max-[600px]:left-[89%] \
-          max-[500px]:left-[90%] \
-          max-[400px]:left-[90%] max-[400px]:top-45 max-[400px]:scale-95"
-          onClick={()=>{playAnimeClick()}}>
-                <img src = "/Icon/weather icon/feature/darkmode/radar_white.svg"
-                alt = "Chatting button"
-              className = {` w-13 h-13 drop-shadow-lg/
-                ${isDarkMode ? "invert":""}
-                max-[600px]:w-11 max-[600px]:scale-100 max-[600px]:h-11 
-                max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
-      </button>
+
 
         <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
-        max-[1100px]:left-5
-        [@media(max-height:1000px)]:top-55
-        [@media(max-height:900px)]:top-30  [@media(max-height:900px)]:scale-90  [@media(max-height:900px)]:left-5  
-        max-[800px]:absolute max-[800px]:top-30 
-        max-[500px]:left-10`}>
+            max-[1100px]:left-5
+            [@media(max-height:1000px)]:top-55
+            [@media(max-height:900px)]:top-30  [@media(max-height:900px)]:scale-90  [@media(max-height:900px)]:left-5  
+            max-[800px]:absolute max-[800px]:top-30 
+            max-[500px]:left-10`}>
           <h1 className={`text-4xl relative flex ${isDarkMode ? "text-black" : "text-white"}
           max-[1200px]:scale-80 max-[1200px]:right-15
-          max-[500px]:text-2xl
+          max-[900px]:right-10
+          max-[500px]:text-2xl 
           max-[600px]:text-3xl max-[600px]:right-10
-          max-[500px]:text-[1.4rem]  max-[500px]:scale-90 max-[500px]:right-5.5`}>
+          max-[500px]:text-[1.4rem]  max-[500px]:scale-90 max-[500px]:right-8`}>
              <img 
              alt = "Location icon"
              src ="/Icon/weather icon/feature/darkmode/location_white.svg"
               className={`relative ${ isDarkMode ? "invert": ""} w-13 h-13 mr-3
               max-[800px]:-top-2
-              max-[500px]:w-6 max-[500px]:h-6 max-[500px]:top-1.5
+              max-[500px]:w-6 max-[500px]:h-6 max-[500px]:scale-150 max-[500px]:top-1.5
               `}/>
-            <span className = "relative top-3">
+            <span className = "relative top-3 ">
                {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-allmax-[500px]:px-30`} ></span>}
                     <span className = {` text-4xl relative py-4.5 scale-90 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
-                max-[900px]:text-[1.8rem]
+                max-[900px]:text-[1.8rem] 
                 max-[800px]:py-2.5 max-[800px]:text-[1.6rem]
                 max-[600px]:-mx-1`}>
                   {(weather?.location.country.toLocaleUpperCase() === "N/A"? "": (weather?.location.country_code === "" ? "ANTARCTICA":weather?.location.country.toLocaleUpperCase()))
@@ -1315,7 +1292,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               <p className={`text-3xl pl-15.5 flex ${isDarkMode  ? "text-slate-900" : "text-gray-50"}
               max-[900px]:text-[1.4rem]
               max-[800px]:text-[1.6rem]
-              max-[500px]:mb-3 max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
+            max-[500px]:text-xl max-[500px]:-mb-5 max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
                 It's <span className = {`drop-shadow-lg/50 text-shadow-none font-bold ml-3 flex bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.weather.climate || <span className = {`px-25 py-1 max-[500px]:px-15 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
                  {weather?.weather.climate !==  undefined ?
                   <img 
@@ -1329,7 +1306,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               <span className = {`text-3xl pl-15.5  font-bold flex py-5 ${isDarkMode ? "text-slate-300":"text-slate-300 "}
               max-[900px]:text-[1.5rem] 
               max-[800px]:text-[1.6rem]
-              max-[500px]:mb-3 max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
+               max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
                   <span className ={` mr-2  ${isDarkMode ? "text-black":"text-white"}`}>Level: </span>
                   { weather?.level ?
                     <span className={`drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.level}</span>
@@ -1471,7 +1448,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
             volumeSlide={(e) => handleVolumeChange(e)}
               isOpen={showMusicModal} 
               isDarkMode={isDarkMode}
+              handleMusicStart={handleMusicClick}
               loop ={Loop}
+              isPlaying={isMusicStart}
               random={random}
               randomSwitch={handleClickRandom}
               loopMusic={handleClickLoop}
