@@ -29,7 +29,7 @@ export default function ChatRoom({
   const [chatType, setChatType] = useState<'public' | 'private'>('public');
   const [receiverId, setReceiverId] = useState('');
   const [connected, setConnected] = useState(false);
-
+  console.log(connected)
   // Telegram-like sidebar
   const [chatUsers, setChatUsers] = useState<ChatUser[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
