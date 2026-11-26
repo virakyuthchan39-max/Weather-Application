@@ -1,6 +1,6 @@
 import { playAnimeClick } from '../../sound_effect';
 
-const WS_BASE_URL = "ws://127.0.0.1:8000";
+const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
 
 export interface ChatPayload {
   type: "public" | "private" | "system";
