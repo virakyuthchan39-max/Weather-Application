@@ -1,7 +1,7 @@
 
 import { getToken,fetchWithAuth } from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "http://127.0.0.1:8000"
 export interface PersonalRequest {
   id: number;
   full_name: string;
@@ -9,6 +9,7 @@ export interface PersonalRequest {
   account_type: string;
   bio: string;
   profile: string;
+  region: string;
 }
 
 export interface PersonalUserInfo {
@@ -19,6 +20,7 @@ export interface PersonalUserInfo {
   change_at: string;
   bio: string;
   profile: string;
+  region: string;
 }
 
 export interface PersonalResponse {

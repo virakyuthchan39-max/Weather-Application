@@ -65,7 +65,7 @@ async def send_alert_notification(
     
     notification_id = str(uuid.uuid4())
     current_time_utc = await deal_timezone()
-    formatted_date_time = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
+    formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
   
     alert_info = generate_weather_alert_content(weather_payload)
     
@@ -92,7 +92,7 @@ async def send_alert_notification(
                 time_live=ttl,
                 notification_id=notification_id,
                 account_type=account_type,
-                sended_at=datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p"),
+                sended_at=datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p"),
                 type_msg=notification_type,
                 color=color,  
             )

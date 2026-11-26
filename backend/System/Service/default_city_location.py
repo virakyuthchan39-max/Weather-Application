@@ -1,7 +1,11 @@
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Request, status, Depends
 from pydantic import BaseModel
+from typing import Annotated
+from Database.database import get_session
 import httpx
-
+from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlmodel import select
+from Database.model_application import PersonalInfo
 router = APIRouter()
 
 class LocationSchema(BaseModel):
@@ -9,27 +13,23 @@ class LocationSchema(BaseModel):
     lat: float
     lon: float
     country: str
-
+    region: str
 class DefaultLocationResponse(BaseModel):
     location: LocationSchema
 
 @router.get("/default_location", response_model=DefaultLocationResponse)
-async def get_default_location(request: Request):
-    # ១. Default គឺ New York (ប្រើពេល Localhost ឬ API បរាជ័យ)
+async def get_default_location(request: Request,db: Annotated[AsyncSession,Depends(get_session)],gmail:str,account_type:str):
+   
     city = "New York"
     country = "United States"
     lat = 40.7128
     lon = -74.0060
 
-    # ២. ទាញយក IP ពិតរបស់ User
     forwarded_for = request.headers.get("X-Forwarded-For")
     if forwarded_for:
         user_ip = forwarded_for.split(",")[0].strip()
     else:
         user_ip = request.client.host if request.client else None
-
-    # ៣. ពិនិត្យថាតើ IP ជា Localhost ឬ Private IP ឬអត់
-    #    បើជា Localhost → មិនចាំបាច់ហៅ API ទេ ព្រោះវានឹង Error
     is_local = (
         not user_ip
         or user_ip.startswith("127.")
@@ -45,7 +45,6 @@ async def get_default_location(request: Request):
                 
                 if res.status_code == status.HTTP_200_OK:
                     data = res.json()
-                    # ✅ ពិនិត្យ success មុននឹងយកតម្លៃ
                     if data.get("success"):
                         lat = data.get("latitude", lat)
                         lon = data.get("longitude", lon)
@@ -60,7 +59,6 @@ async def get_default_location(request: Request):
                 
                 if res.status_code == status.HTTP_200_OK:
                     data = res.json()
-                    # ✅ ពិនិត្យ success មុននឹងយកតម្លៃ
                     if data.get("success"):
                         lat = data.get("latitude", lat)
                         lon = data.get("longitude", lon)
@@ -68,7 +66,14 @@ async def get_default_location(request: Request):
                         country = data.get("country") or country
         except Exception as e:
             print(f"Error fetching location: {e}")
-
+    query_Personal = await db.scalars(select(PersonalInfo).where((PersonalInfo.gmail == gmail) & (PersonalInfo.account_type == account_type)))
+    final_query_Personal = query_Personal.first()
+    
+    if final_query_Personal:
+            final_query_Personal.region = f"{city}{f", {country}" if (country != "" and country is not None) else ""}"
+            db.add(final_query_Personal)
+            await db.commit()
+            await db.refresh(final_query_Personal)
     return DefaultLocationResponse(
-        location=LocationSchema(city=city, lat=lat, lon=lon, country=country)
+        location=LocationSchema(city=city, lat=lat, lon=lon, country=country,region=final_query_Personal.region if final_query_Personal else "")
     )

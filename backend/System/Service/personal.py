@@ -17,7 +17,6 @@ from Security.Encryption.refresh_token import (
     decode_token,
     create_refresh_token,
     refresh_access_token,
-    blacklist_token,
     bearer_scheme,
 )
 from .favorite_list import verify_user
@@ -38,6 +37,7 @@ class PersonalSchema(BaseModel):
     change_at: Annotated[str, Field(default_factory=lambda:datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     bio: Annotated[str, Field(default="",max_length=255)]
     profile: Annotated[str, Field(default="")]
+    region: Annotated[str,Field(default="")]
 
 class PersonalSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default="This user Personal account successfully! ✅")]
@@ -64,8 +64,6 @@ async def Personal_User(
     except HTTPException:
         raise
 
-    # ៣. ដាក់ token ចូល Redis blacklist
-    await blacklist_token(token)
 
     final_query = await verify_user(db,userAccount.id,userAccount.gmail,userAccount.account_type)
 
@@ -86,6 +84,7 @@ async def Personal_User(
             account_type=final_query.account_type,
             change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             profile=userAccount.profile,
+            region=""
         )
         db.add(add_user_Personal)
 
@@ -98,9 +97,8 @@ async def Personal_User(
         account_type=final_query.account_type,
         bio=userAccount.bio,
         change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
-        profile=userAccount.profile
-        
-  
+        profile=userAccount.profile,
+        region= ""
     )
     return PersonalSchemaResponse(
         detail="This user Personal account successfully! ✅",
@@ -141,6 +139,7 @@ async def Get_Personal_User(
         bio=final_query_Personal.bio,
         change_at=final_query_Personal.change_at,
         profile=final_query_Personal.profile,
+        region= final_query_Personal.region
     )
     return PersonalSchemaResponse(
         detail="Personal info fetched! ✅",

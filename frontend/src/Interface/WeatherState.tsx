@@ -194,17 +194,25 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
       });
     }
   };
-  const [moon,setMoon] = useState<string>("")
-  useEffect(() =>{
-    
-    const moon_value = weather.forecast.daily[0].mp_level.toLowerCase().trim()
-    if (moon_value.includes("crescent")) return setMoon("/Icon/weather icon/feature/moon_crescent.svg")
-    else if (moon_value.includes("quarter")) return setMoon("/Icon/weather icon/feature/quarter_moon.svg")
-    else if (moon_value.includes("gibbous")) return setMoon("/Icon/weather icon/feature/waning_gibbous_moon.svg")
-    else if (moon_value.includes("new")) return setMoon("/Icon/weather icon/feature/new_moon.svg")
-    else {return setMoon("/Icon/weather icon/feature/full_moon.svg")}
-  
-  },[weather])
+  const [moon, setMoon] = useState<string>("");
+const [rotateMoon, setRotateMoon] = useState<string>("");
+
+useEffect(() => {
+  const moon_value = weather?.forecast?.daily?.[0]?.mp_level?.toLowerCase() || "";
+
+  // ✅ 1. Reset ការបង្វិលមកធម្មតាជានិច្ចមុននឹងពិនិត្យលក្ខខណ្ឌ
+  setRotateMoon("");
+
+  if (moon_value.includes("new")) {setMoon("/Icon/weather icon/feature/new_moon.svg");} 
+  else if (moon_value.includes("waxing crescent")) { setMoon("/Icon/weather icon/feature/waxing_crescent_moon.svg");setRotateMoon("")} 
+  else if (moon_value.includes("first quarter")) {setMoon("/Icon/weather icon/feature/first_quarter_moon.svg");;setRotateMoon("")}
+  else if (moon_value.includes("waxing gibbous")) {setMoon("/Icon/weather icon/feature/waning_gibbous_moon.svg");setRotateMoon("rotate-180 bottom-1.5"); } 
+  else if (moon_value.includes("full")) {setMoon("/Icon/weather icon/feature/full_moon.svg");setRotateMoon("")} 
+  else if (moon_value.includes("waning gibbous") || moon_value.includes("gibbous")) { setMoon("/Icon/weather icon/feature/waning_gibbous_moon.svg");setRotateMoon("")} 
+  else if (moon_value.includes("last quarter")) {setMoon("/Icon/weather icon/feature/first_quarter_moon.svg");setRotateMoon("rotate-180 bottom-1.5"); } 
+  else if (moon_value.includes("waning crescent") || moon_value.includes("crescent")) {setMoon("/Icon/weather icon/feature/waxing_crescent_moon.svg");setRotateMoon("rotate-180 bottom-1.5")} 
+  else { setMoon("/Icon/weather icon/feature/full_moon.svg");}
+}, [weather]);
  
   const [activeTab, setActiveTab] = useState<'hourly' | 'daily'>('hourly');
    const handleClickCategory=()=>{
@@ -325,7 +333,7 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm"> Moon Phase
             <img src={moon}
-                alt="Moon icon" className={`ml-2 w-6.5 h-6.5 scale-120 pb-1.5`}/>
+                alt="Moon icon" className={`ml-2 w-6.5 h-6.5 scale-120 relative pb-1.5 ${rotateMoon}`}/>
         </span>
         <span className="font-bold text-sm">
           <span className = "mr-2">({weather.forecast.daily[0].mp_level})</span>
@@ -463,13 +471,14 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
        max-[500px]:left-10 max-[500px]:-top-2 max-[500px]:scale-110 \
        max-[400px]:scale-20  max-[400px]:-left-10 max-[400px]:top-2">
           <img
-            src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/compass_white.svg":"/Icon/weather icon/feature/daymode/compass_black.svg"}
+          alt ="Compass Icon" 
+          src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/compass_white.svg":"/Icon/weather icon/feature/daymode/compass_black.svg"}
           className="w-30 h-50 mt-10 relative drop-shadow-lg/30 right-30 scale-130
           max-[900px]:scale-160 max-[900px]:right-35 max-[800px]:scale-170 max-[800px]:right-35
           max-[500px]:scale-180 max-[500px]:right-35 
           max-[400px]:scale-900 max-[400px]:right-40"/>
             <img
-
+            alt="Arrow Icon"
             style={{
                 transform: `rotate(${weather.forecast.hourly[0].wind_deg}deg)`,
                 transition: "transform 1.2s ease-in-out"

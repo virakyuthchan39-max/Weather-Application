@@ -61,12 +61,12 @@ async def _touch_thread(db: AsyncSession, a_id: str, b_id: str, preview: str) ->
         await db.commit()
 
 
-async def _register_online(db: AsyncSession, user_id: str, user_name: str,gmail: str = "") -> None:
+async def _register_online(db: AsyncSession, user_id: str, user_name: str,gmail: str = "",account_type:str = "Regular") -> None:
     added = (await db.scalars(
         select(ChatAddedUser).where(ChatAddedUser.user_id == user_id)
     )).first()
     if not added:
-        db.add(ChatAddedUser(user_id=user_id, user_name=user_name,gmail=gmail))
+        db.add(ChatAddedUser(user_id=user_id, user_name=user_name,gmail=gmail,account_type=account_type))
         await db.commit()
 
     online = (await db.scalars(
@@ -95,13 +95,14 @@ async def websocket_endpoint(
     websocket: WebSocket,
     user_id: str,
     user_name: str = "Unknown",
+    account_type: str = "Regular",
     gmail: str = "",
 ):   
     await manager.connect(websocket, user_id)
 
     # ✅ ប្រើ AsyncSessionLocal ដោយផ្ទាល់ ដើម្បីគ្រប់គ្រង lifecycle ដោយខ្លួនឯង
     async with AsyncSessionLocal() as db:
-        await _register_online(db, user_id, user_name,gmail)
+        await _register_online(db, user_id, user_name,gmail,account_type)
 
         try:
             while True:
@@ -111,6 +112,7 @@ async def websocket_endpoint(
                 payload = _make_payload(
                     msg_type=data["type"],
                     sender=user_id,
+                    sender_name = user_name,
                     content=data["content"],
                     receiver=data.get("receiver"),
                 )

@@ -20,12 +20,14 @@ class OutgoingMessage(BaseModel):
     receiver: Optional[str] = None
     content: str
     timestamp: str
+    sender_name: str  = ""
 
 
 def _make_payload(
     msg_type: str,
     sender: str,
     content: str,
+    sender_name: str = "Unknown",
     receiver: Optional[str] = None,
 ) -> dict:
     return OutgoingMessage(
@@ -33,6 +35,7 @@ def _make_payload(
         sender=sender,
         receiver=receiver,
         content=content,
+        sender_name=sender_name,
         timestamp=_now_iso(),
     ).model_dump()
 

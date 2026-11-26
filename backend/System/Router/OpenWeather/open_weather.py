@@ -370,6 +370,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             landscape_url = f"https://api.open-meteo.com/v1/elevation?latitude={actual_lat}&longitude={actual_lon}"
+            print(landscape_url)
             res_landscape = await client.get(landscape_url)
             data_landscape = res_landscape.json()
             landscape_result = data_landscape.get("elevation", 0.0)

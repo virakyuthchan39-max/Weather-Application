@@ -61,6 +61,7 @@ class PersonalInfo(SQLModel, table=True, ):
     change_at:  Annotated[str, Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))]
     profile: Annotated[str,Field(default =None)]
     bio: Annotated[str,Field(default=None)]
+    region: Annotated[str,Field(default="")]
     
 class PersonalSong(SQLModel,table=True):
     __tablename__ = "personal_song"
@@ -117,7 +118,7 @@ class ChatMessage(SQLModel, table=True):
     receiver_name: Annotated[Optional[str], Field(default=None)]
 
     content: Annotated[str, Field(max_length=2000)]
-    message_type: Annotated[str, Field(default="public", index=True)]  # "public" | "private"
+    message_type: Annotated[str, Field(default="public", index=True)]  
 
     created_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
 
@@ -174,13 +175,23 @@ class ChatDeletedUser(SQLModel, table=True):
     user_id: Annotated[str, Field(index=True)]
     user_name: Annotated[str, Field(default="")]
     gmail: Annotated[str, Field(default="")]
+    profile: Annotated[str,Field(default="")]
     account_type: Annotated[str, Field(default="")]
 
     deleted_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     deleted_by: Annotated[str, Field(default="self")]
-    reason: Annotated[Optional[str], Field(default=None)]
 
+class ChatUserFriends(SQLModel, table=True):
+    __tablename__ = "chat_user_friends"
 
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    owner_id: Annotated[str, Field(index=True)]
+    friend_id: Annotated[str, Field(index=True)]
+    friend_name: Annotated[str, Field(default="")]
+    friend_gmail: Annotated[str, Field(default="")]
+    friend_account_type: Annotated[str, Field(default="")]
+    added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    
 class ChatAddedUser(SQLModel, table=True):
     """
     Records the first time a user connects to the chat system.

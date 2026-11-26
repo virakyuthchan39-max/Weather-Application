@@ -16,12 +16,8 @@ interface PersonalInfoProps {
     create_at:string
     bio?: string; 
     country:string
+    region: string
   };
-
-  location:{
-    country:string
-    city: string
-  }
 
   isDelete: boolean;
   showDelete: boolean
@@ -32,7 +28,7 @@ interface PersonalInfoProps {
 }
 
 const PersonalInfo: React.FC<PersonalInfoProps> = ({
-  isOpen,location, onClose, isDarkMode, user, isDelete,onUserUpdate,onDelete, showDelete,onDeleteShow
+  isOpen,onClose, isDarkMode, user, isDelete,onUserUpdate,onDelete, showDelete,onDeleteShow
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [localProfile, setLocalProfile] = useState(user.profile || "");
@@ -51,7 +47,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       account_type: user.account_type,
       bio:  localBio,
       profile: localProfile || user.profile || "",
-    
+      region: user.region  
     });
     setLocalProfile(res.user_info.profile);
     setLocalBio(res.user_info.bio);
@@ -235,8 +231,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                       <span className="text-sm font-bold opacity-70">Location:</span>
                       <p className="text-md italic opacity-90">
                       { 
-                      (location.city !== undefined || location.country !== undefined ) ?
-                       `${location.city} ${location.country !== undefined || location.country !== "" ?  `, ${location.country}`:""}`
+                      (user.region !== undefined) ?
+                       user.region
                        :
                        "Unknown"}
                       </p>
@@ -278,7 +274,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   setShowProfileChange(false);
               }}
               />
-          {showDelete && (
+      {showDelete && (
         <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
           <div className={`p-8 rounded-2xl shadow-2xl max-w-lg w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
             <h3 className="text-xl block font-bold mb-6 text-center 

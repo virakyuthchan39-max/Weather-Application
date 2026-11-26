@@ -1,6 +1,6 @@
 import { fetchWithAuth, getToken } from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "http://127.0.0.1:8000"
 
 export interface ChatUser {
   user_id: string;
@@ -8,9 +8,14 @@ export interface ChatUser {
   profile?: string;
   is_online?: boolean;
   gmail:string;
+  account_type:string;
   added_at?: string;
+  region:string
 }
 
+export interface UserOnline{
+  online_counted: number;
+}
 // Get list of users you have chatted with (or all online users)
 export async function fetchChatUsers(userId: string): Promise<ChatUser[]> {
   const res = await fetch(`${BASE_URL}/chat/users?user_id=${userId}`, {
@@ -21,9 +26,12 @@ export async function fetchChatUsers(userId: string): Promise<ChatUser[]> {
   return res.json();
 }
 
-// Search users by name or ID
-export async function searchChatUsers(query: string): Promise<ChatUser[]> {
-  const res = await fetch(`${BASE_URL}/chat/search?query=${encodeURIComponent(query)}`, {
+export async function searchChatUsers(
+  query: string,
+  userGmail?: string,
+  userAccountType?: string
+): Promise<ChatUser[]> {
+  const res = await fetch(`${BASE_URL}/chat/search?query=${encodeURIComponent(query)}&gmail=${userGmail}&account_type=${userAccountType}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   });
@@ -31,12 +39,13 @@ export async function searchChatUsers(query: string): Promise<ChatUser[]> {
   return res.json();
 }
 
+
 // Add a user to your chat list
 export async function addChatUser(userId: string, targetId: string): Promise<void> {
   const res = await fetch(`${BASE_URL}/chat/add`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: userId, target_id: targetId }),
+    body: JSON.stringify({ user_id: userId, target_id: targetId.toString() }),
   });
   if (!res.ok) throw new Error("Failed to add user");
 }
@@ -50,6 +59,19 @@ export async function deleteChatUser(userId: string, targetId: string): Promise<
     body: JSON.stringify({ user_id: userId, target_id: targetId }),
   });
   if (!res.ok) throw new Error("Failed to delete user");
+}
+export async function onlineUser(): Promise<UserOnline> {
+  const res = await fetch(
+    `${BASE_URL}/chat/online_user`,
+    {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    }
+  );
+  
+  if (!res.ok) throw new Error("Failed to fetch online user counted!");
+  const data = res.json()
+  return data
 }
 
 // Fetch private chat history between two users

@@ -123,8 +123,10 @@ export const App: React.FC = () => {
         const merged = {
           ...userData,
           profile:   personal.user_info.profile   || userData.profile   || "",
-          bio:       personal.user_info.bio       || "",
+          bio: personal.user_info.bio       || "",
+          region: personal.user_info.region || "",
           full_name: personal.user_info.full_name || userData.full_name || userData.username || "",
+          
         };
         localStorage.setItem("weather_user", JSON.stringify(merged));
         setUser(merged);
@@ -148,6 +150,7 @@ export const App: React.FC = () => {
                 ...user,
                 profile: personal.user_info.profile || user.profile || "",
                 bio: personal.user_info.bio || "",
+                region: personal.user_info.region || "",
                 full_name: personal.user_info.full_name || user.full_name || user.username || "",
               };
               localStorage.setItem("weather_user", JSON.stringify(merged));

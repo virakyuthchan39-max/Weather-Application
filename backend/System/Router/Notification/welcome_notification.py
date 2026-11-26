@@ -76,7 +76,7 @@ async def send_welcome_notification(
     notification_id = str(uuid.uuid4())
     current_time_utc = await deal_timezone()
     # You can also format this using your existing format_datetime helper if needed
-    formatted_date_time = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
+    formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
 
     # 3. Build the notification payload matching your JSON requirements
     title = "Account Acception !"
@@ -90,7 +90,7 @@ async def send_welcome_notification(
     color = "green"
     query_notification_signin = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.type_msg == notification_type)))).first()
     if query_notification_signin:
-        query_notification_signin.sended_at = datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p")
+        query_notification_signin.sended_at = datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p")
         query_notification_signin.time_live=7
         new_notification = query_notification_signin
         db.add(new_notification)
@@ -119,7 +119,7 @@ async def send_welcome_notification(
             message= message,
             type= notification_type,
             color= color,
-            sended_at= datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p"),
+            sended_at= datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p"),
             time_live= ttl,
             account_type= account_type,
     )
@@ -149,7 +149,7 @@ async def send_welcome_notification(
     # 2. Get current full date and local time format (e.g., "Friday 30 October 2026, 04:51 PM")
     current_time_utc = await deal_timezone()
     # You can also format this using your existing format_datetime helper if needed
-    formatted_date_time = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
+    formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
 
     # 3. Build the notification payload matching your JSON requirements
     title = "Account Recallation !"
@@ -163,7 +163,7 @@ async def send_welcome_notification(
     color = "green"
     query_notification_login = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.type_msg == notification_type)))).first()
     if query_notification_login:
-        query_notification_login.sended_at = datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p")
+        query_notification_login.sended_at = datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p")
         query_notification_login.time_live=7
         new_notification = query_notification_login
         db.add(new_notification)
@@ -192,7 +192,7 @@ async def send_welcome_notification(
             type= notification_type,
             color= color,
             gmail= gmail,
-            sended_at= datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p"),
+            sended_at= datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p"),
             time_live= ttl,
             account_type= account_type,
        

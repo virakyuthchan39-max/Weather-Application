@@ -42,7 +42,7 @@ async def Read_Notification(
         raise HTTPException(detail="Notification not found!", status_code=status.HTTP_404_NOT_FOUND)
 
     utc_time = datetime.now(timezone.utc)
-    current_time = utc_time.strftime("%A %d %B %Y, %I:%M %p")
+    current_time = utc_time.strftime("%a %d %b %Y, %I:%M %p")
     
     query_notification.is_read = True
     query_notification.read_at = current_time
@@ -81,7 +81,7 @@ async def Read_All_Notification(
          raise HTTPException(detail="No notifications found for this user!", status_code=status.HTTP_404_NOT_FOUND)
 
     utc_time = datetime.now(timezone.utc)
-    current_time = utc_time.strftime("%A %d %B %Y, %I:%M %p")
+    current_time = utc_time.strftime("%a %d %b %Y, %I:%M %p")
     
     results = []
     

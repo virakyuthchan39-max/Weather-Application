@@ -1,4 +1,4 @@
-const BASE_URL= "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL= "http://127.0.0.1:8000"
 export interface DefaultLocationResponse {
   location: {
     lat:number;
@@ -9,9 +9,9 @@ export interface DefaultLocationResponse {
 }
 
 /* ---------- Fetch default location ---------- */
-export async function fetchDefaultLocation(): Promise<DefaultLocationResponse> {
+export async function fetchDefaultLocation(gmail:string,account_type:string): Promise<DefaultLocationResponse> {
   try {
-    const res = await fetch(`${BASE_URL}/default_location`, {
+    const res = await fetch(`${BASE_URL}/default_location?gmail=${gmail}&account_type=${account_type}`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
     });

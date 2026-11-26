@@ -85,7 +85,15 @@ export function playWeatherSound(soundPath: string) {
   weatherAudio.play().catch(() => {});
 }
 
+
 export function stopWeatherSound() {
+  if (weatherAudio) {
+    weatherAudio.pause();
+    weatherAudio.currentTime = 0;
+  }
+}
+
+export function stopClickSound() {
   if (weatherAudio) {
     weatherAudio.pause();
     weatherAudio.currentTime = 0;

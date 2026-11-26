@@ -65,7 +65,7 @@ async def send_Update_notification(
     # 2. Get current full date and local time format (e.g., "Friday 30 October 2026, 04:51 PM")
     current_time_utc = await deal_timezone()
     # You can also format this using your existing format_datetime helper if needed
-    formatted_date_time = current_time_utc.strftime("%A %d %B %Y, %I:%M %p")
+    formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
     # 3. Build the notification payload matching your JSON requirements
     title = "The New System update!"
     message = (
@@ -82,7 +82,7 @@ async def send_Update_notification(
             notification_id=notification_id,
             time_live=ttl,
             account_type=account_type,
-            sended_at=datetime.now(timezone.utc).strftime("%A %d %B %Y, %I:%M %p"),
+            sended_at=datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p"),
             type_msg=notification_type,
             color=color,  
         )

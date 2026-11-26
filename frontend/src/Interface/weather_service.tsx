@@ -13,6 +13,7 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
   const [cloneCity, setClone] = useState("");
   const [Coord,setCoord] = useState({lat:0,lon:0})
   const [locationUser,SetUserLocation] = useState({city:"",country:""})
+
   
   // ១. កែឱ្យ country ក្លាយជា Optional (មាន ឬគ្មានក៏បាន)
     const fetchCityWeather = async (
@@ -84,11 +85,12 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
   useEffect(() => {
     const loadDefault = async () => {
       try {
-        const res = await fetchDefaultLocation();
+        const res = await fetchDefaultLocation(email,account_type);
         setCity(res.location.city);
         setCoord({lat:res.location.lat,lon:res.location.lon})
         SetUserLocation({city:res.location.city,country:res.location.country})
         fetchCityWeather(res.location.city, res.location.country || "");
+    
         
       } catch (err) {
         setError(
@@ -97,7 +99,7 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
       }
     };
     loadDefault();
-  }, []);
+  }, [email]);
 
 
   const handleSearch = (e: React.SubmitEvent,lat:number =0,lon:number =0) => {
@@ -106,7 +108,6 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
     const cityName = parts[0].trim();
     const countryOrTerritory = parts.length > 1 ? parts[1].trim() : "";
     setSearchCoord({ lat: 0, lon: 0 });
-
     fetchCityWeather(cityName,"", lat,lon, countryOrTerritory);
   };
 

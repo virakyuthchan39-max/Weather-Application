@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException,status
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from Database.database import get_session
-from Database.model_application import ChatAddedUser, ChatPrivateThread, PersonalInfo,ChatMessage
+from Database.model_account import (UserSignIn,GoogleSignIn,GithubSignIn,FacebookSignIn)
+from Database.model_application import ChatAddedUser,ChatOnlineUser, ChatPrivateThread, PersonalInfo,ChatMessage,ChatUserFriends
 from pydantic import BaseModel
+from sqlalchemy import cast, String
 from Security.Encryption.refresh_token import (
     get_current_user,
     decode_token,
@@ -17,32 +19,99 @@ class AddUserRequest(BaseModel):
     user_id: str
     target_id: str
 
-# 1. Get chat users list
 @router.get("/users")
 async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
-    rows = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id != user_id)
+    friends = (await db.scalars(
+        select(ChatUserFriends).where(ChatUserFriends.owner_id == user_id)
     )).all()
-    
+
     result = []
-    for r in rows:
-        # ទាញយក profile ពី PersonalInfo ដោយប្រើ gmail
+    for f in friends:
         personal = None
-        if r.gmail: 
+        if f.friend_gmail:
             personal = (await db.scalars(
-                select(PersonalInfo).where(PersonalInfo.gmail == r.gmail)
+                select(PersonalInfo).where(PersonalInfo.gmail == f.friend_gmail)
             )).first()
-        
+
         result.append({
-            "user_id": r.user_id,
-            "user_name": r.user_name,
-            "profile": personal.profile if personal else "",  # ✅ បញ្ជូន profile
-            "gmail": r.gmail,  # ✅ បញ្ជូន gmail ដើម្បី Debug
+            "user_id": f.friend_id,
+            "user_name": f.friend_name,
+            "profile": personal.profile if personal else "",
+            "gmail": f.friend_gmail,
+            "account_type": f.friend_account_type,
         })
     return result
 
-# 2. Search users (by name or ID)
+@router.get("/online_user")
+async def online_users(db: AsyncSession = Depends(get_session)):
+    rows = (await db.scalars(select(ChatOnlineUser))).all()
+    return {"online_counted": len(rows)}
+
 @router.get("/search")
+async def search_users(
+    query: str,
+    gmail: str,
+    account_type: str,
+    db: AsyncSession = Depends(get_session)
+):
+    q = query.strip()
+    if not q:
+        return []
+
+    # ១. ស្វែងរកក្នុង Table ទាំង ៤ (កំណត់ limit 15 ដើម្បីកុំឲ្យធ្ងន់ Database)
+    models = [
+        (UserSignIn, "normal"),
+        (GoogleSignIn, "google"),
+        (GithubSignIn, "github"),
+        (FacebookSignIn, "facebook"),
+    ]
+
+    matched_users = []
+    for Model, acc_type in models:
+        rows = (await db.scalars(
+            select(Model)
+            .where(
+                (cast(Model.id, String).ilike(f"%{q}%")) |  # បំប្លែង ID ទៅជា String មុនពេល ilike
+                (Model.username.ilike(f"%{q}%"))
+            )
+            .limit(15)
+        )).all()
+
+        for r in rows:
+            r_acc_type = getattr(r, "account_type", acc_type)
+            # រំលងខ្លួនឯងចេញពីលទ្ធផល Search
+            if r.gmail == gmail and r_acc_type.lower() == account_type.lower():
+                continue
+            matched_users.append((r, r_acc_type))
+
+    if not matched_users:
+        return []
+
+    # ២. ទាញ PersonalInfo ទាំងអស់ក្នុង Query តែ ១ ដងគត់ (ដោះស្រាយបញ្ហា N+1 Query)
+    gmails = list({r.gmail for r, _ in matched_users if r.gmail})
+    personal_map = {}
+    if gmails:
+        personals = (await db.scalars(
+            select(PersonalInfo).where(PersonalInfo.gmail.in_(gmails))
+        )).all()
+        personal_map = {p.gmail: p for p in personals}
+
+    # ៣. ផ្គុំទិន្នន័យបញ្ជូនទៅ Frontend
+    result = []
+    for r, r_acc_type in matched_users[:20]: # កំណត់យកអតិបរមា 20 នាក់
+        personal = personal_map.get(r.gmail)
+        result.append({
+            "user_id": r.id,
+            "user_name": r.username,
+            "account_type": r_acc_type,
+            "profile": personal.profile if (personal and personal.profile) else "",
+            "gmail": r.gmail,
+            "region": personal.region if (personal and personal.region) else ""
+        })
+
+    return result
+
+@router.get("/search_friend")
 async def search_users(query: str, db: AsyncSession = Depends(get_session)):
     q = query.lower().strip()
     rows = (await db.scalars(
@@ -51,7 +120,7 @@ async def search_users(query: str, db: AsyncSession = Depends(get_session)):
             (ChatAddedUser.user_name.ilike(f"%{q}%"))
         )
     )).all()
-    
+
     result = []
     for r in rows:
         personal = None
@@ -59,48 +128,77 @@ async def search_users(query: str, db: AsyncSession = Depends(get_session)):
             personal = (await db.scalars(
                 select(PersonalInfo).where(PersonalInfo.gmail == r.gmail)
             )).first()
-        
+
         result.append({
             "user_id": r.user_id,
             "user_name": r.user_name,
             "profile": personal.profile if personal else "",
             "gmail": r.gmail,
+            "account_type": r.account_type,
+            "region": personal.region if personal and hasattr(personal, "region") else "",
         })
     return result
 
-
-# 3. Add user to chat list
 @router.post("/add")
 async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)):
-    existing = (await db.scalars(
+    target = (await db.scalars(
         select(ChatAddedUser).where(ChatAddedUser.user_id == data.target_id)
     )).first()
-    if not existing:
+    if not target:
         raise HTTPException(404, "Target user not found")
+
+    if data.user_id == data.target_id:
+        raise HTTPException(400, "Cannot add yourself")
+
+    already = (await db.scalars(
+        select(ChatUserFriends).where(
+            (ChatUserFriends.owner_id == data.user_id) &
+            (ChatUserFriends.friend_id == data.target_id)
+        )
+    )).first()
+    if already:
+        return {"ok": True}
+
+    db.add(ChatUserFriends(
+        owner_id=data.user_id,
+        friend_id=target.user_id,
+        friend_name=target.user_name,
+        friend_gmail=target.gmail,
+        friend_account_type=target.account_type,
+    ))
+    await db.commit()
     return {"ok": True}
 
-
-# 4. Delete user from chat list
 @router.delete("/delete")
 async def delete_user(
     data: AddUserRequest,
     db: AsyncSession = Depends(get_session),
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
-    ):
+):
     if credentials is None or not credentials.credentials:
         raise HTTPException(
             detail="Not authenticated.",
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
-    token = credentials.credentials            
+    token = credentials.credentials
 
     try:
         await decode_token(token, expected_type="access")
     except HTTPException:
         raise
-  
-      # Add token to Redis blacklist
+
     await blacklist_token(token)
+
+    friend = (await db.scalars(
+        select(ChatUserFriends).where(
+            (ChatUserFriends.owner_id == data.user_id) &
+            (ChatUserFriends.friend_id == data.target_id)
+        )
+    )).first()
+    if friend:
+        await db.delete(friend)
+        await db.commit()
+
     return {"ok": True}
 
 
@@ -128,20 +226,36 @@ async def private_history(user_a: str, user_b: str, db: AsyncSession = Depends(g
         for r in rows
     ]
 
+async def _resolve_profile(db, sender_id: str) -> str:
+    added = (await db.scalars(
+        select(ChatAddedUser).where(ChatAddedUser.user_id == sender_id)
+    )).first()
+    if not added or not added.gmail:
+        return ""
+    personal = (await db.scalars(
+        select(PersonalInfo).where(PersonalInfo.gmail == added.gmail)
+    )).first()
+    return personal.profile if personal else ""
 
-# 6. Public history
+
 @router.get("/public_history")
 async def public_history(db: AsyncSession = Depends(get_session)):
     rows = (await db.scalars(
-        select(ChatMessage).where(ChatMessage.message_type == "public").order_by(ChatMessage.created_at)
+        select(ChatMessage)
+        .where(ChatMessage.message_type == "public")
+        .order_by(ChatMessage.created_at)
     )).all()
-    return [
-        {
+
+    result = []
+    for r in rows:
+        profile = await _resolve_profile(db, r.sender_id)
+        print(profile)
+        result.append({
             "id": r.id,
             "sender_id": r.sender_id,
             "sender_name": r.sender_name,
             "content": r.content,
             "created_at": r.created_at,
-        }
-        for r in rows
-    ]
+            "profile": profile,                    
+        })
+    return result

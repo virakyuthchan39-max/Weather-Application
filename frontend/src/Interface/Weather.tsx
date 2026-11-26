@@ -43,6 +43,7 @@ interface WeatherProps {
     profile: string;
     create_at: string
     country:string
+    region: string
   };
   onUserUpdate?: (updated: { profile?: string; bio?: string; full_name?: string }) => void;
   onLogout?: () => void;
@@ -63,7 +64,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
     cloneCity,
     weather,
     daytime,
-    locationUser,
     setSearchCoord,
     setError,
     city,
@@ -994,8 +994,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                      shadow-md drop-shadow-lg/90 p-5 transition-transform duration-500 ease-in-out 
                      ${isDarkMode ? "-translate-x-8 bg-linear-to-r  from-cyan-400 to-blue-600":"translate-x-8 bg-linear-to-l  from-black/80 via-white/5 to-black/90"}`}
                      />           
-                    <img src ="/Icon/weather icon/feature/darkmode/light_white.svg" className = {`${!isDarkMode ? "invert":""} w-7 h-7 z-20 mr-8`}/>
-                    <img src ="/Icon/weather icon/feature/daymode/darkmoon.svg" className = {`w-7 h-7 z-20 ${!isDarkMode ? "invert":""}`}/>
+                    <img src ="/Icon/weather icon/feature/darkmode/light_white.svg" className = {`${!isDarkMode ? "invert":""} w-7 h-7 z-20 mr-8`} alt= "Daymode Icon"/>
+                    <img src ="/Icon/weather icon/feature/daymode/darkmoon.svg" className = {`w-7 h-7 z-20 ${!isDarkMode ? "invert":""}`} alt= "Darkmode Icon" />
             </div>
           <span className ={` font-bold flex  my-10 ${!isDarkMode ? "text-white":"text-black"} `}>Favorite
                <img
@@ -1004,6 +1004,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               className = "w-10 h-10 pb-3 ml-1" />
                <button  className = "cursor-pointer transition-all duration-300" onClick={handleOpenHistory}  type = "button">
                     <img src = "/Icon/weather icon/feature/darkmode/history_white.svg"
+                    alt= "History Icon"
                     className = {`w-8 h-8 pb-0  relative left-25 -top-0.5 
                     ${isDarkMode ? "invert":""}
                     active:scale-90 hover:scale-95
@@ -1177,7 +1178,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
 
     <main className="relative z-10 font-welcome flex min-h-screen items-center justify-center p-8">
         <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
-        max-[700px]:w-80
+        max-[800px]:w-80
         max-[600px]:right-20 max-[600px]:w-70
         max-[500px]:w-55
         max-[400px]:w-50 max-[400px]:right-15">
@@ -1231,8 +1232,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
         </button>
 
         <button 
-        className = " \
-        hover:scale-105 active:scale-100 fixed z-100 top-5 drop-shadow-lg/30  left-25 \
+        className = " cursor-pointer \
+        hover:scale-105 active:scale-100 z-100 fixed top-5 drop-shadow-lg/30  left-25 \
         max-[600px]:left-[88%] max-[600px]:top-35 max-[600px]:scale-95 \
         max-[500px]:left-[90%] \
         max-[400px]:left-[90%] max-[400px]:top-33 max-[400px]:scale-95"
@@ -1243,7 +1244,14 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                max-[600px]:w-11 max-[600px]:scale-115 max-[600px]:h-11 
                max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
       </button>
-
+       {(
+               <>
+                 <div className={`animate-ping bg-emerald-400 z-101 w-4 h-4 rounded-full absolute left-35 drop-shadow-lg/50 top-14
+                  max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[96.5%] max-[400px]:top-39.5`}></div>
+                 <div className={`bg-emerald-400 w-4 h-4 z-102 rounded-full absolute left-35 drop-shadow-lg/50 top-14 max-[400px]:w-2.5 max-[400px]:h-2.5
+                  max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[97%] max-[400px]:top-40`}></div>
+               </>
+             )}
 
 
         <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
@@ -1497,7 +1505,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
         isDarkMode={isDarkMode}
         user={user}
         isDelete={isDeleting}
-        location={locationUser}
         showDelete={showDelete}
         onDeleteShow={handleShowDelete}
         onDelete={() => {setShowPersonalInfo(false); handleDeleteAccount(); }}
@@ -1516,6 +1523,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
     />
   <ChatRoom
     isOpen={showChat}
+    userAccountType={user.account_type}
     onClose={() => setShowChat(false)}
     isDarkMode={isDarkMode}
     currentUserId={user.id.toString()}

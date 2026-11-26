@@ -9,6 +9,7 @@ import {
   fetchPrivateHistory,
   fetchPublicHistory,
   type ChatUser,
+  onlineUser,
 } from '../../Effect_Service/Api/service/chat_user_fetch';
 
 interface ChatRoomProps {
@@ -19,10 +20,11 @@ interface ChatRoomProps {
   currentUserName: string;
   userProfile: string
   userGmail: string;
+  userAccountType: string;
 }
 
 export default function ChatRoom({
-  isOpen, onClose, isDarkMode, currentUserId, currentUserName,userProfile,userGmail
+  isOpen, onClose, isDarkMode, currentUserId, currentUserName,userProfile,userGmail,userAccountType
 }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -69,7 +71,7 @@ export default function ChatRoom({
     }
     const timer = setTimeout(async () => {
       try {
-        const results = await searchChatUsers(searchQuery.trim());
+        const results = await searchChatUsers(searchQuery.trim(),userGmail,userAccountType);
         setSearchResults(results);
       } catch (err) {
         console.error('Search error:', err);
@@ -94,6 +96,7 @@ export default function ChatRoom({
     const client = createChatSocket(
       currentUserId,
       userGmail,
+      userAccountType,
       currentUserName,
       (msg) => setMessages((prev) => [...prev, msg]),
       (err) => console.error('[chat] error', err),
@@ -134,6 +137,9 @@ export default function ChatRoom({
             content: m.content,
             timestamp: m.created_at,
             isSystem: false,
+            profile: m.profile || "",
+            account_type: m.account_type
+            
           }));
           setMessages(mapped);
         })
@@ -149,6 +155,8 @@ export default function ChatRoom({
             content: m.content,
             timestamp: m.created_at,
             isSystem: false,
+            profile: m.profile || "",
+            account_type: m.account_type
           }));
           setMessages(mapped);
         })
@@ -179,6 +187,8 @@ export default function ChatRoom({
             content: 'Please enter a receiver ID.',
             timestamp: new Date().toISOString(),
             isSystem: true,
+            profile: "",
+            account_type: "Regular"
           },
         ]);
         return;
@@ -209,9 +219,8 @@ export default function ChatRoom({
     }
   };
 
-  const handleDeleteUser = async (userId: string) => {
+    const handleDeleteUser = async (userId: string) => {
     playAnimeClick();
-    if (!window.confirm('Delete this chat user?')) return;
     try {
       await deleteChatUser(currentUserId, userId);
       setChatUsers((prev) => prev.filter((u) => u.user_id !== userId));
@@ -223,6 +232,36 @@ export default function ChatRoom({
       console.error('Failed to delete user:', err);
     }
   };
+ const [onlineCount, setOnlineCount] = useState<number>(0);
+
+  useEffect(() => {
+    let isMounted = true; // ការពារកុំឲ្យ update state ពេល component បិទបាត់
+
+    const handleOnlineUser = async () => {
+      try {
+        const res = await onlineUser();
+        if (isMounted && res?.online_counted !== undefined) {
+          setOnlineCount(res.online_counted);
+        }
+      } catch (error) {
+        console.error("Failed to fetch online users:", error);
+      }
+    };
+
+    // ១. ហៅភ្លាមៗមួយដងដំបូង (កុំឲ្យ User រង់ចាំ ២ វិនាទីទើបឃើញលេខ)
+    handleOnlineUser();
+
+    // ២. កំណត់ឲ្យហៅម្តងទៀតរៀងរាល់ ២ វិនាទី (2000 milliseconds)
+    const intervalId = setInterval(() => {
+      handleOnlineUser();
+    }, 2000);
+
+    // ៣. Cleanup Function៖ បញ្ឈប់ Timer វិញនៅពេល User ចាកចេញពីទំព័រនេះ
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, []); // ✅ ប្រើ [] ទទេ ដើម្បីឲ្យ Timer បង្កើតតែម្តងគត់ពេល Component បើក
 
   if (!isOpen) return null;
 
@@ -234,7 +273,23 @@ export default function ChatRoom({
       (m.sender_id === receiverId && m.receiver_id === currentUserId)
     );
   });
+// set the sender_name
+function resolveSenderName(
+  senderUser: { user_name?: string } | undefined,
+  msgSenderName: string | undefined,
+  currentUserName: string,
+  isSystem: boolean
+): string {
+  if (isSystem) return "System";
 
+  const raw =
+    senderUser?.user_name ||       // 1. real DB name
+    msgSenderName ||               // 2. payload name
+    currentUserName ||             // 3. fallback (rare)
+    "User";
+
+  return raw.length >= 20 ? raw.slice(0, 19) + "..." : raw;
+} 
   return (
     <div className="fixed inset-0 z-300 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div
@@ -242,10 +297,9 @@ export default function ChatRoom({
         className={`animate-modal-pop relative w-full  h-full flex rounded-2xl shadow-2xl border border-white/10 overflow-hidden
           ${!isDarkMode ? 'bg-black/80 text-white' : 'bg-white/90 text-black'}`}
       >
-        {/* ==================== SIDEBAR (Telegram-style) ==================== */}
         <div
           className={`${
-            sidebarOpen ? 'w-80' : 'w-0'
+            sidebarOpen ? 'w-80 max-[900px]:w-50  max-[700px]:w-screen h-full max-[700px]:absolute max-[700px]:z-20 max-[700px]:bg-black' : 'w-0'
           } transition-all duration-300 overflow-hidden border-r border-white/10 flex flex-col bg-black/30`}
         >
           {/* Header */}
@@ -266,6 +320,7 @@ export default function ChatRoom({
             </div>
             <input
               type="text"
+              maxLength={51}
               placeholder="Search by name or ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -376,7 +431,6 @@ export default function ChatRoom({
           </div>
         </div>
 
-        {/* ==================== CHAT AREA ==================== */}
         <div className="flex-1 flex flex-col">
           {/* Header */}
           <div className="flex justify-between items-center p-4 border-b border-white/10 bg-black/20">
@@ -401,22 +455,24 @@ export default function ChatRoom({
                  {chatUsers.map((user) => (
                     user.is_online ? <span className="absolute top-11 left-20 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-all duration-400" /> : null
                   ))} 
-                <span className = "">{chatType === 'public' ? '🌍 Public Chat' : (currentChatUser 
+                <span>{chatType === 'public' ? 'Public Chat' : (currentChatUser 
                   ? (currentChatUser.user_name.length >= 20 
                       ? currentChatUser.user_name.slice(0, 20) + '...' 
                       : currentChatUser.user_name)
                   : 'Select a user')}
                </span>
+              
                 <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
                   {chatType.toUpperCase()}
                 </span>
-                  <button className = "fixed right-6 hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105  scale-120" type= "button">
+                  {chatType === "public" && <span className="text-sm text-emerald-400 block text-left mx-2 px-3 py-1 bg-emerald-400/40 rounded-md">Online: {onlineCount}</span>}
+                  {chatType === "private" && <button className = "fixed right-6 hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105  scale-120" type= "button">
                       <img 
                           src="/Icon/weather icon/feature/dot_3.svg" 
                           className={`w-6 h-6 ${!isDarkMode ? "invert":""} `} 
-                          alt="add icon" 
+                          alt="Option icon" 
                         />
-                  </button>
+                  </button>}
               </h2>
             </div>
              <button
@@ -435,47 +491,90 @@ export default function ChatRoom({
           </div>
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-            {visibleMessages.length === 0 && (
-              <p className="text-center text-2xl opacity-50 italic relative top-70">No messages yet.</p>
-            )}
-            {visibleMessages.map((msg) => {
-              const isMine = msg.sender_id === currentUserId && !msg.isSystem;
-              const senderUser = chatUsers.find((u) => u.user_id === msg.sender_id);
-              return (
-                <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                  {!isMine && senderUser && (<img  src = {(senderUser.profile && senderUser.profile !== "") ?  senderUser.profile : "/Icon/weather icon/feature/darkmode/profile_white.svg"} className = {`w-5 h-5 -left-2 rounded-full border-2 border-cyan-400/50 scale-150  relative top-12`} />)}
-                    <div
-                      className={`max-w-150 px-4 py-2 rounded-xl text-sm ${
-                        msg.isSystem
-                          ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
-                          : 
-                          (isMine ? 'bg-cyan-500 text-white rounded-br-xs' : 'bg-gray-700/80 text-white rounded-bl-xs')
-                      }`}
-                    >
-                      <span className="block text-xs opacity-50 mb-1">
-                          {msg.isSystem ? 'System' : (senderUser?.user_name && (senderUser?.user_name.length >=  20) ? (senderUser?.user_name.slice(0,19) + "..."):(senderUser?.user_name)) || (currentUserName.length >=  20 ? (currentUserName.slice(0,19) + "..."):currentUserName)}
-                      </span>
-                      <span className = "w-md pr-40 text-wrap whitespace-break-spaces ">{msg.content}</span>
-                    </div>
-                      {isMine && <img  src = {userProfile} className = {`w-5 h-5 rounded-full border-2 border-cyan-400/50 scale-150 ml-2.5 relative top-10`} />}
-                  </div>
-              );
-            })}
-          </div>
-          {/* Composer */}
-          <form onSubmit={sendMessage} className="p-4 border-t border-white/10 flex gap-2 bg-black/20">
-            <input
-              type="text"
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={
-                chatType === 'private' && !receiverId
-                  ? 'Select a user from the sidebar...'
-                  : 'Type a message...'
+  {visibleMessages.length === 0 && (
+    <p className="text-center text-2xl opacity-50 italic relative top-70">No messages yet.</p>
+  )}
+  {visibleMessages.map((msg) => {
+    const isMine = msg.sender_id === currentUserId && !msg.isSystem;
+    const senderUser = chatUsers.find((u) => u.user_id === msg.sender_id);
+    return (
+      <div
+        key={msg.id}
+        className={`flex items-end scale-80 relative ${isMine ? 'justify-end -right-20 max-[900px]:-right-15 max-[400px]:-right-8' : 'justify-start -left-20 max-[900px]:-left-15 max-[400px]:-left-8'}`}
+      >
+        {!isMine && (senderUser || msg.profile) && (
+          <img
+            src={
+                (senderUser?.profile && senderUser.profile !== "")
+                  ? senderUser.profile
+                  : (msg.profile && msg.profile !== "")
+                    ? msg.profile
+                    : "/Icon/weather icon/feature/darkmode/profile_white.svg"
               }
-              disabled={chatType === 'private' && !receiverId}
-              className="flex-1 px-4 py-2 rounded-full bg-gray-800/50 border border-gray-600 focus:outline-none focus:border-cyan-400 text-white disabled:opacity-50"
-            />
+            className="w-5 h-5 rounded-full border-2 relative top-5 -left-1 border-cyan-400/50 scale-200 ml-2.5 mr-3 mb-2"
+            alt={senderUser?.user_name || msg.sender_name}
+          />
+        )}
+      
+        <div
+          className={`max-w-md py-2 px-4 wrap-break-word rounded-xl  text-sm ${
+                  msg.isSystem
+                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
+                    : (isMine
+                        ? 'bg-cyan-500 text-white rounded-br-xs'
+                        : 'bg-gray-700/80 text-white rounded-bl-xs')
+                }`}
+              >
+              
+                <span className="block text-sm mb-2">
+                    <span className="block text-sm opacity-80 mb-2">
+                          {resolveSenderName(senderUser, msg.sender_name, currentUserName, !!msg.isSystem)}
+                    </span>
+                </span>
+                <span>{msg.content}</span>
+              </div>
+              {isMine && (
+                <img
+                  src={userProfile}
+                  className="w-5 h-5 rounded-full border-2 relative top-5 left-1 border-cyan-400/50 scale-200 ml-2.5  mr-3 mb-2"
+                  alt="me"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+          {/* Composer */}
+       <form onSubmit={sendMessage} className="p-4 border-t border-white/10 flex items-end gap-2 bg-black/20">
+           <textarea
+                  rows={1}
+                  value={newMessage}
+                 onChange={(e) => {
+                      setNewMessage(e.target.value);
+                      const el = e.target;
+                      el.style.height = "auto";
+                      const next = Math.min(el.scrollHeight, 150);
+                      requestAnimationFrame(() => { el.style.height = `${next}px`; });
+                    }}
+                  onKeyDown={(e) => {
+                    // ចុច Enter ដើម្បីផ្ញើសារ និង Shift + Enter ដើម្បីចុះបន្ទាត់ថ្មី
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      // ហៅ function ផ្ញើសាររបស់អ្នកនៅទីនេះ រួច Reset កម្ពស់មក 1 ជួរវិញ៖
+                      
+                      // e.currentTarget.style.height = "auto";
+                    }
+                  }}
+                  placeholder={
+                    chatType === 'private' && !receiverId
+                      ? 'Select a user from the sidebar...'
+                      : 'Type a message...'
+                  }
+                  maxLength={4000}
+                  disabled={chatType === 'private' && !receiverId}
+                  className="flex-1  pl-4 pr-10 py-2.5 resize-none overflow-y-auto wrap-break-word no-scrollbar rounded-2xl bg-gray-800/50 border border-gray-600 focus:outline-none focus:border-cyan-400 text-white disabled:opacity-50"
+                />
             <button
               type="submit"
               disabled={(chatType === 'private' && !receiverId) || (newMessage.length === 0)}
@@ -518,10 +617,10 @@ export default function ChatRoom({
                   >
                     <img src = {user.profile} className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold border-2 border-cyan-400/30" />
                     <div className="flex-1">
-                      <p className="text-white text-sm font-bold">{user.user_name}</p>
-                      <p className="text-xs opacity-60 text-white">ID: {user.user_id}</p>
-                      <p className="text-xs opacity-60 text-white">Gmail: {user.gmail}</p>
-                      <p className="text-xs opacity-60 text-white">Region: Cambodia</p>
+                        <p className="text-white text-sm font-bold">{user.user_name}</p>
+                        <p className="text-xs opacity-60 text-white">ID: {user.user_id}</p>
+                        <p className="text-xs opacity-60 text-white">Gmail: {user.gmail}</p>
+                        <p className="text-xs opacity-60 text-white">Region: {user.region.split(",")[1]} </p>
                     </div>
                     <button
                       onClick={() => handleAddUser(user)}

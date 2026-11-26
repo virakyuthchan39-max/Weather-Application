@@ -16,7 +16,6 @@ from Security.Encryption.refresh_token import (
     get_current_user,
     create_refresh_token,
     refresh_access_token,
-    blacklist_token,
     bearer_scheme,
 )
 from Security.ThirdParty.recaptcha.recaptcha import verify_recaptcha

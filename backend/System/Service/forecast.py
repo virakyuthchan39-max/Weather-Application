@@ -81,7 +81,7 @@ def kelvin_to_fahrenheit(k: float) -> float:
 def dew_to_fahrenheit(k: float) -> float:
     return round(k * 9 / 5 + 32, 2) 
 def dew_to_kelvin(k: float) -> float:
-    return round(k, 2) 
+    return round(k + 273.15, 2) 
 
 def classify_dew_level(celsius: float) -> str:
     if celsius < 10:
@@ -113,12 +113,17 @@ def snow_level_modify(mm:float) -> str:
     elif 8.0 >= mm > 4.0:
         return "Heavy"
     return "Blizzard"
-def moon_phase_level(mp:int):
-    if mp <= 2: return "New Moon"
-    elif 2 < mp <= 45 : return "Crescent Moon"
-    elif 45 < mp <= 55: return "Quarter Moon"
-    elif 55 < mp <= 96: return "Gibbous Moon"
-    return "Full Moon"
+def moon_phase_level(phase:int):
+  if (phase == 0 or phase == 100): return "New Moon"
+  if (phase < 25): return "Waxing Crescent"
+  if (phase == 25): return "First Quarter"
+  if (phase < 50): return "Waxing Gibbous"
+  if (phase >= 50 and phase <= 52): return "Full Moon"
+  if (phase < 75): return "Waning Gibbous"
+  if (phase == 75): return "Last Quarter"
+ 
+  return "Waning Crescent";
+
 def clouds_level_modify(cl:int =0):
     if  cl <= 10: return "Clear"
     elif 10 < cl <= 25 : return "Few"
@@ -211,7 +216,6 @@ async def parse_weather_forecast(raw_data: dict) -> ForecastResponseSchema:
                 clouds_level= clouds_level_modify(int(round(hour.get("clouds",0)))),
                 pressure_level = pressure_level_modify(hour.get("pressure",0))
             )
-        
         )
 
     parsed_daily = []
@@ -239,7 +243,7 @@ async def parse_weather_forecast(raw_data: dict) -> ForecastResponseSchema:
              day_dew = day_dew.get("day", 0.0)
              
         moonrise= day.get("moonrise",0)
-        moon_phase= round(day.get("moon_phase") * 100,0)
+        moon_phase= round(day.get("moon_phase") * 100)
         moonset= day.get("moonset",0)
         date_moonrise = datetime.fromtimestamp(moonrise, tz=custom_tz).strftime("%I:%m %p")
         date_moonset = datetime.fromtimestamp(moonset, tz=custom_tz).strftime("%I:%m %p")
