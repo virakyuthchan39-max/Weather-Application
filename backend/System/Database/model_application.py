@@ -191,6 +191,9 @@ class ChatUserFriends(SQLModel, table=True):
     friend_gmail: Annotated[str, Field(default="")]
     friend_account_type: Annotated[str, Field(default="")]
     added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    is_mute: Annotated[bool, Field(default=False)]
+    is_add: Annotated[bool, Field(default=True)]
+    last_clear_at: Annotated[str, Field(default="")]
     
 class ChatAddedUser(SQLModel, table=True):
     """
@@ -206,3 +209,13 @@ class ChatAddedUser(SQLModel, table=True):
     gmail: Annotated[str, Field(default="")]
     account_type: Annotated[str, Field(default="")]
     added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    
+    
+# unmute public chat
+class ChatUserPublic(SQLModel, table=True):
+    __tablename__ = "chat_user_public"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    owner_id: Annotated[str, Field(index=True, unique=True)]
+    public_muted: Annotated[bool, Field(default=False)]
+    updated_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]

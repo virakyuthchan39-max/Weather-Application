@@ -3,9 +3,10 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from Database.database import get_session
 from Database.model_account import (UserSignIn,GoogleSignIn,GithubSignIn,FacebookSignIn)
-from Database.model_application import ChatAddedUser,ChatOnlineUser, ChatPrivateThread, PersonalInfo,ChatMessage,ChatUserFriends
+from Database.model_application import ChatAddedUser,ChatOnlineUser, ChatPrivateThread, PersonalInfo,ChatMessage,ChatUserFriends,ChatUserPublic
 from pydantic import BaseModel
 from sqlalchemy import cast, String
+from datetime import datetime,timezone
 from Security.Encryption.refresh_token import (
     get_current_user,
     decode_token,
@@ -15,9 +16,23 @@ from Security.Encryption.refresh_token import (
 from fastapi.security import HTTPAuthorizationCredentials
 router = APIRouter(prefix="/chat")
 
+class MuteRequest(BaseModel):
+    user_id: str
+    target_id: str
+    mute: bool
+
+class ClearRequest(BaseModel):
+    user_id: str
+    target_id: str
+    
 class AddUserRequest(BaseModel):
     user_id: str
     target_id: str
+
+
+class PublicMuteRequest(BaseModel):
+    user_id: str
+    mute: bool
 
 @router.get("/users")
 async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
@@ -46,6 +61,51 @@ async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
 async def online_users(db: AsyncSession = Depends(get_session)):
     rows = (await db.scalars(select(ChatOnlineUser))).all()
     return {"online_counted": len(rows)}
+
+# mute user
+@router.patch("/mute")
+async def toggle_mute(data: MuteRequest, db: AsyncSession = Depends(get_session)):
+    row = (await db.scalars(
+        select(ChatUserFriends).where(
+            (ChatUserFriends.owner_id == data.user_id) &
+            (ChatUserFriends.friend_id == data.target_id)
+        )
+    )).first()
+    if not row:
+        raise HTTPException(404, "Friend not found")
+    row.is_mute = data.mute
+    db.add(row)
+    await db.commit()
+    return {"ok": True, "is_mute": row.is_mute}
+# clear history
+@router.post("/clear_history")
+async def clear_history(data: ClearRequest, db: AsyncSession = Depends(get_session)):
+    current = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+
+    rows = (await db.scalars(
+        select(ChatMessage).where(
+            ChatMessage.message_type == "private",
+            (
+                ((ChatMessage.sender_id == data.user_id) & (ChatMessage.receiver_id == data.target_id)) |
+                ((ChatMessage.sender_id == data.target_id) & (ChatMessage.receiver_id == data.user_id))
+            )
+        )
+    )).all()
+    for r in rows:
+        await db.delete(r)
+
+    row = (await db.scalars(
+        select(ChatUserFriends).where(
+            (ChatUserFriends.owner_id == data.user_id) &
+            (ChatUserFriends.friend_id == data.target_id)
+        )
+    )).first()
+    if row:
+        row.last_clear_at = current
+        db.add(row)
+
+    await db.commit()
+    return {"ok": True}
 
 @router.get("/search")
 async def search_users(
@@ -95,7 +155,8 @@ async def search_users(
             select(PersonalInfo).where(PersonalInfo.gmail.in_(gmails))
         )).all()
         personal_map = {p.gmail: p for p in personals}
-
+    is_user_add = (await db.scalars(
+             select(ChatUserFriends))).all()
     # ៣. ផ្គុំទិន្នន័យបញ្ជូនទៅ Frontend
     result = []
     for r, r_acc_type in matched_users[:20]: # កំណត់យកអតិបរមា 20 នាក់
@@ -106,7 +167,8 @@ async def search_users(
             "account_type": r_acc_type,
             "profile": personal.profile if (personal and personal.profile) else "",
             "gmail": r.gmail,
-            "region": personal.region if (personal and personal.region) else ""
+            "region": personal.region if (personal and personal.region) else "",
+             "is_add": (item.is_add for item in is_user_add),   
         })
 
     return result
@@ -141,7 +203,8 @@ async def search_friend(
             select(PersonalInfo).where(PersonalInfo.gmail.in_(gmails))
         )).all()
         personal_map = {p.gmail: p for p in personals}
-
+    is_user_add = (await db.scalars(
+            select(ChatUserFriends))).all()
     result = []
     for r in rows:
         personal = personal_map.get(r.friend_gmail)
@@ -152,6 +215,8 @@ async def search_friend(
             "gmail": r.friend_gmail,
             "account_type": r.friend_account_type,
             "region": personal.region if (personal and getattr(personal, "region", None)) else "",
+            "is_add": (item.is_add for item in is_user_add),      
+            
         })
     return result
 
@@ -296,17 +361,42 @@ async def public_history(db: AsyncSession = Depends(get_session)):
         .where(ChatMessage.message_type == "public")
         .order_by(ChatMessage.created_at)
     )).all()
-
+  
     result = []
     for r in rows:
         profile = await _resolve_profile(db, r.sender_id)
-        print(profile)
         result.append({
             "id": r.id,
             "sender_id": r.sender_id,
             "sender_name": r.sender_name,
             "content": r.content,
             "created_at": r.created_at,
-            "profile": profile,                    
+            "profile": profile,    
+                 
         })
     return result
+# user public muted
+@router.get("/public_mute")
+async def get_public_mute(user_id: str, db: AsyncSession = Depends(get_session)):
+    row = (await db.scalars(
+        select(ChatUserPublic).where(ChatUserPublic.owner_id == user_id)
+    )).first()
+    if not row:
+        return {"public_muted": False}
+    return {"public_muted": row.public_muted}
+@router.patch("/public_mute")
+async def set_public_mute(data: PublicMuteRequest, db: AsyncSession = Depends(get_session)):
+    row = (await db.scalars(
+        select(ChatUserPublic).where(ChatUserPublic.owner_id == data.user_id)
+    )).first()
+
+    if not row:
+        row = ChatUserPublic(owner_id=data.user_id, public_muted=data.mute)
+        db.add(row)
+    else:
+        row.public_muted = data.mute
+        row.updated_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+        db.add(row)
+
+    await db.commit()
+    return {"ok": True, "public_muted": row.public_muted}

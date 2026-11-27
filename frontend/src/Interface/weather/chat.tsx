@@ -6,13 +6,16 @@ import {
   searchChatUsers,
   searchChatFriends,
   addChatUser,
-  deleteChatUser,
   fetchPrivateHistory,
   fetchPublicHistory,
+  muteChatUser,
+  clearPrivateHistory,
+  deletePrivateChat,
+  fetchPublicMute,
+  setPublicMute,
   type ChatUser,
   onlineUser,
 } from '../../Effect_Service/Api/service/chat_user_fetch';
-
 interface ChatRoomProps {
   isOpen: boolean;
   onClose: () => void;
@@ -33,6 +36,9 @@ export default function ChatRoom({
   const [receiverId, setReceiverId] = useState('');
   const [connected, setConnected] = useState(false);
   const [friendResults, setFriendResults] = useState<ChatUser[]>([]); // friend search
+  const [showOptions, setShowOptions] = useState(false); // show the container of optioinal
+  const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});  // Mute user
+  const [publicMuted, setPublicMuted] = useState(false); // mute public
   console.log(connected)
   // Telegram-like sidebar
   const [chatUsers, setChatUsers] = useState<ChatUser[]>([]);
@@ -44,6 +50,13 @@ export default function ChatRoom({
   const boxRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<ReturnType<typeof createChatSocket> | null>(null);
+
+  useEffect(() => {
+  if (!isOpen) return;
+  fetchPublicMute(currentUserId)
+    .then((res) => setPublicMuted(res.public_muted))
+    .catch((err) => console.error('Failed to load public mute:', err));
+}, [isOpen, currentUserId]);
 
   // Click outside → close
   useEffect(() => {
@@ -82,9 +95,14 @@ export default function ChatRoom({
   }, [searchQuery, currentUserId]);
   const currentChatUser = chatUsers.find((u) => u.user_id === receiverId);
 
-  // // ប្រសិនបើអ្នកចង់ Debug សូមដាក់ Console.log នៅខាងក្រៅ
-  // console.log("Receiver ID:", receiverId);
-  // console.log("Current Chat User:", currentChatUser);
+  const muteStateRef = useRef<{ friends: Record<string, boolean>; publicMuted: boolean }>({
+      friends: {},
+      publicMuted: false,
+    });
+
+    useEffect(() => {
+      muteStateRef.current = { friends: mutedFriends, publicMuted };
+    }, [mutedFriends, publicMuted]);
 
   // Open / close WebSocket
   useEffect(() => {
@@ -99,7 +117,17 @@ export default function ChatRoom({
       userGmail,
       userAccountType,
       currentUserName,
-      (msg) => setMessages((prev) => [...prev, msg]),
+      (msg) => {
+        const incomingPublic = msg.receiver_id === null;
+        const isMuted = incomingPublic
+          ? muteStateRef.current.publicMuted
+          : muteStateRef.current.friends[msg.sender_id] === true;
+
+        if (!isMuted) {
+          playAnimeClick();
+        }
+        setMessages((prev) => [...prev, msg]);
+      },
       (err) => console.error('[chat] error', err),
       () => setConnected(false),
     
@@ -238,19 +266,6 @@ export default function ChatRoom({
     }
 };
 
-    const handleDeleteUser = async (userId: string) => {
-    playAnimeClick();
-    try {
-      await deleteChatUser(currentUserId, userId);
-      setChatUsers((prev) => prev.filter((u) => u.user_id !== userId));
-      if (receiverId === userId) {
-        setReceiverId('');
-        setMessages([]);
-      }
-    } catch (err) {
-      console.error('Failed to delete user:', err);
-    }
-  };
  const [onlineCount, setOnlineCount] = useState<number>(0);
 
   useEffect(() => {
@@ -309,6 +324,55 @@ function resolveSenderName(
 
   return raw.length >= 20 ? raw.slice(0, 19) + "..." : raw;
 } 
+const handleToggleMute = async () => {
+  playAnimeClick();
+  if (!receiverId) return;
+  const next = !mutedFriends[receiverId];
+  setMutedFriends((prev) => ({ ...prev, [receiverId]: next }));
+  setShowOptions(false);
+  try {
+    await muteChatUser(currentUserId, receiverId, next);
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+const handleClearHistory = async () => {
+  playAnimeClick();
+  if (!receiverId) return;
+  setShowOptions(false);
+  try {
+    await clearPrivateHistory(currentUserId, receiverId);
+    setMessages([]);
+  } catch (err) {
+    console.error(err);
+  }
+};
+      const handleTogglePublicMute = async () => {
+        playAnimeClick();
+        const next = !publicMuted;
+        setPublicMuted(next);
+        setShowOptions(false);
+        try {
+          await setPublicMute(currentUserId, next);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+      const handleDeletePrivate = async () => {
+        playAnimeClick();
+        if (!receiverId) return;
+        setShowOptions(false);
+        try {
+          await deletePrivateChat(currentUserId, receiverId);
+          setChatUsers((prev) => prev.filter((u) => u.user_id !== receiverId));
+          setReceiverId('');
+          setMessages([]);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+      
   return (
     <div className="fixed inset-0 z-300 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div
@@ -412,22 +476,10 @@ function resolveSenderName(
                   <span className="text-xs opacity-60">{user.gmail}</span>
                 </div>
 
-                {/* Delete button */}
-                {!searchQuery && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteUser(user.user_id);
-                    }}
-                    className="w-7 h-7 rounded-full bg-red-600/70 hover:bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    title="Remove"
-                  >
-                    ✕
-                  </button>
-                )}
+              
 
                 {/* Add button for search results */}
-                {searchQuery && (
+                {searchQuery && user.is_add && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -450,64 +502,154 @@ function resolveSenderName(
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col">
-          {/* Header */}
-          <div className="flex justify-between items-center p-4 border-b border-white/10 bg-black/20">
-            <div className="flex relative items-center gap-3">
-              
-                <div className="border-b-2 border-white/60 opacity-70 w-screen absolute rounded mb-2 left-0 right-0"/>
-             
-              <h2 className="text-xl mt-15  relative font-bold max-w-screen flex items-center">
-                {chatType === 'private' && currentChatUser && (
-                      currentChatUser.profile ? (
-                        <img
-                          src={currentChatUser.profile}
-                          alt={currentChatUser.user_name}
-                          className="w-10 h-10 mr-3 rounded-full object-cover border-2 border-white/50"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full mr-3 bg-linear-to-br from-purple-400 to-pink-600 flex items-center justify-center text-white font-bold text-sm">
-                          <img src ="/Icon/weather icon/feature/darkmode/profile_white.svg" className = "w-10 h-10 mr-3 rounded-full object-center border-2 border-white/50"/>
-                        </div>
-                      )
-                    )}
-                 {chatUsers.map((user) => (
-                    user.is_online ? <span className="absolute top-11 left-20 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-all duration-400" /> : null
-                  ))} 
-                <span>{chatType === 'public' ? 'Public Chat' : (currentChatUser 
-                  ? (currentChatUser.user_name.length >= 20 
-                      ? currentChatUser.user_name.slice(0, 20) + '...' 
-                      : currentChatUser.user_name)
-                  : 'Select a user')}
-               </span>
-              
-                <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
-                  {chatType.toUpperCase()}
-                </span>
-                  {chatType === "public" && <span className="text-sm text-emerald-400 block text-left mx-2 px-3 py-1 bg-emerald-400/40 rounded-md">Online: {onlineCount}</span>}
-                  {chatType === "private" && <button className = "fixed right-6 hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105  scale-120" type= "button">
-                      <img 
-                          src="/Icon/weather icon/feature/dot_3.svg" 
-                          className={`w-6 h-6 ${!isDarkMode ? "invert":""} `} 
-                          alt="Option icon" 
-                        />
-                  </button>}
-              </h2>
+    <div className="flex-1 flex flex-col">
+  <div className="flex justify-between items-center p-4 border-b border-white/10 bg-black/20">
+  <div className="flex relative items-center gap-3">
+    <div className="border-b-2 border-white/60 opacity-70 w-screen absolute rounded mb-2 left-0 right-0" />
+
+    <h2 className="text-xl mt-15 relative font-bold max-w-screen flex items-center">
+      {chatType === 'private' && currentChatUser && (
+        <div className="relative mr-3">
+          {currentChatUser.profile ? (
+            <img
+              src={currentChatUser.profile}
+              alt={currentChatUser.user_name}
+              className="w-10 h-10 rounded-full object-cover border-2 border-white/50"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-linear-to-br from-purple-400 to-pink-600 flex items-center justify-center text-white font-bold text-sm">
+              <img
+                src="/Icon/weather icon/feature/darkmode/profile_white.svg"
+                alt="Default profile"
+                className="w-10 h-10 rounded-full object-center border-2 border-white/50"
+              />
             </div>
-             <button
-                onClick={() => { playAnimeClick(); setSidebarOpen(!sidebarOpen); }}
-                className="text-2xl absolute cursor-pointer scale-110 top-2 hover:scale-100 transition-transform"
-                title="Toggle sidebar"
-              >
-                ☰
-              </button>
-            <button
-              onClick={() => { playButtonSound(); onClose(); }}
-              className="cursor-pointer right-5 absolute top-3 hover:scale-90 transition-transform"
-            >
-              <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close icon" />
+          )}
+          {currentChatUser.is_online && (
+            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-all duration-400" />
+          )}
+        </div>
+      )}
+
+      <span>
+        {chatType === 'public'
+          ? 'Public Chat'
+          : currentChatUser
+            ? currentChatUser.user_name.length >= 20
+              ? currentChatUser.user_name.slice(0, 20) + '...'
+              : currentChatUser.user_name
+            : 'Select a user'}
+      </span>
+
+      <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
+        {chatType.toUpperCase()}
+      </span>
+
+      {chatType === 'public' && (
+        <span className="text-sm text-emerald-400 block text-left mx-2 px-3 py-1 bg-emerald-400/40 rounded-md">
+          Online: {onlineCount}
+        </span>
+      )}
+    </h2>
+
+    {chatType === 'private' && receiverId && (
+      <div className="fixed right-6 top-20 z-50">
+        <button
+          onClick={() => { playAnimeClick(); setShowOptions((p) => !p); }}
+          className="hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105 scale-120"
+          type="button"
+        >
+          <img
+            src="/Icon/weather icon/feature/dot_3.svg"
+            className={`w-6 h-6 ${!isDarkMode ? 'invert' : ''}`}
+            alt="Option icon"
+          />
+        </button>
+
+        {showOptions && (
+          <div
+            className={`animate-modal-pop absolute right-0 top-8 z-50 w-44 rounded-xl shadow-2xl border-2 p-2 flex flex-col gap-1
+              ${!isDarkMode ? 'bg-black text-white border-gray-700' : 'bg-white text-black border-gray-300'}`}
+          >
+            <button type="button" onClick={handleToggleMute} className="text-left px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+              {mutedFriends[receiverId] ? 'Unmute' : 'Mute'}
+            </button>
+            <button type="button" onClick={handleClearHistory} className="text-left px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+              Clear History
+            </button>
+            <button type="button" onClick={() => { playAnimeClick(); setShowOptions(false); }} className="text-left px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+              Info
+            </button>
+            <button type="button" onClick={handleDeletePrivate} className="text-left px-3 py-2 rounded-lg font-bold text-sm text-red-500 truncate hover:bg-red-500/20">
+              Delete Chat
             </button>
           </div>
+        )}
+      </div>
+    )}
+    {chatType === 'public' && (
+      <div className="fixed right-6 top-20 z-50">
+        <button
+          onClick={() => { playAnimeClick(); setShowOptions((p) => !p); }}
+          className="hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105 scale-120"
+          type="button"
+        >
+          <img
+            src="/Icon/weather icon/feature/dot_3.svg"
+            className={`w-6 h-6 ${!isDarkMode ? 'invert' : ''}`}
+            alt="Option icon"
+          />
+        </button>
+
+        {chatType === 'public' && (
+              <div className="fixed right-6 top-20 z-50">
+                <button
+                  onClick={() => { playAnimeClick(); setShowOptions((p) => !p); }}
+                  className="hover:scale-110 transition-transform duration-300 cursor-pointer active:scale-105 scale-120"
+                  type="button"
+                >
+                  <img
+                    src="/Icon/weather icon/feature/dot_3.svg"
+                    className={`w-6 h-6 ${!isDarkMode ? 'invert' : ''}`}
+                    alt="Option icon"
+                  />
+                </button>
+
+                {showOptions && (
+                  <div
+                    className={`animate-modal-pop absolute right-0 top-8 z-50 w-44 rounded-xl shadow-2xl border-2 p-2 flex flex-col gap-1
+                      ${!isDarkMode ? 'bg-black text-white border-gray-700' : 'bg-white text-black border-gray-300'}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleTogglePublicMute}
+                      className="text-left px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20"
+                    >
+                      {publicMuted ? 'Unmute' : 'Mute'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+      </div>
+    )}
+  </div>
+
+  <button
+    onClick={() => { playAnimeClick(); setSidebarOpen(!sidebarOpen); }}
+    className="text-2xl absolute cursor-pointer scale-110 top-2 hover:scale-100 transition-transform"
+    title="Toggle sidebar"
+  >
+    ☰
+  </button>
+
+  <button
+    onClick={() => { playButtonSound(); onClose(); }}
+    className="cursor-pointer right-5 absolute top-3 hover:scale-90 transition-transform"
+  >
+    <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close icon" />
+  </button>
+</div>
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
             {visibleMessages.length === 0 && (
@@ -516,6 +658,7 @@ function resolveSenderName(
             {visibleMessages.map((msg) => {
               const isMine = msg.sender_id === currentUserId && !msg.isSystem;
               const senderUser = chatUsers.find((u) => u.user_id === msg.sender_id);
+            
     return (
       <div
         key={msg.id}
@@ -630,27 +773,30 @@ function resolveSenderName(
                 </div>    
               <div className="max-h-60 overflow-y-auto space-y-2 mb-4">
                 {searchResults.map((user) => (
-                  <div
+                   
+                 <div
                     key={user.user_id}
                     className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800"
                   >
-                    <img src = {user.profile} className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold border-2 border-cyan-400/30" />
+                    <img src = {user.profile} className="w-8 h-8 relative  rounded-full flex items-center justify-center text-white font-bold border-2 border-cyan-400/30" />
                     <div className="flex-1">
                         <p className="text-white text-sm font-bold">{user.user_name}</p>
                         <p className="text-xs opacity-60 text-white">ID: {user.user_id}</p>
                         <p className="text-xs opacity-60 text-white">Gmail: {user.gmail}</p>
-                        <p className="text-xs opacity-60 text-white">Region: {user.region.split(",")[1]} </p>
+                        <p className="text-xs opacity-60 text-white">Region: {user.region.split(",")[1]}</p>
                     </div>
-                    <button
-                      onClick={() => handleAddUser(user)}
-                      className="px-3 py-1 cursor-pointer rounded-full"
-                    >          
-                      <img 
-                        src="/Icon/weather icon/feature/darkmode/add_white.svg" 
-                        className={`w-6 h-6 ${isDarkMode ? "invert":""} `} 
-                        alt="add icon" 
-                      />
-                    </button>
+                  {!user.is_add  &&
+                      <button
+                        onClick={() => handleAddUser(user)}
+                        className="px-3 py-1 cursor-pointer rounded-full"
+                      >          
+                        <img 
+                          src="/Icon/weather icon/feature/darkmode/add_white.svg" 
+                          className={`w-6 h-6 ${isDarkMode ? "invert":""} `} 
+                          alt="add icon" 
+                        />
+                      </button>
+                  }
                   </div>
                 ))}
                 {searchQuery && searchResults.length === 0 &&  !friendResults && (

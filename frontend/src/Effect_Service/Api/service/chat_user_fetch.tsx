@@ -1,6 +1,6 @@
 import { fetchWithAuth, getToken } from "./fetch";
 
-const BASE_URL = "http://127.0.0.1:8000"
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 export interface ChatUser {
   user_id: string;
@@ -11,6 +11,8 @@ export interface ChatUser {
   account_type:string;
   added_at?: string;
   region:string
+  is_add: boolean;
+  is_mute: string;
 }
 
 export interface UserOnline{
@@ -55,6 +57,35 @@ export async function searchChatFriends(
   return res.json();
 }
 
+export async function muteChatUser(userId: string, targetId: string, mute: boolean) {
+  const res = await fetch(`${BASE_URL}/chat/mute`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, target_id: targetId, mute }),
+  });
+  if (!res.ok) throw new Error("Failed to mute");
+  return res.json();
+}
+
+export async function clearPrivateHistory(userId: string, targetId: string) {
+  const res = await fetch(`${BASE_URL}/chat/clear_history`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, target_id: targetId }),
+  });
+  if (!res.ok) throw new Error("Failed to clear history");
+  return res.json();
+}
+
+export async function deletePrivateChat(userId: string, targetId: string) {
+  const res = await fetch(`${BASE_URL}/chat/delete_private`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, target_id: targetId }),
+  });
+  if (!res.ok) throw new Error("Failed to delete private chat");
+  return res.json();
+}
 
 // Add a user to your chat list
 export async function addChatUser(userId: string, targetId: string): Promise<void> {
@@ -113,5 +144,25 @@ export async function fetchPublicHistory(): Promise<any[]> {
     headers: { "Content-Type": "application/json" },
   });
   if (!res.ok) throw new Error("Failed to fetch public history");
+  return res.json();
+}
+
+//mute the public chat
+export async function fetchPublicMute(userId: string): Promise<{ public_muted: boolean }> {
+  const res = await fetch(`${BASE_URL}/chat/public_mute?user_id=${encodeURIComponent(userId)}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch public mute");
+  return res.json();
+}
+
+export async function setPublicMute(userId: string, mute: boolean) {
+  const res = await fetch(`${BASE_URL}/chat/public_mute`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, mute }),
+  });
+  if (!res.ok) throw new Error("Failed to set public mute");
   return res.json();
 }

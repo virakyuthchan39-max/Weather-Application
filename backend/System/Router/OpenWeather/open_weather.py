@@ -373,7 +373,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
             return float(cached_elev)
 
         # ដាក់ User-Agent ដើម្បីកុំឲ្យ Cloudflare/Open-Meteo ប្លុកថាជា Bot
-        headers = {"User-Agent": "WeatherApplication/1.0 (contact@yourdomain.com)"}
+        headers = {"User-Agent": "WeatherApplication/1.0 (contact@weather-application-backend-5fb0.onrender.com)"}
         url = f"https://api.open-meteo.com/v1/elevation?latitude={lat}&longitude={lon}"
 
         try:
