@@ -1246,9 +1246,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
       </button>
        {(
                <>
-                 <div className={`animate-ping bg-emerald-400 z-101 w-4 h-4 rounded-full absolute left-35 drop-shadow-lg/50 top-14
+                 <div className={`animate-ping bg-emerald-400 z-101 w-4 h-4 rounded-full fixed left-35 drop-shadow-lg/50 top-14
                   max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[96.5%] max-[400px]:top-39.5`}></div>
-                 <div className={`bg-emerald-400 w-4 h-4 z-102 rounded-full absolute left-35 drop-shadow-lg/50 top-14 max-[400px]:w-2.5 max-[400px]:h-2.5
+                 <div className={`bg-emerald-400 w-4 h-4 z-102 rounded-full fixed left-35 drop-shadow-lg/50 top-14 max-[400px]:w-2.5 max-[400px]:h-2.5
                   max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[97%] max-[400px]:top-40`}></div>
                </>
              )}

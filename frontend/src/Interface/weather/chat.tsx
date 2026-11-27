@@ -4,6 +4,7 @@ import { createChatSocket, type ChatMessage } from '../../Effect_Service/Api/ser
 import {
   fetchChatUsers,
   searchChatUsers,
+  searchChatFriends,
   addChatUser,
   deleteChatUser,
   fetchPrivateHistory,
@@ -31,6 +32,7 @@ export default function ChatRoom({
   const [chatType, setChatType] = useState<'public' | 'private'>('public');
   const [receiverId, setReceiverId] = useState('');
   const [connected, setConnected] = useState(false);
+  const [friendResults, setFriendResults] = useState<ChatUser[]>([]); // friend search
   console.log(connected)
   // Telegram-like sidebar
   const [chatUsers, setChatUsers] = useState<ChatUser[]>([]);
@@ -63,22 +65,21 @@ export default function ChatRoom({
       .catch((err) => console.error('Failed to load chat users:', err));
   }, [isOpen, currentUserId]);
 
-  // Search users
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      return;
+  if (!searchQuery.trim()) {
+    setFriendResults([]);
+    return;
+  }
+  const timer = setTimeout(async () => {
+    try {
+      const results = await searchChatFriends(searchQuery.trim(), currentUserId);
+      setFriendResults(results);
+    } catch (err) {
+      console.error('Friend search error:', err);
     }
-    const timer = setTimeout(async () => {
-      try {
-        const results = await searchChatUsers(searchQuery.trim(),userGmail,userAccountType);
-        setSearchResults(results);
-      } catch (err) {
-        console.error('Search error:', err);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, 300);
+  return () => clearTimeout(timer);
+  }, [searchQuery, currentUserId]);
   const currentChatUser = chatUsers.find((u) => u.user_id === receiverId);
 
   // // ប្រសិនបើអ្នកចង់ Debug សូមដាក់ Console.log នៅខាងក្រៅ
@@ -113,6 +114,23 @@ export default function ChatRoom({
       socketRef.current = null;
     };
   }, [isOpen, currentUserId]);
+
+  useEffect(() => {
+  if (!showAddModal) return;
+  if (!searchQuery.trim()) {
+    setSearchResults([]);
+    return;
+  }
+  const timer = setTimeout(async () => {
+    try {
+      const results = await searchChatUsers(searchQuery.trim(), userGmail, userAccountType);
+      setSearchResults(results);
+    } catch (err) {
+      console.error('User search error:', err);
+    }
+  }, 300);
+  return () => clearTimeout(timer);
+}, [searchQuery, showAddModal, userGmail, userAccountType]);
 
   // Auto-scroll
   useEffect(() => {
@@ -206,18 +224,19 @@ export default function ChatRoom({
     setSidebarOpen(false);
   };
 
-  const handleAddUser = async (user: ChatUser) => {
+ const handleAddUser = async (user: ChatUser) => {
     playAnimeClick();
     try {
       await addChatUser(currentUserId, user.user_id);
-      setChatUsers((prev) => [...prev, user]);
+      const refreshed = await fetchChatUsers(currentUserId);
+      setChatUsers(refreshed);
       setSearchResults([]);
       setSearchQuery('');
       setShowAddModal(false);
     } catch (err) {
       console.error('Failed to add user:', err);
     }
-  };
+};
 
     const handleDeleteUser = async (userId: string) => {
     playAnimeClick();
@@ -352,7 +371,7 @@ function resolveSenderName(
             </button>
 
             {/* Search results or user list */}
-            {(searchQuery ? searchResults : chatUsers).map((user) => (
+            {(searchQuery ? friendResults : chatUsers).map((user) => (
               <div
                 key={user.user_id}
                 className={`flex items-center gap-3 p-3 hover:bg-cyan-500/10 border-b border-white/5 transition-colors group cursor-pointer ${
@@ -491,12 +510,12 @@ function resolveSenderName(
           </div>
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-  {visibleMessages.length === 0 && (
-    <p className="text-center text-2xl opacity-50 italic relative top-70">No messages yet.</p>
-  )}
-  {visibleMessages.map((msg) => {
-    const isMine = msg.sender_id === currentUserId && !msg.isSystem;
-    const senderUser = chatUsers.find((u) => u.user_id === msg.sender_id);
+            {visibleMessages.length === 0 && (
+              <p className="text-center text-2xl opacity-50 italic relative top-70">No messages yet.</p>
+            )}
+            {visibleMessages.map((msg) => {
+              const isMine = msg.sender_id === currentUserId && !msg.isSystem;
+              const senderUser = chatUsers.find((u) => u.user_id === msg.sender_id);
     return (
       <div
         key={msg.id}
@@ -634,9 +653,13 @@ function resolveSenderName(
                     </button>
                   </div>
                 ))}
-                {searchQuery && searchResults.length === 0 && (
-                  <p className="text-center text-sm opacity-50 italic">No users found.</p>
+                {searchQuery && searchResults.length === 0 &&  !friendResults && (
+                  <p className="text-center text-md opacity-50 my-5 italic">No users found.</p>
                 )}
+                {searchQuery && friendResults.length === 0 && !searchResults && (
+                  <p className="text-center text-md opacity-50 my-5 italic mt-6">
+                    No friends found.
+                  </p>)}
               </div>
               <button
                 onClick={() => {

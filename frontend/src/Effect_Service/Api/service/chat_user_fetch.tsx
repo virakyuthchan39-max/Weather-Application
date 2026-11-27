@@ -1,6 +1,6 @@
 import { fetchWithAuth, getToken } from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "http://127.0.0.1:8000"
 
 export interface ChatUser {
   user_id: string;
@@ -36,6 +36,22 @@ export async function searchChatUsers(
     headers: { "Content-Type": "application/json" },
   });
   if (!res.ok) throw new Error("Failed to search users");
+  return res.json();
+}
+
+
+export async function searchChatFriends(
+  query: string,
+  userId: string
+): Promise<ChatUser[]> {
+  const res = await fetch(
+    `${BASE_URL}/chat/search_friend?query=${encodeURIComponent(query)}&user_id=${encodeURIComponent(userId)}`,
+    {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    }
+  );
+  if (!res.ok) throw new Error("Failed to search friends");
   return res.json();
 }
 

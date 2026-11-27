@@ -11,8 +11,6 @@ class LocationSchema(BaseModel):
     landscape_level: str
  
 def landscape_level_modify(h:float): 
-   h = round(h)
-   
    if h <= 50:
      return "City" 
    elif 250 >= h > 50:  

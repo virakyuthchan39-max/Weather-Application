@@ -112,44 +112,55 @@ async def search_users(
     return result
 
 @router.get("/search_friend")
-async def search_users(query: str, db: AsyncSession = Depends(get_session)):
+async def search_friend(
+    query: str,
+    user_id: str,
+    db: AsyncSession = Depends(get_session)
+):
     q = query.lower().strip()
+    if not q:
+        return []
+
     rows = (await db.scalars(
-        select(ChatAddedUser).where(
-            (ChatAddedUser.user_id.ilike(f"%{q}%")) |
-            (ChatAddedUser.user_name.ilike(f"%{q}%"))
+        select(ChatUserFriends).where(
+            (ChatUserFriends.owner_id == user_id) &
+            (
+                (ChatUserFriends.friend_id.ilike(f"%{q}%")) |
+                (ChatUserFriends.friend_name.ilike(f"%{q}%"))
+            )
         )
     )).all()
 
+    if not rows:
+        return []
+
+    gmails = list({r.friend_gmail for r in rows if r.friend_gmail})
+    personal_map = {}
+    if gmails:
+        personals = (await db.scalars(
+            select(PersonalInfo).where(PersonalInfo.gmail.in_(gmails))
+        )).all()
+        personal_map = {p.gmail: p for p in personals}
+
     result = []
     for r in rows:
-        personal = None
-        if r.gmail:
-            personal = (await db.scalars(
-                select(PersonalInfo).where(PersonalInfo.gmail == r.gmail)
-            )).first()
-
+        personal = personal_map.get(r.friend_gmail)
         result.append({
-            "user_id": r.user_id,
-            "user_name": r.user_name,
-            "profile": personal.profile if personal else "",
-            "gmail": r.gmail,
-            "account_type": r.account_type,
-            "region": personal.region if personal and hasattr(personal, "region") else "",
+            "user_id": r.friend_id,
+            "user_name": r.friend_name,
+            "profile": personal.profile if (personal and personal.profile) else "",
+            "gmail": r.friend_gmail,
+            "account_type": r.friend_account_type,
+            "region": personal.region if (personal and getattr(personal, "region", None)) else "",
         })
     return result
 
 @router.post("/add")
 async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)):
-    target = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == data.target_id)
-    )).first()
-    if not target:
-        raise HTTPException(404, "Target user not found")
-
     if data.user_id == data.target_id:
         raise HTTPException(400, "Cannot add yourself")
 
+    # 1. already a friend?
     already = (await db.scalars(
         select(ChatUserFriends).where(
             (ChatUserFriends.owner_id == data.user_id) &
@@ -159,6 +170,46 @@ async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)
     if already:
         return {"ok": True}
 
+    # 2. is the target already in the chat directory?
+    target = (await db.scalars(
+        select(ChatAddedUser).where(ChatAddedUser.user_id == data.target_id)
+    )).first()
+
+    # 3. if not, look up in the 4 auth tables and auto-register
+    if not target:
+        auth_models = [
+            (UserSignIn, "Regular"),
+            (GoogleSignIn, "Google"),
+            (GithubSignIn, "Github"),
+            (FacebookSignIn, "Facebook"),
+        ]
+
+        found = None
+        found_type = ""
+        for Model, acc_type in auth_models:
+            row = (await db.scalars(
+                select(Model).where(cast(Model.id, String) == str(data.target_id))
+            )).first()
+            if row:
+                found = row
+                found_type = getattr(row, "account_type", acc_type)
+                break
+
+        if not found:
+            raise HTTPException(404, "Target user not found")
+
+        # auto-create the ChatAddedUser row
+        target = ChatAddedUser(
+            user_id=str(found.id),
+            user_name=found.username or "",
+            gmail=found.gmail or "",
+            account_type=found_type,
+        )
+        db.add(target)
+        await db.commit()
+        await db.refresh(target)
+
+    # 4. create the friendship row
     db.add(ChatUserFriends(
         owner_id=data.user_id,
         friend_id=target.user_id,

@@ -188,8 +188,6 @@ def clean_country_name(name: str):
     name_lower = name.lower().strip()
     if name_lower in overrides:
         return overrides[name_lower]
-    
-    # ២. កាត់ពាក្យនាំមុខផ្លូវការចេញដោយស្វ័យប្រវត្តិ
     prefixes_to_remove = [
         "republic of ",
         "state of ",
@@ -352,7 +350,6 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
                 current_wind_deg = int(current_data.get("wind_deg", 0))
             if "weather" in current_data and len(current_data["weather"]) > 0:
                 current_climate = current_data["weather"][0].get("description", "N/A").title()
-
     except Exception as e:
         # Fallback ប្រសិនបើ One Call API Error
         main = data.get("main", {})
@@ -367,19 +364,32 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         if "weather" in data and len(data["weather"]) > 0:
             current_climate = data["weather"][0].get("description", "N/A").title()
 
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            landscape_url = f"https://api.open-meteo.com/v1/elevation?latitude={actual_lat}&longitude={actual_lon}"
-            print(landscape_url)
-            res_landscape = await client.get(landscape_url)
-            data_landscape = res_landscape.json()
-            landscape_result = data_landscape.get("elevation", 0.0)
-    except httpx.RequestError as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Landscape service unreachable: {e}",
-        )    
+    async def get_elevation(lat: float, lon: float) -> float:
+    # បង្គត់ត្រឹម ២ ខ្ទង់ក្រោយក្បៀស (ប្រហែល 1.1km) ដើម្បីឲ្យប្រើ Cache រួមគ្នាបានច្រើន
+        elev_cache_key = f"elevation:{round(lat, 2)}:{round(lon, 2)}"
+        
+        cached_elev = await cache_get(elev_cache_key)
+        if cached_elev is not None:
+            return float(cached_elev)
 
+        # ដាក់ User-Agent ដើម្បីកុំឲ្យ Cloudflare/Open-Meteo ប្លុកថាជា Bot
+        headers = {"User-Agent": "WeatherApplication/1.0 (contact@yourdomain.com)"}
+        url = f"https://api.open-meteo.com/v1/elevation?latitude={lat}&longitude={lon}"
+
+        try:
+            async with httpx.AsyncClient(timeout=5.0, headers=headers) as client:
+                res = await client.get(url)
+                if res.status_code == 200:
+                    data = res.json()
+                    elev_list = data.get("elevation")
+                    if isinstance(elev_list, list) and len(elev_list) > 0 and elev_list[0] is not None:
+                        val = float(elev_list[0])
+                        # Save ទុកក្នុង Cache រយៈពេល ៣០ ថ្ងៃ (ព្រោះកម្ពស់ដីមិនប្រែប្រួលទេ)
+                        await cache_set(elev_cache_key, val, ttl=2592000)
+                        return val
+        except Exception as e:
+            print(f"Open-Meteo failed: {e}")
+        return 0.0
     sys_data = data.get("sys", {})
     tz_offset = data.get("timezone", 0)
     dt_time = data.get("dt", 0)
@@ -387,7 +397,6 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     sunset = sys_data.get("sunset", 0)
     country_codes = sys_data.get("country", "N/A")
     formatted_country = convert_country_name(country_codes)
-    
     air_uv_rain = await get_weather_extras(lat=actual_lat, lon=actual_lon)
 
     windy = WindySchemes(
@@ -412,7 +421,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         lat=actual_lat,
         country_code=country_codes,
         territory=state_name,
-        landscape=landscape_result[0] if isinstance(landscape_result, list) else landscape_result
+        landscape= await get_elevation(actual_lat,actual_lon)
     )
     
     dt = format_datetime(tz_offset, offset=tz_offset, dt=dt_time, sunset=sunset, sunrise=sunrise)
