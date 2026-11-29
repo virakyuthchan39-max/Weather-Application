@@ -21,14 +21,18 @@ class OutgoingMessage(BaseModel):
     content: str
     timestamp: str
     sender_name: str  = ""
-
+    sender_profile: str = ""
+    sender_account_type: str = "Regular"
 
 def _make_payload(
     msg_type: str,
     sender: str,
     content: str,
+    sender_profile: str = "",
+    sender_account_type: str = "",
     sender_name: str = "Unknown",
     receiver: Optional[str] = None,
+    
 ) -> dict:
     return OutgoingMessage(
         type=msg_type,
@@ -37,6 +41,8 @@ def _make_payload(
         content=content,
         sender_name=sender_name,
         timestamp=_now_iso(),
+        sender_profile=sender_profile,
+        sender_account_type=sender_account_type
     ).model_dump()
 
 
@@ -91,27 +97,27 @@ class ConnectionManager:
     ) -> bool:
         async with self._lock:
             receiver_ws = self.active_connections.get(receiver_id)
-
-        if receiver_ws is None:
-            return False
-
-        try:
-            await receiver_ws.send_json(message)
-        except Exception:
-            async with self._lock:
-                self.active_connections.pop(receiver_id, None)
-            return False
-
-        async with self._lock:
             sender_ws = self.active_connections.get(sender_id)
 
+        delivered = False
+
+        # 1. send to receiver if online
+        if receiver_ws is not None:
+            try:
+                await receiver_ws.send_json(message)
+                delivered = True
+            except Exception:
+                async with self._lock:
+                    self.active_connections.pop(receiver_id, None)
+
+        # 2. always echo to sender (so their own bubble appears immediately)
         if sender_ws is not None and sender_ws is not receiver_ws:
             try:
                 await sender_ws.send_json(message)
             except Exception:
                 pass
 
-        return True
+        return delivered
 
     async def _broadcast_online_users(self) -> None:
         async with self._lock:

@@ -33,7 +33,10 @@ class AddUserRequest(BaseModel):
 class PublicMuteRequest(BaseModel):
     user_id: str
     mute: bool
-
+class DeleteFriendRequest(BaseModel):
+    user_id: str
+    target_id: str
+    account_type:str
 @router.get("/users")
 async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
     friends = (await db.scalars(
@@ -120,10 +123,10 @@ async def search_users(
 
     # ១. ស្វែងរកក្នុង Table ទាំង ៤ (កំណត់ limit 15 ដើម្បីកុំឲ្យធ្ងន់ Database)
     models = [
-        (UserSignIn, "normal"),
-        (GoogleSignIn, "google"),
-        (GithubSignIn, "github"),
-        (FacebookSignIn, "facebook"),
+        (UserSignIn, "Regular"),
+        (GoogleSignIn, "Google"),
+        (GithubSignIn, "Github"),
+        (FacebookSignIn, "Facebook"),
     ]
 
     matched_users = []
@@ -147,7 +150,6 @@ async def search_users(
     if not matched_users:
         return []
 
-    # ២. ទាញ PersonalInfo ទាំងអស់ក្នុង Query តែ ១ ដងគត់ (ដោះស្រាយបញ្ហា N+1 Query)
     gmails = list({r.gmail for r, _ in matched_users if r.gmail})
     personal_map = {}
     if gmails:
@@ -157,9 +159,9 @@ async def search_users(
         personal_map = {p.gmail: p for p in personals}
     is_user_add = (await db.scalars(
              select(ChatUserFriends))).all()
-    # ៣. ផ្គុំទិន្នន័យបញ្ជូនទៅ Frontend
+
     result = []
-    for r, r_acc_type in matched_users[:20]: # កំណត់យកអតិបរមា 20 នាក់
+    for r, r_acc_type in matched_users[:20]:
         personal = personal_map.get(r.gmail)
         result.append({
             "user_id": r.id,
@@ -168,7 +170,7 @@ async def search_users(
             "profile": personal.profile if (personal and personal.profile) else "",
             "gmail": r.gmail,
             "region": personal.region if (personal and personal.region) else "",
-             "is_add": (item.is_add for item in is_user_add),   
+            "is_add": (item.is_add for item in is_user_add),   
         })
 
     return result
@@ -285,9 +287,9 @@ async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)
     await db.commit()
     return {"ok": True}
 
-@router.delete("/delete")
+@router.delete("/delete_private")
 async def delete_user(
-    data: AddUserRequest,
+    data: DeleteFriendRequest,
     db: AsyncSession = Depends(get_session),
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
 ):
@@ -297,7 +299,6 @@ async def delete_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
     token = credentials.credentials
-
     try:
         await decode_token(token, expected_type="access")
     except HTTPException:
@@ -311,8 +312,18 @@ async def delete_user(
             (ChatUserFriends.friend_id == data.target_id)
         )
     )).first()
+    rows = (await db.scalars(
+        select(ChatMessage).where(
+            ChatMessage.message_type == "private",
+            (
+                ((ChatMessage.sender_id == data.user_id) & (ChatMessage.receiver_id == data.target_id)) |
+                ((ChatMessage.sender_id == data.target_id) & (ChatMessage.receiver_id == data.user_id))
+            )
+        )
+    )).all()
     if friend:
         await db.delete(friend)
+        for r in rows: await db.delete(r)
         await db.commit()
 
     return {"ok": True}
@@ -338,6 +349,8 @@ async def private_history(user_a: str, user_b: str, db: AsyncSession = Depends(g
             "receiver_id": r.receiver_id,
             "content": r.content,
             "created_at": r.created_at,
+            "sender_profile": r.sender_profile,             
+            "sender_account_type": r.sender_account_type,  
         }
         for r in rows
     ]
@@ -371,10 +384,12 @@ async def public_history(db: AsyncSession = Depends(get_session)):
             "sender_name": r.sender_name,
             "content": r.content,
             "created_at": r.created_at,
-            "profile": profile,    
+            "sender_profile": profile,              
+            "sender_account_type": r.sender_account_type,    
                  
         })
     return result
+
 # user public muted
 @router.get("/public_mute")
 async def get_public_mute(user_id: str, db: AsyncSession = Depends(get_session)):
@@ -397,6 +412,35 @@ async def set_public_mute(data: PublicMuteRequest, db: AsyncSession = Depends(ge
         row.public_muted = data.mute
         row.updated_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         db.add(row)
-
     await db.commit()
     return {"ok": True, "public_muted": row.public_muted}
+
+
+#  get the user info
+@router.get("/user_info")
+async def get_user_info(user_id: str, db: AsyncSession = Depends(get_session)):
+    added = (await db.scalars(
+        select(ChatAddedUser).where(ChatAddedUser.user_id == user_id)
+    )).first()
+    if not added:
+        raise HTTPException(404, "User not found")
+
+    personal = None
+    if added.gmail:
+        personal = (await db.scalars(
+            select(PersonalInfo).where(
+                (PersonalInfo.gmail == added.gmail) &
+                (PersonalInfo.account_type == added.account_type.title())
+                )
+        )).first()
+
+    return {
+        "user_id": added.user_id,
+        "user_name": added.user_name,
+        "gmail": added.gmail,
+        "account_type": added.account_type,
+        "profile": personal.profile if personal else "",
+        "bio": personal.bio if personal else "",
+        "region": personal.region if personal else "",
+        "create_at": personal.change_at if personal else "",
+    }

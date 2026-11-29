@@ -25,7 +25,7 @@ class PersonalSchema(BaseModel):
     song: str
 
 class PersonalSchemaResponse(BaseModel):
-    detail: Annotated[str, Field(default="This user Personal account successfully! ✅")]
+    detail: Annotated[str, Field(default="Getting user Personal account successfully! ✅")]
     user_info: PersonalSchema
 
 
@@ -38,21 +38,13 @@ async def Personal_User(
 
     final_query = await verify_user(db,userAccount.id,userAccount.gmail,userAccount.account_type)
 
-    query_Personal = await db.scalars(select(PersonalSong).where(PersonalSong.gmail == userAccount.gmail))
+    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == userAccount.gmail) & (PersonalSong.account_type == userAccount.account_type)))
     final_query_Personal = query_Personal.first()
     
     if final_query_Personal:
         final_query_Personal.change_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         final_query_Personal.song = userAccount.song
         db.add(final_query_Personal)
-    else:
-        add_user_Personal = PersonalSong(
-            gmail=final_query.gmail,
-            account_type=final_query.account_type,
-            change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
-            song = userAccount.song
-        )
-        db.add(add_user_Personal)
 
     await db.commit()
 
@@ -62,9 +54,6 @@ async def Personal_User(
         gmail=final_query.gmail,
         account_type=final_query.account_type,
         change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
-    
-        
-  
     )
     return PersonalSchemaResponse(
         detail="This user Personal account successfully! ✅",

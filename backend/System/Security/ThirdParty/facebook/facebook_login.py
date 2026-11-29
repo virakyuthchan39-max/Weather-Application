@@ -13,7 +13,7 @@ import httpx
 from typing import Annotated
 from Database.database import get_session
 from Database.model_account import FacebookSignIn,UserFacebookLogin
- 
+from Database.model_application import PersonalInfo,PersonalSong
 import httpx,os
 from typing import Annotated
 from Database.database import get_session
@@ -88,8 +88,6 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
         result = await db.scalars(statement)
         user = result.first()
 
-      
-
         if not user:
           raise HTTPException(detail="Your Facebook's account didn't sign in yet!",status_code = status.HTTP_400_BAD_REQUEST)
         
@@ -102,12 +100,37 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
             add_facebook_user = UserFacebookLogin(facebook_id=user.id, profile=profile,username=user.username.title(),password="FacebookPassword",gmail=email,login_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),is_active=user.is_active,role=user.role)
             db.add(add_facebook_user)
         await db.commit()
- 
-    
- 
-
-    
-
+        await db.refresh(add_facebook_user)
+         # save personal info
+        existing_personal = (await db.scalars(
+            select(PersonalInfo).where(
+                (PersonalInfo.gmail == user.gmail) &
+                (PersonalInfo.account_type == user.account_type )
+                )
+            )).first()
+        if not existing_personal:
+            db.add(PersonalInfo(
+                full_name=user.username,
+                gmail=user.gmail,
+                account_type="Facebook",
+                bio="",
+                profile= user.profile,
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+            ))
+            await db.commit()
+         #  auto save personal song   
+        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (PersonalSong.account_type == user.account_type)))
+        final_query_Personal = query_Personal.first()    
+        if not final_query_Personal:
+          add_user_Personal = PersonalSong(
+                   gmail=user.gmail,
+                   account_type=user.account_type,
+                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+               )    
+          db.add(add_user_Personal)
+          await db.commit()
+          
         result_response = FacebookSchema(
             id = user.id,
             full_name=user.username,

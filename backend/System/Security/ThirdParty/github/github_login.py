@@ -8,6 +8,7 @@ import httpx
 from typing import Annotated, Optional
 from Database.database import get_session
 from Database.model_account import GithubSignIn,UserGithubLogin
+from Database.model_application import PersonalInfo,PersonalSong
 from dotenv import load_dotenv
 from pathlib import Path
 from Security.Encryption.token import create_access_token
@@ -118,8 +119,35 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
             db.add(new_login)
             await db.commit()
             await db.refresh(new_login)
-          
- 
+        # save personal info
+        existing_personal = (await db.scalars(
+            select(PersonalInfo).where(
+                (PersonalInfo.gmail == user.gmail) &
+                (PersonalInfo.account_type == "Github")
+                )
+            )).first()
+        if not existing_personal:
+            db.add(PersonalInfo(
+                full_name=user.username,
+                gmail=user.gmail,
+                account_type="Github",
+                bio="",
+                profile="",
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+            ))
+            await db.commit()          
+        #  auto save personal song   
+        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (PersonalSong.account_type == user.account_type)))
+        final_query_Personal = query_Personal.first()    
+        if not final_query_Personal:
+          add_user_Personal = PersonalSong(
+                   gmail=user.gmail,
+                   account_type=user.account_type,
+                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+               )    
+          db.add(add_user_Personal)
+          await db.commit()
 
         token = create_access_token({
             "sub": str(user.id),

@@ -252,7 +252,7 @@ export const SignUp: React.FC<SignUpProps> = ({
       </div>
 
       <div className="text-center font-bold text-white/70 mb-10">
-        <span className="bg-black/60 text-lg px-2">or register with email</span>
+        <span className="bg-black/60 text-lg px-2">or register with guest account</span>
       </div>
 
       {/* Sign Up Form */}

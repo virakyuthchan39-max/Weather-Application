@@ -6,6 +6,7 @@ from datetime import datetime,timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import UserSignIn
+from Database.model_application import PersonalInfo,PersonalSong
 from Database.database import get_session
 
 from Security.Encryption.hash import hash_password
@@ -99,6 +100,35 @@ async def Create_User(
     await asyncio.sleep(1.5)
     await db.commit()
     await db.refresh(add_user_db)
+    # save personal info
+    existing_personal = (await db.scalars(
+    select(PersonalInfo).where(
+        (PersonalInfo.gmail == userAccount.gmail) &
+        (PersonalInfo.account_type == userAccount.account_type)
+        )
+    )).first()
+    if not existing_personal:
+        db.add(PersonalInfo(
+            full_name=add_user_db.full_name,
+            gmail=add_user_db.gmail,
+            account_type="Regular",
+            bio="",
+            profile="",
+            change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+        ))
+        await db.commit()
+    #  auto save personal song   
+    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == userAccount.gmail) & (PersonalSong.account_type == userAccount.account_type)))
+    final_query_Personal = query_Personal.first()    
+    if not final_query_Personal:
+       add_user_Personal = PersonalSong(
+                gmail=add_user_db.gmail,
+                account_type=add_user_db.account_type,
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+            )    
+       db.add(add_user_Personal)
+       await db.commit()
     dicts={
            "sub": str(add_user_db.id),
             "gmail": add_user_db.gmail,

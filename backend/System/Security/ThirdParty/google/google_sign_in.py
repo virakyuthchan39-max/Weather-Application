@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from typing import Annotated
+from Database.model_application import PersonalInfo,PersonalSong
 from Database.database import get_session
 from Database.model_account import GoogleSignIn
 from dotenv import load_dotenv
@@ -79,7 +80,35 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         await db.commit()
  
         await db.refresh(add_google_user)   
-        
+          # save the personal info
+        existing_personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (PersonalInfo.gmail == add_google_user.gmail) &
+            (PersonalInfo.account_type == "Google")
+            )
+        )).first()
+        if not existing_personal:
+            db.add(PersonalInfo(
+                full_name=add_google_user.username,
+                gmail=add_google_user.gmail,
+                account_type="Google",
+                bio="",
+                profile=add_google_user.profile,
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+            ))
+            await db.commit()
+        #  auto save personal song   
+        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == add_google_user.gmail) & (PersonalSong.account_type == add_google_user.account_type)))
+        final_query_Personal = query_Personal.first()    
+        if not final_query_Personal:
+          add_user_Personal = PersonalSong(
+                   gmail=add_google_user.gmail,
+                   account_type=add_google_user.account_type,
+                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+               )    
+          db.add(add_user_Personal)
+          await db.commit()            
         dicts = {
             "sub": str(add_google_user.id),
             "gmail": add_google_user.gmail,

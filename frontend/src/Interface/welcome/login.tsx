@@ -217,7 +217,7 @@ const Login: React.FC<LoginProps> = ({
       </div>
 
       <div className= "text-center font-bold text-white/70 mb-10">
-        <span className="bg-black/60 px-2 text-lg">or login with email</span>
+        <span className="bg-black/60 px-2 text-lg">or login with guest account</span>
       </div>
 
       {/* Login Form */}

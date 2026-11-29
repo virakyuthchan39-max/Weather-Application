@@ -9,6 +9,7 @@ from google.auth.transport import requests as google_requests
 from typing import Annotated, Optional
 from Database.database import get_session
 from Database.model_account import GoogleSignIn, UserGoogleLogin
+from Database.model_application import PersonalInfo,PersonalSong
 
 from Security.Encryption.refresh_token import create_refresh_token
 from Security.Encryption.token import create_access_token
@@ -81,8 +82,6 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         query = await db.scalars(select(UserGoogleLogin).where(UserGoogleLogin.gmail == email))
         final_query = query.first()
  
-        # ✅ ត្រូវ
- 
         if final_query:
             final_query.login_at = current_time
             db.add(final_query)
@@ -99,6 +98,36 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
             db.add(add_google_user)
         await asyncio.sleep(0.4)    
         await db.commit()   
+        #  save personal info
+        existing_personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (PersonalInfo.gmail == user.gmail) &
+            (PersonalInfo.account_type == "Google")
+            )
+        )).first()
+        if not existing_personal:
+            db.add(PersonalInfo(
+                full_name=final_query.full_name,
+                gmail=final_query.gmail,
+                account_type="Google",
+                bio="",
+                profile=user.profile,
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+            ))
+            await db.commit()
+       #  auto save personal song   
+        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (PersonalSong.account_type == user.account_type)))
+        final_query_Personal = query_Personal.first()    
+        if not final_query_Personal:
+            add_user_Personal = PersonalSong(
+                    gmail=user.gmail,
+                    account_type=user.account_type,
+                    change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                    song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+                )    
+            db.add(add_user_Personal)
+            await db.commit()     
+                 
         dicts = {
                    "sub": str(user.id),
                    "gmail": user.gmail,
@@ -107,7 +136,7 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         token = create_access_token(dicts)
         refresh_token = create_refresh_token(dicts)
 
-     
+       
         result_response = GoogleSchema(
             id=user.id,
             full_name=user.username.title(),

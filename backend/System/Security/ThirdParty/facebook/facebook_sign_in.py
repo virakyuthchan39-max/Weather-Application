@@ -8,7 +8,7 @@ import httpx
 from typing import Annotated
 from Database.database import get_session
 from Database.model_account import FacebookSignIn
- 
+from Database.model_application import PersonalSong,PersonalInfo
  
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
@@ -96,7 +96,35 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
             db.add(user)
             await db.commit()
             await db.refresh(user)
-
+        # save personal info
+        existing_personal = (await db.scalars(
+            select(PersonalInfo).where(
+                (PersonalInfo.gmail == user.gmail) &
+                (PersonalInfo.account_type == user.account_type )
+                )
+            )).first()
+        if not existing_personal:
+            db.add(PersonalInfo(
+                full_name=user.full_name,
+                gmail=user.gmail,
+                account_type="Facebook",
+                bio="",
+                profile= user.profile,
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+            ))
+            await db.commit()
+         #  auto save personal song   
+        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (PersonalSong.account_type == user.account_type)))
+        final_query_Personal = query_Personal.first()    
+        if not final_query_Personal:
+          add_user_Personal = PersonalSong(
+                   gmail=user.gmail,
+                   account_type=user.account_type,
+                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+               )    
+          db.add(add_user_Personal)
+          await db.commit()
         # 3. រៀបចំ Response ត្រលប់ទៅវិញ
         result_response = FacebookSchema(
             id = user.id,

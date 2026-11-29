@@ -20,7 +20,6 @@ class FavoriteCity(SQLModel, table=True):
     
     lon: Annotated[float, Field(default=0)]
     lat: Annotated[float, Field(default=0)]
-    
     daytime: Annotated[str, Field(default=None)]
     climate: Annotated[str, Field(default=None)]
     wind_speed: Annotated[float, Field(default=0)]
@@ -113,10 +112,12 @@ class ChatMessage(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
 
     sender_id: Annotated[str, Field(index=True)]               # user.id as string
-    sender_name: Annotated[str, Field(default="")]              # display name
+    sender_name: Annotated[str, Field(default="")]       
+    sender_account_type: Annotated[str,Field(default="",index=True)]
+    sender_profile: Annotated[str,Field(default="")] 
     receiver_id: Annotated[Optional[str], Field(default=None, index=True)]  # None → public
     receiver_name: Annotated[Optional[str], Field(default=None)]
-
+    
     content: Annotated[str, Field(max_length=2000)]
     message_type: Annotated[str, Field(default="public", index=True)]  
 
@@ -136,6 +137,7 @@ class ChatOnlineUser(SQLModel, table=True):
 
     user_id: Annotated[str, Field(index=True, unique=True)]
     user_name: Annotated[str, Field(default="")]
+    gmail: Annotated[str,Field(default="")]
     account_type: Annotated[str, Field(default="")]
 
     connected_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
@@ -177,10 +179,9 @@ class ChatDeletedUser(SQLModel, table=True):
     gmail: Annotated[str, Field(default="")]
     profile: Annotated[str,Field(default="")]
     account_type: Annotated[str, Field(default="")]
-
     deleted_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     deleted_by: Annotated[str, Field(default="self")]
-
+  
 class ChatUserFriends(SQLModel, table=True):
     __tablename__ = "chat_user_friends"
 

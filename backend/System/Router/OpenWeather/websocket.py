@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 
 from Database.model_application import (
     ChatMessage, ChatOnlineUser, ChatPrivateThread,
-    ChatAddedUser, ChatDeletedUser,
-)
+    ChatAddedUser, ChatDeletedUser,PersonalInfo
+    )
 from Database.database import AsyncSessionLocal   # ← ប្រើ Session factory ដោយផ្ទាល់
 from .connection_manager import ConnectionManager, _make_payload
 
@@ -17,7 +17,6 @@ manager = ConnectionManager()
 router = APIRouter()
 
 
-# ---------------- Helper functions (accept session as argument) ----------------
 async def _save_message(db: AsyncSession, data: dict) -> None:
     msg = ChatMessage(
         sender_id=data["sender"],
@@ -27,6 +26,8 @@ async def _save_message(db: AsyncSession, data: dict) -> None:
         content=data["content"],
         message_type="private" if data.get("receiver") else "public",
         created_at=data["timestamp"],
+        sender_account_type=data.get("sender_account_type", "Regular"),
+        sender_profile=data.get("sender_profile") or "",   
     )
     db.add(msg)
     await db.commit()
@@ -73,14 +74,14 @@ async def _register_online(db: AsyncSession, user_id: str, user_name: str,gmail:
         select(ChatOnlineUser).where(ChatOnlineUser.user_id == user_id)
     )).first()
     if not online:
-        db.add(ChatOnlineUser(user_id=user_id, user_name=user_name))
+        db.add(ChatOnlineUser(user_id=user_id, user_name=user_name,account_type=account_type,gmail=gmail))
     else:
         online.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         db.add(online)
     await db.commit()
 
 
-async def _unregister_online(db: AsyncSession, user_id: str) -> None:
+async def _unregister_online(db: AsyncSession, user_id: str):
     online = (await db.scalars(
         select(ChatOnlineUser).where(ChatOnlineUser.user_id == user_id)
     )).first()
@@ -88,7 +89,16 @@ async def _unregister_online(db: AsyncSession, user_id: str) -> None:
         await db.delete(online)
         await db.commit()
 
-
+async def _resolve_profile(db: AsyncSession, gmail: str, account_type: str) -> str:
+    if not gmail:
+        return ""
+    personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (PersonalInfo.gmail == gmail) &
+            (PersonalInfo.account_type == account_type.title())
+        )
+    )).first()
+    return personal.profile if personal and personal.profile else ""
 # ---------------- WebSocket endpoint ----------------
 @router.websocket("/ws/{user_id}")
 async def websocket_endpoint(
@@ -103,7 +113,8 @@ async def websocket_endpoint(
     # ✅ ប្រើ AsyncSessionLocal ដោយផ្ទាល់ ដើម្បីគ្រប់គ្រង lifecycle ដោយខ្លួនឯង
     async with AsyncSessionLocal() as db:
         await _register_online(db, user_id, user_name,gmail,account_type)
-
+        sender_profile= await _resolve_profile(db,gmail,account_type)
+    
         try:
             while True:
                 raw = await websocket.receive_text()
@@ -115,6 +126,8 @@ async def websocket_endpoint(
                     sender_name = user_name,
                     content=data["content"],
                     receiver=data.get("receiver"),
+                    sender_profile=sender_profile,
+                    sender_account_type=account_type
                 )
 
                 await _save_message(db, payload)
@@ -136,14 +149,9 @@ async def websocket_endpoint(
                     )
                     await _touch_thread(db, user_id, receiver_id, data["content"][:60])
 
-                    ok = await manager.send_personal_message(
-                        payload, receiver_id=receiver_id, sender_id=user_id
-                    )
-                    if not ok:
-                        await websocket.send_json(_make_payload(
-                            "system", "server",
-                            f"User '{receiver_id}' is offline."
-                        ))
+                    await manager.send_personal_message(
+                            payload, receiver_id=receiver_id, sender_id=user_id
+                        )
 
         except WebSocketDisconnect:
             pass

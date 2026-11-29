@@ -1,6 +1,6 @@
 
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "http://127.0.0.1:8000"
 
 /* ---------- Request / Response types ---------- */
 export interface CreateUserRequest {
@@ -95,7 +95,7 @@ export async function logoutAccount(payload: LogoutUserRequest): Promise<LogoutR
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}` // ✅ ត្រូវការ Token តាម Backend
+        "Authorization": `Bearer ${token}`
       },
       body: JSON.stringify(payload),
     });

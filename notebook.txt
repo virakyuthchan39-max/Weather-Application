@@ -4,4 +4,4 @@ https://chat.deepseek.com/a/chat/s/d4b3afff-4b87-4e96-be37-640c480d4e9f
 docker compose --env-file backend/System/DevOp/.env.service up --build
 
 https://manus.im/app/fP47AnxWJW1CrlYGBJ5sEy?from=web (manus)
-"https://weather-application-backend-5fb0.onrender.com"
+"http://127.0.0.1:8000"

@@ -24,7 +24,6 @@ interface PersonalInfoProps {
   onDelete:() => void;
   onDeleteShow: () => void;
   onUserUpdate?: (updated: { profile: string; bio: string ,full_name:string}) => void;
-
 }
 
 const PersonalInfo: React.FC<PersonalInfoProps> = ({
@@ -111,7 +110,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
         <div
           ref={boxRef}
           className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full max-[2000px]:scale-85 mx-4 border border-white/10
-            max-[1000px]:scale-85
+            max-[1000px]:scale-75  [@media(max-height:700px)]:scale-65
             ${isDarkMode ? "bg-white/50 text-black" : "bg-black/50 text-white"}`}
         >
           <button
@@ -136,8 +135,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   : "/Icon/weather icon/feature/darkmode/profile_white.svg")
               }
               alt="User profile"
-              className={`w-24 h-24  ${isZoomed ? "scale-400 relative z-30" : "scale-100 relative z-0"} cursor-pointer duration-400
-               transition-all rounded-full object-contain border-4
+              className={`w-24 h-24  ${isZoomed ? "scale-700 relative z-30 top-50 max-[500px]:scale-600 max-[400px]:scale-500" : "scale-100 relative z-0"} cursor-pointer duration-400
+               transition-all ease-in-out rounded-full object-contain border-4
                border-cyan-400 drop-shadow-cyan-500 shadow-lg/70 mb-3`}
             />
               
@@ -182,7 +181,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
                   }
                   className = {`w-8 h-8 p-0.5 object-contain fixed right-42.5 top-40 rounded-full
-                  max-[500px]:right-42
+                  ${isZoomed ? "transition-opacity duration-500 opacity-0":"transition-opcatiy duration-500 delay-150 opacity-100"}
+                    max-[500px]:right-42
                   max-[480px]:right-38
                   max-[450px]:right-35
                   max-[400px]:right-30
@@ -219,7 +219,9 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                       ${!isBioEdite ? "bg-emerald-400":""}
                         active:scale-95 transition-all duration-300`}
                           alt="Edite icon"/>
-                      {!isBioEdite && <span className= {`opacity-50 relative left-75 text-sm ${localBio.length >= 100 ? "text-red-400 opacity-80":"text-white opacity-70"}`}>{localBio.length}/100</span>}
+                      {!isBioEdite && <span className= {`opacity-50 relative left-75 text-sm ${localBio.length >= 100 ? "text-red-400 opacity-80":"text-white opacity-70"}
+                      max-[500px]:left-70 max-[400px]:left-65 max-[350px]:left-45
+                      `}>{localBio.length}/100</span>}
                   </div>
                   <div className = "mb-3">
                       <span className="text-sm font-bold opacity-70">Joined at:</span>

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import UserLogin, UserSignIn
+from Database.model_application import PersonalInfo,PersonalSong
 from Database.database import get_session
 
 # security
@@ -96,7 +97,36 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     await db.commit() 
     await asyncio.sleep(0.5)
     await db.refresh(target_user)
-
+    # save the personal info
+    existing_personal = (await db.scalars(
+    select(PersonalInfo).where(
+        (PersonalInfo.gmail == final_query.gmail) &
+        (PersonalInfo.account_type == userAccount.account_type)
+        )
+    )).first()
+    if not existing_personal:
+        db.add(PersonalInfo(
+            full_name=final_query.full_name,
+            gmail=final_query.gmail,
+            account_type="Regular",
+            bio="",
+            profile="",
+            change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+        ))
+        await db.commit()
+    #  auto save personal song   
+    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == userAccount.gmail) & (PersonalSong.account_type == userAccount.account_type)))
+    final_query_Personal = query_Personal.first()    
+    if not final_query_Personal:
+       add_user_Personal = PersonalSong(
+                gmail=add_user_db.gmail,
+                account_type=add_user_db.account_type,
+                change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+            )    
+       db.add(add_user_Personal)
+       await db.commit()        
+       
     # ៤. បង្កើត Token
     token_data = {
     "sub": str(target_user.id),

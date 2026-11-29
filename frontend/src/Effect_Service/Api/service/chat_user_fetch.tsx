@@ -1,6 +1,6 @@
 import { fetchWithAuth, getToken } from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "http://127.0.0.1:8000"
 
 export interface ChatUser {
   user_id: string;
@@ -77,11 +77,11 @@ export async function clearPrivateHistory(userId: string, targetId: string) {
   return res.json();
 }
 
-export async function deletePrivateChat(userId: string, targetId: string) {
-  const res = await fetch(`${BASE_URL}/chat/delete_private`, {
+export async function deletePrivateChat(userId: string, targetId: string,account_type:string) {
+  const res = await fetchWithAuth(`${BASE_URL}/chat/delete_private`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: userId, target_id: targetId }),
+    body: JSON.stringify({ user_id: userId, target_id: targetId,account_type:account_type }),
   });
   if (!res.ok) throw new Error("Failed to delete private chat");
   return res.json();
@@ -164,5 +164,25 @@ export async function setPublicMute(userId: string, mute: boolean) {
     body: JSON.stringify({ user_id: userId, mute }),
   });
   if (!res.ok) throw new Error("Failed to set public mute");
+  return res.json();
+}
+
+export interface ChatUserInfo {
+  user_id: string;
+  user_name: string;
+  gmail: string;
+  account_type: string;
+  profile: string;
+  bio: string;
+  region: string;
+  create_at: string;
+}
+
+export async function fetchChatUserInfo(userId: string): Promise<ChatUserInfo> {
+  const res = await fetch(`${BASE_URL}/chat/user_info?user_id=${encodeURIComponent(userId)}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch user info");
   return res.json();
 }
