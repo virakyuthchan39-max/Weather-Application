@@ -1,6 +1,6 @@
 import { fetchWithAuth, getToken } from "./fetch";
 
-const BASE_URL = "http://127.0.0.1:8000"
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 export interface ChatUser {
   user_id: string;
@@ -176,6 +176,7 @@ export interface ChatUserInfo {
   bio: string;
   region: string;
   create_at: string;
+  is_add: boolean;
 }
 
 export async function fetchChatUserInfo(userId: string): Promise<ChatUserInfo> {

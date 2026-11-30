@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { stopWeatherSound,playWeatherSound, stopClickSound } from "../Effect_Service/sound_effect";
+import { stopWeatherSound,playWeatherSound } from "../Effect_Service/sound_effect";
 interface BackgroundProps {
   isEffectOn: boolean;
   climate: string;
@@ -75,7 +75,6 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
     useEffect(() => {
     if (!isEffectOn || !climate || !daytime) {
       stopWeatherSound();
-      stopClickSound();
       return;
     }
 
@@ -96,12 +95,10 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
       playWeatherSound("/Audio/Effect/feature/night_clear.mp3");
      } else {
       stopWeatherSound();
-      stopClickSound();
     }
 
     return () => {
       stopWeatherSound();
-      stopClickSound();
     };
   }, [climate,daytime, isEffectOn]);
 

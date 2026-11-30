@@ -433,7 +433,12 @@ async def get_user_info(user_id: str, db: AsyncSession = Depends(get_session)):
                 (PersonalInfo.account_type == added.account_type.title())
                 )
         )).first()
-
+    is_user_add = (await db.scalars(
+            select(ChatUserFriends).where(
+                (ChatUserFriends.owner_id == user_id) &
+                (ChatUserFriends.friend_id == added.user_id)
+            )
+        )).first()
     return {
         "user_id": added.user_id,
         "user_name": added.user_name,
@@ -443,4 +448,5 @@ async def get_user_info(user_id: str, db: AsyncSession = Depends(get_session)):
         "bio": personal.bio if personal else "",
         "region": personal.region if personal else "",
         "create_at": personal.change_at if personal else "",
+        "is_add": is_user_add.is_add if is_user_add else False
     }

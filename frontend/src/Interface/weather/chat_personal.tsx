@@ -1,23 +1,18 @@
 import { useRef ,useState,useEffect} from "react";
 import { playAnimeClick } from "../../Effect_Service/sound_effect";
-
+import { ChatUserInfo } from "../../Effect_Service/Api/service/chat_user_fetch";
 interface ChatPersonalInfo {
   isOpen: boolean;
   onClose: () => void;
   isDarkMode: boolean;
-  chatType:string;
-  user: {
-    user_id: string;
-    user_name: string;
-    gmail: string;
-    account_type: string;
-    profile: string;
-    bio: string;
-    region: string;
-    create_at: string;
-    };
+  chatType: "public" | "private";
+  isFriend: boolean;
+  onSelectUser: () => void;
+  onAddUser: () => void;
+  user: ChatUserInfo;
 }
-const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user,chatType}) => {
+
+const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user,chatType,isFriend,onSelectUser,onAddUser}) => {
     const boxRef = useRef<HTMLDivElement>(null);
      const [isZoomed, setIsZoomed] = useState(false);
      const handleClose = () => { playAnimeClick(); onClose()};
@@ -48,7 +43,7 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                 onClick={handleClose}
                 className="absolute top-3 right-3 cursor-pointer hover:scale-90 active:scale-80 transition-transform"
               >
-                <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close" />
+                <img src="/Icon/weather icon/feature/exit.svg" className={`w-10 h-10 ${!isDarkMode ? "invert":""}`} alt="close" />
               </button>
     
               <h2 className="text-2xl font-bold text-center mb-6 border-b-2 border-dashed pb-3">
@@ -103,18 +98,30 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                 </div>
     
               </div>
-    
-             { chatType === "public" && <div className="flex text-nowrap justify-center gap-10 mt-6">
-                <button
-                  onClick={()=>{}}
-                  className={`px-6 py-2 rounded-xl  border-b-6 font-bold bg-emerald-400 border-b-emerald-600
-                    hover:opacity-80 hover:translate-y-1 hover:border-b-4
-                    
-                    active:border-b-0 active:translate-y-2 active:scale-95 transition-all duration-300`}
-                >
-                  Chat This User
-                </button>
-              </div>}
+             
+             <div className="flex text-nowrap justify-center gap-10 mt-6">
+                {chatType === "public" && (
+                  isFriend ? (
+                    <button
+                      onClick={() => { playAnimeClick(); onSelectUser(); }}
+                      className="px-6 py-2 rounded-xl border-b-6 font-bold bg-emerald-400 border-b-emerald-600
+                        hover:opacity-80 hover:translate-y-1 hover:border-b-4
+                        active:border-b-0 active:translate-y-2 active:scale-95 transition-all duration-300"
+                    >
+                      Chat This User
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => { playAnimeClick(); onAddUser(); }}
+                      className="px-6 py-2 rounded-xl border-b-6 font-bold bg-cyan-500 border-b-cyan-700 text-white
+                        hover:opacity-80 hover:translate-y-1 hover:border-b-4
+                        active:border-b-0 active:translate-y-2 active:scale-95 transition-all duration-300"
+                    >
+                      Add User
+                    </button>
+                  )
+                )}
+              </div>
             </div>
           
           </div>

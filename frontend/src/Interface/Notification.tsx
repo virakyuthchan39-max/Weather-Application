@@ -147,8 +147,8 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
             Notifications
             <img src ={!isDarkMode ? "/Icon/weather icon/feature/darkmode/notification_white.svg":"/Icon/weather icon/feature/daymode/notification_black.svg"} className="w-8 h-8 ml-2" alt="Notification icon" />
           </h2>
-          <button onClick={() => { playAnimeClick(); onClose(); }} className="text-2xl font-bold hover:text-red-500 active:scale-90 transition-transform">
-              <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8 ml-2" alt="Close icon" />
+          <button onClick={() => { playAnimeClick(); onClose(); }} className="text-2xl font-bold hover:text-red-500 active:scale-90 cursor-pointer transition-transform">
+              <img src="/Icon/weather icon/feature/exit.svg" className={` ${!isDarkMode ? "invert":""} w-10 h-10 ml-2`} alt="Close icon" />
           </button>
         </div>
 

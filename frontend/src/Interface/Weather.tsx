@@ -6,7 +6,7 @@ import Background,{getWeatherIcon} from "./Background";
 import Notification from './Notification.tsx';
 import { fetchWeather } from '../Effect_Service/Api/service/open_weather.tsx';
 import { useWeatherService} from "./weather_service";
-import { playButtonSound,playAnimeClick,playSlideOn,playSlideOff} from '../Effect_Service/sound_effect';
+import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound,} from '../Effect_Service/sound_effect';
 import { WeatherMusicPlay } from '../Effect_Service/background_music';
 import MusicList,{ALL_TRACKS} from '../Interface/weather/music_list';
 // favorite_list called
@@ -249,12 +249,22 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
       setMile(false);
     }
   }
-  const handleEffectClick = () =>{
-    if(!isEffectOn) playSlideOff();
-    setEffectOn((prev) => !prev)
-    playSlideOn()
+  const handleEffectClick = () => {
+  const next = !isEffectOn;
+  setEffectOn(next);
 
-}
+  if (next) {
+    // turning ON → resume
+    setSoundEffectsEnabled(true);
+    playSlideOn();               // feedback tone
+  } else {
+    // turning OFF → pause immediately
+    playSlideOff();              // short "off" click
+    setSoundEffectsEnabled(false);
+    stopCurrentSfx();            // kill the slide-off sound right away
+    stopWeatherSound();          // also stop background weather SFX if any
+  }
+};
   const handleModeClick = () =>{
     if(isDarkMode) playSlideOn()
     setIsDarkMode(!isDarkMode);

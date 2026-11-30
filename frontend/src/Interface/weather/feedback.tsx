@@ -162,7 +162,7 @@ const Feedback: React.FC<FeedbackProps> = ({ isOpen, onClose, isDarkMode, user }
             onClick={handleClose}
             className="absolute top-3 right-3 cursor-pointer hover:scale-90 active:scale-80 transition-transform"
           >
-            <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close" />
+            <img src="/Icon/weather icon/feature/exit.svg" className={`w-10 h-10 ${!isDarkMode ? "invert":""}`} alt="close" />
           </button>
 
           <h2 className="text-2xl font-bold text-center mb-6 border-b-2 border-dashed pb-3">
@@ -206,7 +206,7 @@ const Feedback: React.FC<FeedbackProps> = ({ isOpen, onClose, isDarkMode, user }
                   onClick={() => { playButtonSound(); setImage(""); }}
                   className="absolute -top-2 -right-2 cursor-pointer bg-red-600 rounded-full w-6 h-6 flex items-center justify-center shadow-lg hover:scale-110 active:scale-90 transition-transform"
                 >   
-                  <img src="/Icon/weather icon/feature/red_cross.svg" className="w-4 h-4" alt="delete button"/>
+                  <img src="/Icon/weather icon/feature/red_cross.svg" className="w-4 h-4 invert-50" alt="delete button"/>
                 </button>
               </div>
             )}

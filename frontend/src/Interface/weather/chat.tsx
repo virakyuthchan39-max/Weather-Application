@@ -44,7 +44,9 @@ export default function ChatRoom({
   const [showUserInfo,setUserInfo] = useState<boolean>(false);
   const [showInfoMenu,setInfoMenu] = useState<boolean>(false);
   const [selectedUserInfo, setSelectedUserInfo] = useState<ChatUserInfo | null>(null);
-
+ useEffect(() => {
+    console.log(showInfoMenu);
+  }, [showInfoMenu]);
 
   const [friendResults, setFriendResults] = useState<ChatUser[]>([]); // friend search
   const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});  // Mute user
@@ -426,6 +428,8 @@ const handleClearHistory = async () => {
           console.error(err);
         }
       };
+      const [isDelete,setIsDelete] = useState<boolean>(false);
+      const [showDelete,setShowDelete] = useState<boolean>(false);
       const handleDeletePrivate = async () => {
         playAnimeClick();
         if (!receiverId) return;
@@ -435,6 +439,8 @@ const handleClearHistory = async () => {
           setChatUsers((prev) => prev.filter((u) => u.user_id !== receiverId));
           setReceiverId('');
           setMessages([]);
+          setShowDelete(false);
+          setIsDelete(false);
         } catch (err) {
           console.error(err);
         }
@@ -451,7 +457,6 @@ const handleClearHistory = async () => {
           setSelectedUserInfo(null);
         }
       };
-
   if(!isOpen) return null
   return (
     <div onClick={() => {
@@ -541,9 +546,19 @@ const handleClearHistory = async () => {
               ) : (
                 friendSearchQuery.trim() &&
                 friendResults.length === 0 && (
-                  <p className="text-center text-md text-white opacity-50 my-5 italic mt-6">
-                    No friends found.
-                  </p>
+                   <div className="flex flex-col scale-60 relative -top-20 items-center justify-center h-full"> 
+                      <picture>
+                          <source srcSet="/Background/feature/weather/avif/no_friend.avif" type="image/avif" />
+                          <source srcSet="/Background/feature/weather/webp/no_friend.webp" type="image/webp" />
+                          <img 
+                            src="/Background/feature/weather/webp/no_friend.webp" 
+                            alt="anime girl dissapoint mark" 
+                            className= {`w-50 opacity-30 drop-shadow-lg/20  h-50 scale-125 object-contain 
+                            `}
+                        />
+                       </picture>
+                       <p className="text-center text-2xl opacity-50 italic relative top-10">No Friends Found!</p>
+                  </div>
                 )
               )}   
             {/* Search results or user list */}
@@ -630,9 +645,16 @@ const handleClearHistory = async () => {
             : 'Select a user'}
       </span>
 
-      <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
-        {chatType.toUpperCase()}
-      </span>
+      {currentChatUser && chatType === 'private' && (
+        <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
+          {chatType.toUpperCase()}
+        </span>
+      )}
+      {chatType === 'public' && (
+        <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
+          {chatType.toUpperCase()}
+        </span>
+      )}
 
       {chatType === 'public' && (
         <span className="text-sm text-emerald-400 block text-left mx-2 px-3 py-1 bg-emerald-400/40 rounded-md">
@@ -657,27 +679,27 @@ const handleClearHistory = async () => {
             className={`animate-modal-pop absolute right-0 top-8 z-300 w-44 rounded-xl shadow-2xl border-2 p-2 flex flex-col gap-1
               ${!isDarkMode ? 'bg-black text-white border-gray-700' : 'bg-white text-black border-gray-300'}`}
           >
-            <button type="button" onClick={handleToggleMute} className="text-left px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+            <button type="button" onClick={handleToggleMute} className="text-left cursor-pointer px-3 py-2 rounded-lg cursor-pointer font-bold text-sm truncate hover:bg-cyan-500/20">
               {mutedFriends[receiverId] ? 
               <span className = "flex ">Unmute
-                   <img src="/Icon/weather icon/feature/daymode/muted_black.svg" className={`h-4 w-4 scale-200 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
+                   <img src="/Icon/weather icon/feature/daymode/muted_black.svg" className={`h-4 w-4 cursor-pointer scale-200 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
               </span>
                :
                <span className ="flex">Mute
-                      <img src="/Icon/weather icon/feature/daymode/unmuted_black.svg" className={`h-4 w-4 scale-200 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
+                      <img src="/Icon/weather icon/feature/daymode/unmuted_black.svg" className={`h-4 w-4 cursor-pointer scale-200 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
               </span>}
             </button>
-            <button type="button" onClick={handleClearHistory} className="text-left flex px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
-              Clear History <img src="/Icon/weather icon/feature/clear_history.svg" className={`h-4 w-4 ml-0.5 scale-160 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
+            <button type="button" onClick={handleClearHistory} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+              Clear History <img src="/Icon/weather icon/feature/clear_history.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-160 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
             </button>
-            <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentChatUser?.user_id || ""),setInfoMenu((p) => !p)}} className="text-left flex px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
-              Info <img src="/Icon/weather icon/feature/darkmode/detail_white.svg" className={`h-4 w-4 ml-0.5 scale-180 pt-1 relative left-2 bottom-0.5 ${isDarkMode ? "invert":""}`}/>
+            <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentChatUser?.user_id || ""),setInfoMenu((p) => !p)}} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+              Info <img src="/Icon/weather icon/feature/darkmode/detail_white.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-180 pt-1 relative left-2 bottom-0.5 ${isDarkMode ? "invert":""}`}/>
               
                 
            
             </button>
-            <button type="button" onClick={handleDeletePrivate} className="flex text-left px-3 py-2 rounded-lg font-bold text-sm text-red-500 truncate hover:bg-red-500/20">
-              Delete Chat
+            <button type="button" onClick={() => { playAnimeClick(); setShowDelete(true); }} className="flex cursor-pointer text-left px-3 py-2 rounded-lg font-bold text-sm text-red-500 truncate hover:bg-red-500/20">
+                   Delete Chat
                   <img src="/Icon/weather icon/feature/trash.svg" className={`h-4 w-4 scale-190 pt-1 relative left-2 bottom-0.5 `}/>
             </button>
           </div>
@@ -729,13 +751,25 @@ const handleClearHistory = async () => {
     onClick={() => { playButtonSound(); onClose(); }}
     className="cursor-pointer right-5 absolute top-3 hover:scale-90 transition-transform max-[700px]:z-50 max-[700px]:right-4"
   >
-    <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close icon" />
+    <img src="/Icon/weather icon/feature/exit.svg" className={`w-10 h-10 ${!isDarkMode ? "invert":""}`} alt="close icon" />
   </button>
 </div>
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
             {visibleMessages.length === 0 && (
-              <p className="text-center text-2xl opacity-50 italic relative top-70">No messages yet.</p>
+              <div className="flex flex-col items-center justify-center h-full"> 
+                    <picture>
+                        <source srcSet="/Background/feature/weather/avif/not_found_notif.avif" type="image/avif" />
+                        <source srcSet="/Background/feature/weather/webp/not_found_notif.webp" type="image/webp" />
+                        <img 
+                          src="/Background/feature/weather/webp/not_found_notif.webp" 
+                          alt="anime girl dissapoint mark" 
+                          className= {`w-50 opacity-30 drop-shadow-lg/20  h-50 scale-125 object-contain 
+                          `}
+                        />
+                    </picture>
+                    <p className="text-center text-2xl opacity-50 italic relative top-10">No messages yet.</p>
+              </div>
             )}
             {visibleMessages.map((msg) => {
               const isMine = msg.sender_id === currentUserId && !msg.isSystem;
@@ -834,7 +868,57 @@ const handleClearHistory = async () => {
             </button>
           </form>
         </div>
-
+        {showDelete && (
+                <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
+                  <div className={`p-8 rounded-2xl shadow-2xl max-w-lg w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
+                    <h3 className="text-xl block font-bold mb-6 text-center 
+                     max-[700px]:text-lg">
+                      Are you sure you want to delete your friend's chat?
+                      <picture>
+                          <source srcSet="/Background/feature/weather/avif/delete_friend.avif" type="image/avif" />
+                          <source srcSet="/Background/feature/weather/webp/delete_friend.webp" type="image/webp" />
+                          <img 
+                            src="/Background/feature/weather/webp/delete_friend.webp" 
+                            alt="anime girl calling icon" 
+                            loading="lazy"
+                            className="w-30 opacity-80 relative drop-shadow-lg/20 scale-140 my-15 drop-shadow-blue-400 top-0 left-[35%] h-30 object-contain 
+                            max-[500px]:left-[30%]" 
+                          />
+              
+                    </picture>
+                      <span className = "block text-red-500 my-2 text-sm">
+                      The data might be vanishing during chatting execution
+                      </span>
+                    </h3>
+                    
+                    <div className="flex justify-center cursor-pointer gap-20">
+                      <button 
+                        disabled={isDelete}
+                        onClick={() => {playButtonSound(); setIsDelete(true); handleDeletePrivate();}}
+                        className=" px-8 py-2 rounded-xl bg-red-600 border-b-8 border-red-900   text-white font-bold transition-all duration-300 active:scale-95
+                        hover:bg-red-500 hover:border-b-7 hover:translate-y-1
+                        active:border-b-0 active:text-blue-500 active:translate-y-2
+                        disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {isDelete ? "Working...":"Yes"}
+                      </button>
+                      <button 
+                        onClick={() => { playButtonSound(); setShowDelete(false); setIsDelete(false);}}
+                        className={`px-8 py-2 rounded-xl font-bold transition-all duration-200 active:scale-95
+                           ${isDarkMode ? "bg-gray-900 border-b-8 border-black  hover:bg-gray-600 text-white \
+                            hover:border-b-7 hover:translate-y-1 \
+                            active:border-b-0 active:text-blue-500 active:translate-y-2" 
+                            : 
+                            "bg-gray-50 border-b-8 border-gray-500 hover:bg-gray-400 text-black  \
+                            hover:border-b-7 hover:translate-y-1 \
+                            active:border-b-0 active:text-blue-500 active:translate-y-2"}`}
+                      >
+                        No
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}      
         {/* ==================== ADD USER MODAL ==================== */}
         {showAddModal && (
           <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/70 backdrop-blur-sm">
@@ -924,22 +1008,36 @@ const handleClearHistory = async () => {
           </div>
         )}
       </div>
-      {chatType === "public" && selectedUserInfo && (
-        <ChatPersonal
-          isDarkMode={isDarkMode}
-          user={selectedUserInfo}
-          chatType="public"
-          onClose={() => { setUserInfo(false); setSelectedUserInfo(null); }}
-          isOpen={showUserInfo}
-        />
-      )}
-      {chatType === "private" && selectedUserInfo && showInfoMenu && <ChatPersonal
-            isDarkMode={isDarkMode}
-            user={selectedUserInfo}
-            chatType="private"
-            onClose={() => { setUserInfo(false); setSelectedUserInfo(null);}}
-            isOpen={showUserInfo}
-          />}
+     {selectedUserInfo && (
+  <ChatPersonal
+    isDarkMode={isDarkMode}
+    user={selectedUserInfo}
+    chatType={chatType}
+    isFriend={chatUsers.some((u) => u.user_id === selectedUserInfo.user_id)}
+    onSelectUser={() => {
+      const target = chatUsers.find((u) => u.user_id === selectedUserInfo.user_id);
+      if (target) {
+        handleSelectUser(target);
+        setUserInfo(false);
+        setSelectedUserInfo(null);
+      }
+    }}
+    onAddUser={() => {
+      handleAddUser({
+        user_id: selectedUserInfo.user_id,
+        user_name: selectedUserInfo.user_name,
+        profile: selectedUserInfo.profile,
+        gmail: selectedUserInfo.gmail,
+        account_type: selectedUserInfo.account_type,
+        region: selectedUserInfo.region,
+      } as ChatUser);
+      setUserInfo(false);
+      setSelectedUserInfo(null);
+    }}
+    onClose={() => { setUserInfo(false); setSelectedUserInfo(null); }}
+    isOpen={showUserInfo}
+  />
+)}
     </div>
   );
 }

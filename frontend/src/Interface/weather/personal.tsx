@@ -117,7 +117,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
             onClick={handleClose}
             className="absolute top-3 right-3 cursor-pointer hover:scale-90 active:scale-80 transition-transform"
           >
-            <img src="/Icon/weather icon/feature/red_cross.svg" className="w-8 h-8" alt="close" />
+            <img src="/Icon/weather icon/feature/exit.svg" className={`w-10 h-10 ${!isDarkMode ? "invert":""}`} alt="close" />
           </button>
 
           <h2 className="text-2xl font-bold text-center mb-6 border-b-2 border-dashed pb-3">
