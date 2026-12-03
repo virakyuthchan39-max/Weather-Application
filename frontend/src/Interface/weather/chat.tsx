@@ -89,6 +89,7 @@ export default function ChatRoom({
   // Click outside → close
   useEffect(() => {
     if (!isOpen) return;
+    console.log(connected)
     const handleClickOutside = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
         onClose();
