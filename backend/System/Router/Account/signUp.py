@@ -6,7 +6,7 @@ from datetime import datetime,timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import UserSignIn
-from Database.model_application import PersonalInfo,PersonalSong
+from Database.model_application import ChatAddedUser, PersonalInfo,PersonalSong
 from Database.database import get_session
 
 from Security.Encryption.hash import hash_password
@@ -129,6 +129,18 @@ async def Create_User(
             )    
        db.add(add_user_Personal)
        await db.commit()
+    # ✅ Auto-register in ChatAddedUser
+    existing_chat_user = (await db.scalars(
+        select(ChatAddedUser).where(ChatAddedUser.user_id == str(add_user_db.id))
+    )).first()
+    if not existing_chat_user:
+        db.add(ChatAddedUser(
+            user_id=str(add_user_db.id),
+            user_name=add_user_db.full_name,
+            gmail=add_user_db.gmail,
+            account_type="Regular",
+        ))
+        await db.commit()   
     dicts={
            "sub": str(add_user_db.id),
             "gmail": add_user_db.gmail,

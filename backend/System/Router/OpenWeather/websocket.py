@@ -1,4 +1,6 @@
 # websocket.py
+from operator import add
+
 from fastapi import APIRouter
 from fastapi.websockets import WebSocket, WebSocketDisconnect
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -26,8 +28,11 @@ async def _save_message(db: AsyncSession, data: dict) -> None:
         content=data["content"],
         message_type="private" if data.get("receiver") else "public",
         created_at=data["timestamp"],
+        created_at_iso=datetime.now(timezone.utc).fromisoformat(),
         sender_account_type=data.get("sender_account_type", "Regular"),
-        sender_profile=data.get("sender_profile") or "",   
+        sender_profile=data.get("sender_profile") or "",  
+        sender_gmail=data.get("sender_gmail") or "",
+        is_read=data.get("is_read", False)
     )
     db.add(msg)
     await db.commit()
@@ -55,28 +60,36 @@ async def _touch_thread(db: AsyncSession, a_id: str, b_id: str, preview: str) ->
     thread = (await db.scalars(
         select(ChatPrivateThread).where(ChatPrivateThread.pair_key == pair)
     )).first()
+
     if thread:
         thread.last_message = preview
         thread.last_message_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         db.add(thread)
         await db.commit()
+  
 
 
 async def _register_online(db: AsyncSession, user_id: str, user_name: str,gmail: str = "",account_type:str = "Regular") -> None:
     added = (await db.scalars(
         select(ChatAddedUser).where(ChatAddedUser.user_id == user_id)
     )).first()
+    user_name_query = (await db.scalars(
+        select(PersonalInfo).where((PersonalInfo.gmail == gmail) & (PersonalInfo.account_type == account_type.title()))
+    )).first()
     if not added:
-        db.add(ChatAddedUser(user_id=user_id, user_name=user_name,gmail=gmail,account_type=account_type))
+        db.add(ChatAddedUser(user_id=user_id, user_name=user_name_query.full_name if user_name_query else user_name,gmail=gmail,account_type=account_type))
         await db.commit()
-
+    else: 
+         added.user_name = user_name_query.full_name if user_name_query else user_name
+         db.add(added)
+         await db.commit()
     online = (await db.scalars(
         select(ChatOnlineUser).where(ChatOnlineUser.user_id == user_id)
     )).first()
     if not online:
-        db.add(ChatOnlineUser(user_id=user_id, user_name=user_name,account_type=account_type,gmail=gmail))
+        db.add(ChatOnlineUser(user_id=user_id, user_name=user_name_query.full_name if user_name_query else user_name,account_type=account_type,gmail=gmail))
     else:
-        online.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+        online.last_seen = datetime.now(timezone.utc).fromisoformat()
         db.add(online)
     await db.commit()
 
@@ -127,7 +140,9 @@ async def websocket_endpoint(
                     content=data["content"],
                     receiver=data.get("receiver"),
                     sender_profile=sender_profile,
-                    sender_account_type=account_type
+                    sender_account_type=account_type,
+                    sender_gmail=gmail,
+                    is_read=data.get("is_read", False)
                 )
 
                 await _save_message(db, payload)

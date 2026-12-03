@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select, delete
+from sqlmodel import select,or_
 from Service.favorite_list import verify_user
 from fastapi import APIRouter, status, Depends, HTTPException
 from typing import Annotated
@@ -99,13 +99,33 @@ async def delete_all_notifications(
     await verify_user(db_user, user_id, gmail, account_type)
     await return_username(db_user, user_id, gmail, account_type)
 
-    # Bulk delete all notifications matching the user's gmail
-    stmt_msg = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == gmail) & (NotificationMessage.account_type == account_type)))).all()
-    for item in stmt_msg:
-        item.notification_id=None
-        await db.delete(item)
-    stmt = (await db.scalars(select(NotificationUser).where(NotificationUser.gmail == gmail))).all()
-    for item in stmt: await db.delete(item) 
+    user_notifs = (
+        await db.scalars(
+            select(NotificationUser).where(NotificationUser.gmail == gmail)
+        )
+    ).all()
+    notif_ids = [n.notification_id for n in user_notifs]
+
+    # 2. Delete matching child NotificationMessage rows first
+    if notif_ids:
+        child_msgs = (
+            await db.scalars(
+                select(NotificationMessage).where(
+                    or_(
+                        NotificationMessage.notification_id.in_(notif_ids),
+                        NotificationMessage.gmail == gmail,
+                    )
+                )
+            )
+        ).all()
+        for msg in child_msgs:
+            await db.delete(msg)
+        await db.flush()
+
+    # 3. Delete parent NotificationUser rows
+    for notif in user_notifs:
+        await db.delete(notif)
+
     await db.commit()
 
     return DeleteResponse(detail=f"All notifications for {gmail} have been deleted successfully✅ !")

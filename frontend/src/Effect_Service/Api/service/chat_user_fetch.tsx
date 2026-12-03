@@ -25,20 +25,43 @@ export async function fetchChatUsers(userId: string): Promise<ChatUser[]> {
     headers: { "Content-Type": "application/json" },
   });
   if (!res.ok) throw new Error("Failed to fetch chat users");
-  return res.json();
+  
+  const data=  res.json();
+  return data 
 }
 
 export async function searchChatUsers(
   query: string,
+  userId: string,
   userGmail?: string,
   userAccountType?: string
 ): Promise<ChatUser[]> {
-  const res = await fetch(`${BASE_URL}/chat/search?query=${encodeURIComponent(query)}&gmail=${userGmail}&account_type=${userAccountType}`, {
+  const res = await fetch(`${BASE_URL}/chat/search?query=${encodeURIComponent(query)}&gmail=${userGmail}&account_type=${userAccountType}&user_id=${userId}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   });
   if (!res.ok) throw new Error("Failed to search users");
   return res.json();
+}
+
+interface MuteChatParams {
+  user_id: string,
+  target_id: string,
+  mute: boolean
+}
+interface MuteChat{
+  is_mute:boolean
+}
+export async function MuteChat(
+  data:MuteChatParams
+): Promise<MuteChat> {
+  const res = await fetch(`${BASE_URL}/chat/mute`, {
+    method: "PATCH" ,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error("Failed to search users");
+  return res.json()
 }
 
 
@@ -124,13 +147,20 @@ export async function onlineUser(): Promise<UserOnline> {
 // Fetch private chat history between two users
 export async function fetchPrivateHistory(
   userA: string,
-  userB: string
+  userB: string,
+  account_type:string,
+  gmail:string,
+  readerId: string, 
 ): Promise<any[]> {
   const res = await fetch(
-    `${BASE_URL}/chat/history?user_a=${userA}&user_b=${userB}`,
+    `${BASE_URL}/chat/history?user_a=${userA}&user_b=${userB}&account_type=${account_type}&gmail=${gmail}&reader_id=${readerId}`,
     {
       method: "GET",
-      headers: { "Content-Type": "application/json" },
+     headers: {
+        "Content-Type": "application/json",
+        ...(account_type ? { "X-Account-Type": account_type } : {}),
+        ...(gmail ? { "X-Gmail": gmail } : {}),
+      },
     }
   );
   if (!res.ok) throw new Error("Failed to fetch history");
@@ -138,8 +168,8 @@ export async function fetchPrivateHistory(
 }
 
 // Fetch public chat history
-export async function fetchPublicHistory(): Promise<any[]> {
-  const res = await fetch(`${BASE_URL}/chat/public_history`, {
+export async function fetchPublicHistory(reader_id:string): Promise<any[]> {
+  const res = await fetch(`${BASE_URL}/chat/public_history?reader_id=${reader_id}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   });
@@ -176,6 +206,7 @@ export interface ChatUserInfo {
   bio: string;
   region: string;
   create_at: string;
+  create_at_iso:string;
   is_add: boolean;
 }
 
@@ -185,5 +216,47 @@ export async function fetchChatUserInfo(userId: string): Promise<ChatUserInfo> {
     headers: { "Content-Type": "application/json" },
   });
   if (!res.ok) throw new Error("Failed to fetch user info");
+  return res.json();
+}
+
+export interface LastChatUser {
+  last_message: string;
+  last_message_at: string;
+  last_sender_id: string;
+  is_read: boolean
+}
+
+export async function fetchLastChatUser(user_a: string, user_b: string): Promise<LastChatUser> {
+  const res = await fetch(`${BASE_URL}/chat/last_message?user_a=${encodeURIComponent(user_a)}&user_b=${encodeURIComponent(user_b)}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch last chat user");
+  return res.json();
+}
+
+export interface PublicReadRow {
+  message_id: number;
+  read_count: number;
+  is_read_by_anyone: boolean;
+}
+
+export async function fetchPublicReads(userId: string): Promise<PublicReadRow[]> {
+  const res = await fetch(`${BASE_URL}/chat/public_reads?user_id=${userId}`);
+  if (!res.ok) throw new Error("Failed to fetch public reads");
+  return res.json();
+}
+
+export interface LastPublic {
+  last_message: string;
+  last_message_at: string;
+  last_sender_id: string;
+  last_sender_name:string;
+  is_read: boolean;
+}
+
+export async function fetchLastPublic(userId: string): Promise<LastPublic> {
+  const res = await fetch(`${BASE_URL}/chat/last_public?user_id=${userId}`);
+  if (!res.ok) throw new Error("Failed to fetch last public");
   return res.json();
 }

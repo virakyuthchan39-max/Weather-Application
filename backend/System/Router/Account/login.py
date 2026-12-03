@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import UserLogin, UserSignIn
-from Database.model_application import PersonalInfo,PersonalSong
+from Database.model_application import ChatAddedUser, PersonalInfo,PersonalSong
 from Database.database import get_session
 
 # security
@@ -126,7 +126,17 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
             )    
        db.add(add_user_Personal)
        await db.commit()        
-       
+    existing_chat_user = (await db.scalars(
+        select(ChatAddedUser).where(ChatAddedUser.user_id == str(final_query.id))
+    )).first()
+    if not existing_chat_user:
+        db.add(ChatAddedUser(
+            user_id=str(final_query.id),
+            user_name=final_query.full_name,
+            gmail=final_query.gmail,
+            account_type="Regular",
+        ))
+        await db.commit()       
     # ៤. បង្កើត Token
     token_data = {
     "sub": str(target_user.id),

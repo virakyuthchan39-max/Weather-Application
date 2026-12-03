@@ -15,10 +15,13 @@ export interface ChatMessage {
   sender_name: string;
   receiver_id: string | null;
   content: string;
-  timestamp: string;
+  created_at: string;
   sender_profile: string;
   sender_account_type: string;
   isSystem?: boolean;
+  sender_gmail: string;
+  is_read: boolean;
+  created_at_iso:string;
 }
 
 export function createChatSocket(
@@ -42,17 +45,20 @@ export function createChatSocket(
     let payload: any;
     try { payload = JSON.parse(event.data); } catch { return; }
     if (payload.kind === "online_users") return;
-
+    console.log(`Time: ${payload.create_at}`);
     const incoming: ChatMessage = {
       id: `${payload.timestamp ?? Date.now()}-${payload.sender}-${Math.random().toString(36).slice(2, 8)}`,
       sender_id: payload.sender,
       sender_name: payload.sender_name || payload.sender,
       receiver_id: payload.receiver ?? null,
+      created_at_iso: payload.created_at_iso ?? "",
       content: payload.content,
-      timestamp: payload.timestamp ?? new Date().toISOString(),
+      created_at: payload.created_at,
       isSystem: payload.type === "system",
       sender_account_type: payload.sender_account_type ?? "",
       sender_profile: payload.sender_profile,
+      sender_gmail: payload.sender_gmail ?? "",
+      is_read: payload.is_read ?? false
     };
 
 

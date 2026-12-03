@@ -23,6 +23,7 @@ class OutgoingMessage(BaseModel):
     sender_name: str  = ""
     sender_profile: str = ""
     sender_account_type: str = "Regular"
+    sender_gmail: str = ""
 
 def _make_payload(
     msg_type: str,
@@ -31,6 +32,8 @@ def _make_payload(
     sender_profile: str = "",
     sender_account_type: str = "",
     sender_name: str = "Unknown",
+    sender_gmail: str = "",
+    is_read: bool = False,
     receiver: Optional[str] = None,
     
 ) -> dict:
@@ -42,7 +45,10 @@ def _make_payload(
         sender_name=sender_name,
         timestamp=_now_iso(),
         sender_profile=sender_profile,
-        sender_account_type=sender_account_type
+        sender_gmail=sender_gmail,
+        sender_account_type=sender_account_type,
+        is_read=is_read
+        
     ).model_dump()
 
 

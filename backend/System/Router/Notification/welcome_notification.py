@@ -108,7 +108,7 @@ async def send_welcome_notification(
         )
         db.add(new_notification)
         await db.flush()     
-        new_message = NotificationMessage(notification_id=notification_id, message=message)
+        new_message = NotificationMessage(notification_id=notification_id,gmail=gmail,account_type=account_type, message=message)
         db.add(new_message)
     await db.commit()
     result_response = Notification_Welcome(

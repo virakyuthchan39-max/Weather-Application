@@ -114,14 +114,15 @@ class ChatMessage(SQLModel, table=True):
     sender_id: Annotated[str, Field(index=True)]               # user.id as string
     sender_name: Annotated[str, Field(default="")]       
     sender_account_type: Annotated[str,Field(default="",index=True)]
+    sender_gmail: Annotated[str,Field(default="",index=True)]
     sender_profile: Annotated[str,Field(default="")] 
     receiver_id: Annotated[Optional[str], Field(default=None, index=True)]  # None → public
     receiver_name: Annotated[Optional[str], Field(default=None)]
-    
+    is_read: Annotated[bool,Field(default=False, index=True)]
     content: Annotated[str, Field(max_length=2000)]
     message_type: Annotated[str, Field(default="public", index=True)]  
-
     created_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    created_at_iso: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).isoformat())]
 
     is_deleted: Annotated[bool, Field(default=False, index=True)]
 
@@ -139,7 +140,7 @@ class ChatOnlineUser(SQLModel, table=True):
     user_name: Annotated[str, Field(default="")]
     gmail: Annotated[str,Field(default="")]
     account_type: Annotated[str, Field(default="")]
-
+    created_at_iso: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).isoformat())]
     connected_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     last_seen: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
 
@@ -162,7 +163,7 @@ class ChatPrivateThread(SQLModel, table=True):
     last_message: Annotated[Optional[str], Field(default=None)]
     last_message_at: Annotated[Optional[str], Field(default=None)]
     created_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
-
+    created_at_iso: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).isoformat())]
     is_archived: Annotated[bool, Field(default=False)]
 
 class ChatDeletedUser(SQLModel, table=True):
@@ -220,3 +221,11 @@ class ChatUserPublic(SQLModel, table=True):
     owner_id: Annotated[str, Field(index=True, unique=True)]
     public_muted: Annotated[bool, Field(default=False)]
     updated_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    
+class PublicMessageRead(SQLModel, table=True):
+    __tablename__ = "public_message_read"
+
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    message_id: Annotated[int, Field(index=True)]
+    reader_id: Annotated[str, Field(index=True)]
+    read_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]

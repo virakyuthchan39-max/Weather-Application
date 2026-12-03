@@ -5,7 +5,7 @@ interface ChatPersonalInfo {
   isOpen: boolean;
   onClose: () => void;
   isDarkMode: boolean;
-  chatType: "public" | "private";
+  chatType: "public" | "private" | "select";
   isFriend: boolean;
   onSelectUser: () => void;
   onAddUser: () => void;
@@ -64,7 +64,6 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                    border-cyan-400 drop-shadow-cyan-500 shadow-lg/70 mb-3`}
                 />
                 <p className="text-md opacity-90 mb-5">{user.user_name}</p>
-                <p className="text-md opacity-70">{user.gmail}</p>
               </div>
     
               <div className={`rounded-xl p-4 mb-4 ${isDarkMode ? "bg-gray-200" : "bg-gray-800"}`}>

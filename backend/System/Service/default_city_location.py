@@ -54,7 +54,7 @@ async def get_default_location(request: Request,db: Annotated[AsyncSession,Depen
             print(f"Error fetching location: {e}")
     else:
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient() as client:
                 res = await client.get(f"https://ipwho.is/{user_ip}")
                 
                 if res.status_code == status.HTTP_200_OK:
