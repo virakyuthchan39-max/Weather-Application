@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect,useContext, useState, useRef,useMemo} from 'react';
 import { playButtonSound, playAnimeClick } from '../../Effect_Service/sound_effect';
-import { createChatSocket, type ChatMessage } from '../../Effect_Service/Api/service/chat_fetch';
+import {  type ChatMessage } from '../../Effect_Service/Api/service/chat_fetch';
 import  ChatPersonal  from './chat_personal';
-
+import { ChatSocketContext } from './chatSocketProvider';
 import {
   MuteChat,
   fetchChatUsers,
@@ -13,7 +13,7 @@ import {
   addChatUser,
   fetchPrivateHistory,
   fetchPublicHistory,
-  muteChatUser,
+  toggleOnline,
   clearPrivateHistory,
   deletePrivateChat,
   fetchPublicMute,
@@ -23,35 +23,39 @@ import {
   fetchLastChatUser,
   fetchLastPublic,
 } from '../../Effect_Service/Api/service/chat_user_fetch';
+
 interface ChatRoomProps {
+  error: string;
   isOpen: boolean;
   onClose: () => void;
   isDarkMode: boolean;
   currentUserId: string;
-  currentUserName: string;
   userProfile: string
   userGmail: string;
   userAccountType: string;
+  onUnreadChange?: (hasUnread: boolean) => void
 }
 
 export default function ChatRoom({
-  isOpen, onClose, isDarkMode, currentUserId, currentUserName,userProfile,userGmail,userAccountType
+  isOpen, onClose, isDarkMode,error, currentUserId,userProfile,userGmail,userAccountType, onUnreadChange
 }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
-  const [chatType, setChatType] = useState<'public' | 'private' | "select">('select');
-  const [receiverId, setReceiverId] = useState('');
-  const [connected, setConnected] = useState(false);
+  const [infoMenu,setInfoMenu] = useState<boolean>(false)
+  const [chatType, setChatType] = useState<'public' | 'private' | "select">(() => ('select'));
+const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
+  const [receiverId, setReceiverId] = useState(() => localStorage.getItem('last_receiver_id') || '');
+  const [receiverAccountType, setReceiverAccountType] = useState(() => localStorage.getItem('last_receiver_account_type') || '');   // ✅ ថ្មី
   const [showOptions, setShowOptions] = useState(false); // show the container of optioinal
   const [showUserInfo,setUserInfo] = useState<boolean>(false);
-  const [showInfoMenu,setInfoMenu] = useState<boolean>(false);
   const [selectedUserInfo, setSelectedUserInfo] = useState<ChatUserInfo | null>(null);
- useEffect(() => {
-    console.log(showInfoMenu);
-  }, [showInfoMenu]);
+  useEffect(()=>{
+    console.log(infoMenu)
+  },[infoMenu])
 
-  const [friendResults, setFriendResults] = useState<ChatUser[]>([]); // friend search
-  const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});  // Mute user
+   const [friendResults, setFriendResults] = useState<ChatUser[]>([]); // friend search
+  const mutedKey = (userId: string, accType: string) =>
+  `${userId}_${accType.trim().toLowerCase()}`; // Mute user
   const [publicMuted, setPublicMuted] = useState(false); // mute public
   const [friendSearchQuery, setFriendSearchQuery] = useState<string>("")
   const [isSearchingFriends, setIsSearchingFriends] = useState(false); // is finding friend
@@ -65,7 +69,7 @@ export default function ChatRoom({
   const [lastPublicContent, setLastPublicContent] = useState<string>("");
   const [lastPublicSenderName, setLastPublicSenderName] = useState("");
   const [lastPublicSenderId, setLastPublicSenderId] = useState("");
-  const [lastPublicReadByMe, setLastPublicReadByMe] = useState(true);
+
   const [lastPublicReadByAnyone, setLastPublicReadByAnyone] = useState(false);
 
   const lastPublicIsMine = lastPublicSenderId === currentUserId;
@@ -75,21 +79,59 @@ export default function ChatRoom({
 
   const boxRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const socketRef = useRef<ReturnType<typeof createChatSocket> | null>(null);
- 
+  const ctx = useContext(ChatSocketContext);
+  if (!ctx) throw new Error("ChatRoom must be used inside <ChatSocketProvider>");
+  const {messages:socketMessages,socketRef,connected} = ctx;
+  const toMs = (s?: string) => {
+      if (!s) return 0;
+      const t = new Date(s).getTime();
+      return Number.isNaN(t) ? 0 : t;
+    };
+
+ const msgKey = (m: ChatMessage) =>
+  `k:${m.sender_id}|${(m.sender_account_type ?? "").toLowerCase()}|${m.receiver_id ?? "null"}|${(m.receiver_account_type ?? "").toLowerCase()}|${m.content}`
+  useEffect(() => {
+  if (socketMessages.length === 0) return;
+     setMessages((prev) => {
+        const last = socketMessages[socketMessages.length - 1];
+        if (!last) return prev;
+
+        // ✅ រក temp message ដែលមាន content + sender + receiver ដូចគ្នា
+        const tempIdx = prev.findIndex((m) =>
+          m.id.startsWith("temp-") &&
+          m.sender_id === last.sender_id &&
+          (m.sender_account_type || "").toLowerCase() === (last.sender_account_type || "").toLowerCase() &&
+          m.receiver_id === last.receiver_id &&
+          (m.receiver_account_type || "").toLowerCase() === (last.receiver_account_type || "").toLowerCase() &&
+          m.content === last.content
+        );
+
+        if (tempIdx >= 0) {
+          // ✅ ជំនួស temp ដោយ echo (មាន id ពី DB)
+          const updated = [...prev];
+          updated[tempIdx] = last;
+          return updated;
+        }
+
+        // ✅ បើមិនមែន echo របស់ temp → បន្ថែមបើមិនស្ទួន
+        const seen = new Set(prev.map(msgKey));
+        if (seen.has(msgKey(last))) return prev;
+        return [...prev, last];
+      });
+    }, [socketMessages]);
+  
   useEffect(() => {
   if (!isOpen) return;
-    fetchPublicMute(currentUserId)
+    fetchPublicMute(currentUserId,userAccountType)
     .then((res) => setPublicMuted(res.public_muted))
     .catch((err) => console.error('Failed to load public mute:', err));
   
       
-}, [isOpen, currentUserId]);
+}, [isOpen, currentUserId,userAccountType]);
 
   // Click outside → close
   useEffect(() => {
     if (!isOpen) return;
-    console.log(connected)
     const handleClickOutside = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
         onClose();
@@ -101,15 +143,42 @@ export default function ChatRoom({
 
   // Load chat users list
   useEffect(() => {
-    if (!isOpen) return;
-    fetchChatUsers(currentUserId)
+
+    if (!isOpen) return
+      // const otherUser = chatUsers.find((u) => u.user_id == receiverId)
+      fetchChatUsers(currentUserId,userGmail,userAccountType)
       .then(setChatUsers)
       .catch((err) => console.error('Failed to load chat users:', err));
-  }, [isOpen, currentUserId]);
+  }, [isOpen,chatType]);
 
- 
-  const currentChatUser = chatUsers.find((u) => u.user_id === receiverId);
+  // active user online if they click chat button
+  useEffect(() => {
+  let cancelled = false;
 
+  const syncOnline = async () => {
+    try {
+      // isOpen = true → is_online = true; isOpen = false → is_online = false
+      await toggleOnline(userGmail, userAccountType, isOpen);
+      if (cancelled) return;
+
+      // ✅ refresh online count + each_user_online
+      const res = await onlineUser(userGmail, userAccountType);
+      if (!cancelled && res?.online_counted !== undefined) {
+        setOnlineCount(res.online_counted);
+      }
+    } catch (err) {
+      if (!cancelled) console.error("Failed to toggle online:", err);
+    }
+  };
+
+  syncOnline();
+
+  return () => {
+    cancelled = true;
+  };
+}, [isOpen, userGmail, userAccountType]);
+
+  const currentChatUser = chatUsers.find((u) => u.user_id === receiverId && u.account_type === receiverAccountType);
   const muteStateRef = useRef<{ friends: Record<string, boolean>; publicMuted: boolean }>({
       friends: {},
       publicMuted: false,
@@ -119,55 +188,7 @@ export default function ChatRoom({
       muteStateRef.current = { friends: mutedFriends, publicMuted };
     }, [mutedFriends, publicMuted]);
 
-  // Open / close WebSocket
-  useEffect(() => {
-    if (!isOpen) {
-      socketRef.current?.close();
-      socketRef.current = null;
-      setConnected(false);
-      return;
-    }
-    let cancelled = false;
-    const client = createChatSocket(
-      currentUserId,
-      userGmail,
-      userAccountType,
-      currentUserName,
-      (msg) => {
-        const incomingPublic = msg.receiver_id === null;
-         if (incomingPublic) {
-            setLastPublicContent(msg.content);
-            setLastPublicSenderName(msg.sender_name || msg.sender_id);
-            setLastPublicSenderId(msg.sender_id);
-            setLastPublicReadByMe(true);                      // we just saw it
-            setLastPublicReadByAnyone(msg.sender_id === currentUserId ? false : false);
-
-            
-          }
-        const isMuted = incomingPublic
-          ? muteStateRef.current.publicMuted
-          : muteStateRef.current.friends[msg.sender_id] === true;
-
-        if (!isMuted) {
-          playAnimeClick();
-        }
-        setMessages((prev) => [...prev, msg]);
-      },
-      (err) => { if (!cancelled) console.error(err); },
-      () => { if (!cancelled) setConnected(false); },   // ✅ ignore old
-    );
-
-    socketRef.current = client;
-    client.socket.addEventListener('open', () => {
-      if (!cancelled) setConnected(true);
-    });
-
-    return () => {
-      cancelled = true;          // ← cleanup សម្គាល់ថា effect នេះចាស់
-      client.close();
-      if (socketRef.current === client) socketRef.current = null;
-    };
-  }, [isOpen, currentUserId]);
+ 
 
   useEffect(() => {
   const trimmed = friendSearchQuery.trim();
@@ -245,18 +266,29 @@ export default function ChatRoom({
       clearTimeout(timer);
     };
   }, [showAddModal, userSearchQuery, userGmail, userAccountType]);
+
+  useEffect(() => {
+  const last = socketMessages[socketMessages.length - 1];
+  if (!last) return;
+  const incomingPublic = last.receiver_id === null;
+  if (!incomingPublic) return;
+
+  setLastPublicContent(last.content);
+  setLastPublicSenderName(last.sender_name || last.sender_id);
+  setLastPublicSenderId(last.sender_id);
+  setLastPublicReadByAnyone(false);   // overwritten by fetchLastPublic when you open public
+}, [socketMessages]);
+
    useEffect(() => {
       if (!isOpen) return;
 
       const load = async () => {
         try {
-          const res = await fetchLastPublic(currentUserId);
+          const res = await fetchLastPublic(currentUserId,userAccountType);
           setLastPublicContent(res.last_message || "");
           setLastPublicSenderName(res.last_sender_name || "");
           setLastPublicSenderId(res.last_sender_id || "");
-          setLastPublicReadByMe(
-            res.last_sender_id === currentUserId ? true : res.is_read === true
-          );
+  
           setLastPublicReadByAnyone(
             res.last_sender_id === currentUserId ? res.is_read === true : false
           );
@@ -266,7 +298,7 @@ export default function ChatRoom({
       };
 
       load();
-    }, [isOpen, currentUserId, chatType]);
+    }, [isOpen, currentUserId,userAccountType]);
   // Auto-scroll
   useEffect(() => {
 
@@ -275,14 +307,19 @@ export default function ChatRoom({
     }
   }, [messages]);
   const [lastChatMap, setLastChatMap] = useState<
-  Record<string, { message: string; at: string; sender_id: string; is_read: boolean }>
+  Record<string, { message: string; at: string; created_at_iso?: string; offset?: number;sender_id: string; is_read: boolean }>
 >({});
-  // Load history when switching
-  const [publicSendAt,setPublicSendAt] = useState<string>("")
-  useEffect(() => {
+  const [PublicSendAt,setPublicSendAt] = useState<string>("")
+  const [PublicSendOffset, setPublicSendOffset] = useState(0);
+
+ useEffect(() => {
   if (!isOpen || justClearedRef.current) return;
-  if (chatType === 'select') {                 
+  if (chatType === 'select') {
     setMessages([]);
+    return;
+  }
+  // ✅ បើ private តែគ្មាន receiverAccountType → រង់ចាំ
+  if (chatType === 'private' && (!receiverId.trim() || !receiverAccountType.trim())) {
     return;
   }
 
@@ -292,88 +329,90 @@ export default function ChatRoom({
     try {
       if (chatType === 'public') {
         const read_id = currentUserId;
-        const data = await fetchPublicHistory(read_id);
+        const data = await fetchPublicHistory(read_id, userAccountType);
         if (cancelled) return;
-       
+
         const mapped = data.map((m: any) => ({
-          id: `${m.id.toString()}`,
-          sender_id: m.sender_id,
-          sender_name: m.sender_name,
-          receiver_id: null,
-          content: m.content,
-          created_at: m.created_at,
-          isSystem: false,
-          sender_profile: m.sender_profile,
-          sender_account_type: m.sender_account_type,
-          sender_gmail: m.sender_gmail,
-          created_at_iso:m.created_at_iso,
-          is_read: m.is_read === true
-        }));
-     
-   
-     
-     
+            id: `${m.id}`,
+            sender_id: m.sender_id,
+            sender_name: m.sender_name,
+            receiver_id: m.receiver_id,
+            content: m.content,
+            created_at: m.created_at,
+            created_at_iso: m.created_at_iso,
+            offset: m.offset ?? 0,                
+            utc: m.utc ?? "",      
+            message_type: m.message_type ?? "private",              
+            isSystem: false,
+            sender_profile: m.sender_profile,
+            sender_account_type: m.sender_account_type,
+            sender_gmail: m.sender_gmail,
+            receiver_account_type: m.receiver_account_type,
+            is_read: m.is_read === true,
+            local_time: m.local_time ?? "",
+          }));
+
         setLastPublicContent(mapped.length > 0 ? mapped[mapped.length - 1].content : "");
-        setPublicSendAt(mapped.length > 0 ? mapped[mapped.length - 1].created_at_iso : "")
+        setPublicSendAt(mapped.length > 0 ? mapped[mapped.length - 1].created_at_iso : "");
+        setPublicSendOffset(mapped.length > 0 ? mapped[mapped.length - 1].offset ?? 0 : 0);
         setMessages((prev) => {
-  
-          const dbKeys = new Set(
-            mapped.map((m) => `${m.sender_id}|${m.receiver_id}|${m.content}`)
-          );
-          const extra = prev.filter((m) => {
-            const key = `${m.sender_id}|${m.receiver_id}|${m.content}`;
-            return !dbKeys.has(key);
-          });
-          return [...mapped, ...extra];
+          const dbKeys = new Set(mapped.map(msgKey));
+          const pending = prev.filter((m) => !dbKeys.has(msgKey(m)));
+          return [...mapped, ...pending];
         });
-      } else if (receiverId.trim()) {
-            const targetId = receiverId.trim();
-            const otherUser = chatUsers.find((u) => u.user_id === receiverId);
-            const [resMessage, historyData] = await Promise.all([
-              fetchLastChatUser(currentUserId, targetId),
-              fetchPrivateHistory(currentUserId, targetId,otherUser?.account_type ?? "",otherUser?.gmail ?? "",currentUserId),
-            ]);
+      }else {
+        const targetId = receiverId.trim();
+        const targetAcc = receiverAccountType.trim();
 
-            if (cancelled) return;
+        const otherUser = chatUsers.find(
+          (u) => u.user_id === targetId && u.account_type === targetAcc
+        );
 
-            // ✅ update map សម្រាប់ user នេះ
-            setLastChatMap((prev) => ({
-              ...prev,
-              [targetId]: {
-                message: resMessage.last_message || "",
-                at: resMessage.last_message_at || "",
-                sender_id: resMessage.last_sender_id || "",
-                is_read: resMessage.is_read === true
-              },
-            }));
-          
-            const mapped = historyData.map((m: any) => ({
-              id: `${m.id}`,
-              sender_id: m.sender_id,
-              sender_name: m.sender_name,
-              receiver_id: m.receiver_id,
-              content: m.content,
-              created_at: m.created_at,
-              isSystem: false,
-              created_at_iso:m.created_at_iso,
-              sender_profile: m.sender_profile,
-              sender_account_type: m.sender_account_type,
-              sender_gmail: m.sender_gmail,
-              is_read: m.is_read === true
-            }));
-         
-            setMessages((prev) => {
-              const dbKeys = new Set(
-                mapped.map((m) => `${m.sender_id}|${m.receiver_id}|${m.content}`)
-              );
-              const extra = prev.filter((m) => {
-                const key = `${m.sender_id}|${m.receiver_id}|${m.content}`;
-                return !dbKeys.has(key);
-              });
-              return [...mapped, ...extra];
-            });
-          } else {
-        setMessages([]);
+        const [resMessage, historyData] = await Promise.all([
+          fetchLastChatUser(currentUserId, targetId, userAccountType, otherUser?.account_type ?? ""),
+          fetchPrivateHistory(
+            currentUserId, targetId, userAccountType, targetAcc,
+            userGmail, otherUser?.gmail ?? "",
+            currentUserId,userAccountType
+          ),
+        ]);
+
+        if (cancelled) return;
+
+        setLastChatMap((prev) => ({
+          ...prev,
+          [mutedKey(targetId, targetAcc)]: {
+            message: resMessage.last_message || "",
+            at: resMessage.last_message_at || "",
+            sender_id: resMessage.last_sender_id || "",
+            is_read: resMessage.is_read === true,
+          },
+        }));
+
+        const mapped = historyData.map((m: any) => ({
+            id: `${m.id}`,
+            sender_id: m.sender_id,
+            sender_name: m.sender_name,
+            receiver_id: m.receiver_id,
+            content: m.content,
+            created_at: m.created_at,
+            created_at_iso: m.created_at_iso,   
+            offset: m.offset ?? 0,               
+            utc: m.utc ?? "",              
+             message_type: m.message_type ?? "private",      
+            isSystem: false,
+            sender_profile: m.sender_profile,
+            sender_account_type: m.sender_account_type,
+            sender_gmail: m.sender_gmail,
+            receiver_account_type: m.receiver_account_type,
+            is_read: m.is_read === true,
+            local_time: m.local_time ?? "",
+          }));
+        setMessages((prev) => {
+          const dbKeys = new Set(mapped.map(msgKey));
+          const pending = prev.filter((m) => !dbKeys.has(msgKey(m)));
+          return [...mapped, ...pending];
+        });
       }
     } catch (err) {
       if (!cancelled) {
@@ -385,175 +424,340 @@ export default function ChatRoom({
 
   loadChatData();
 
-  return () => {
-    cancelled = true;
-  };
-}, [isOpen, chatType, receiverId, currentUserId]);
+
+}, [isOpen, chatType, receiverId, receiverAccountType, currentUserId, userAccountType, chatUsers, socketMessages])
 
 // update the last chat of public
 useEffect(() => {
   if (!isOpen) return;
   if (chatType !== 'public') return;
   const read_id = currentUserId;
-  fetchPublicHistory(read_id)
+  fetchPublicHistory(read_id,userAccountType)
     .then((data) => {
       if (data && data.length > 0) {
         setLastPublicContent(data[data.length - 1].content || "");
       }
     })
     .catch(() => {});
-}, [isOpen]);
+}, [isOpen,currentUserId,userAccountType,chatType]);
 
- const sendMessage = async (e: React.SubmitEvent) => {
+
+const sendMessage = async (e: React.SubmitEvent) => {
   e.preventDefault();
   const trimmed = newMessage.trim();
-  if (!trimmed || !socketRef.current) return;
+  if (!trimmed) return;
+  if (!socketRef.current) return;
+  if (chatType === 'select') return;
 
   playAnimeClick();
 
+  // ✅ public
   if (chatType === 'public') {
-    socketRef.current.sendPublic(trimmed);
-  } else {
-    if (!receiverId.trim()) {return; }
+    const ok = socketRef.current.sendPublic(trimmed);
+    if (!ok) return;
 
-    const targetId = receiverId.trim();
-    socketRef.current.sendPrivate(targetId, trimmed);
-    const now = new Date();
-    const dd = String(now.getDate()).padStart(2, "0");
-    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const mm = months[now.getMonth()];
-    const yyyy = now.getFullYear();
-    let hh = now.getHours();
-    const ampm = hh >= 12 ? "PM" : "AM";
-    hh = hh % 12 || 12;
-    const hhStr = String(hh).padStart(2, "0");
-    const miStr = String(now.getMinutes()).padStart(2, "0");
-    const at = `${dd} ${mm} ${yyyy} (${hhStr}:${miStr} ${ampm})`;
-    
-    setLastChatMap((prev) => ({
-      ...prev,
-      [targetId]: { message: trimmed, at, sender_id: currentUserId ,is_read: false},
-    }));
+    // ✅ optimistic add ទៅ messages
+    const nowIso = new Date().toISOString();
+    const tempMsg: ChatMessage = {
+      id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      sender_id: currentUserId.toString(),
+      sender_name: userProfile || currentUserId,
+      receiver_id: null,
+      receiver_account_type: null,
+      content: trimmed,
+      created_at: nowIso,
+      created_at_iso: nowIso,
+      offset: userOffset ?? 0,
+      utc: "",
+      message_type: "public",
+      sender_profile: userProfile,
+      sender_account_type: userAccountType,
+      sender_gmail: userGmail,
+      is_read: false,
+      isSystem: false,
+      local_time: "",
+    };
+    setMessages((prev) => [...prev, tempMsg]);
 
-    // ✅ ទាញ history ថ្មីពី backend ដើម្បីជំនួស optimistic
-    try {
-      const otherUser = chatUsers.find((u) => u.user_id === receiverId);
-      const history = await fetchPrivateHistory(currentUserId, targetId,otherUser?.account_type ?? "",otherUser?.gmail ?? "",currentUserId);
-      const mapped = history.map((m: any) => ({
-        id: `${m.id}`,
-        sender_id: m.sender_id,
-        sender_name: m.sender_name,
-        receiver_id: m.receiver_id,
-        content: m.content,
-        created_at: m.created_at,
-        isSystem: false,
-        sender_profile: m.sender_profile,
-        sender_account_type: m.sender_account_type,
-        sender_gmail: m.sender_gmail,
-        is_read: m.is_read === true,
-        created_at_iso: m.create_at_iso
-      }));
-   
-      setMessages((prev) => {
-      const dbKeys = new Set(
-        mapped.map((m) => `${m.sender_id}|${m.receiver_id}|${m.content}`)
-      );
-      const extra = prev.filter((m) => {
-        const key = `${m.sender_id}|${m.receiver_id}|${m.content}`;
-        return !dbKeys.has(key);
-      });
-      return [...mapped, ...extra];
-    });
-    } catch (err) {
-      console.error("Failed to refresh history:", err);
-    }
+    setNewMessage('');
+    return;
   }
+
+  // ✅ private
+  if (!receiverId.trim()) return;
+  const targetId = receiverId.trim();
+  const targetAcc = receiverAccountType.trim();
+  if (!targetAcc) return;
+
+  const ok = socketRef.current.sendPrivate(targetId, trimmed, targetAcc);
+  if (!ok) return;
+
+  // ✅ optimistic add ទៅ messages
+  const nowIso = new Date().toISOString();
+  const tempMsg: ChatMessage = {
+    id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    sender_id: currentUserId,
+    sender_name: userProfile || currentUserId,
+    receiver_id: targetId,
+    receiver_account_type: targetAcc,
+    content: trimmed,
+    created_at: nowIso,
+    created_at_iso: nowIso,
+    offset: userOffset ?? 0,
+    utc: "",
+    message_type: "private",
+    sender_profile: userProfile,
+    sender_account_type: userAccountType,
+    sender_gmail: userGmail,
+    is_read: false,
+    isSystem: false,
+    local_time: "",
+  };
+  setMessages((prev) => [...prev, tempMsg]);
+
+  // ✅ optimistic lastChatMap
+  setLastChatMap((prev) => ({
+    ...prev,
+    [mutedKey(targetId, targetAcc)]: {
+      message: trimmed,
+      at: nowIso,
+      created_at_iso: nowIso,
+      offset: userOffset ?? 0,
+      sender_id: currentUserId,
+      is_read: false,
+    },
+  }));
 
   setNewMessage('');
 };
+
+    // unread show up
+    const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+    useEffect(() => {
+    if (socketMessages.length === 0) return;
+    const last = socketMessages[socketMessages.length - 1];
+    if (!last) return;
+    const lastSenderId = String(last.sender_id);
+    const lastReceiverId = last.receiver_id != null ? String(last.receiver_id) : null;
+    const currentIdStr = String(currentUserId);
+
+   // ✅ isMine ប្រៀបធៀប string
+  const isMine =
+    lastSenderId === currentIdStr &&
+    (last.sender_account_type || "").toLowerCase() === (userAccountType || "").toLowerCase();
+  if (isMine) return;
+
+    // Private → key = mutedKey(sender_id, sender_account_type)
+     if (lastReceiverId !== null && lastReceiverId === currentIdStr) {
+    const key = mutedKey(lastSenderId, last.sender_account_type || "");
+    const isCurrentChat =
+      isOpen &&
+      chatType === 'private' &&
+      String(receiverId) === lastSenderId &&
+      (receiverAccountType || "").toLowerCase() === (last.sender_account_type || "").toLowerCase();
+    if (isCurrentChat) return;
+
+    setUnreadCounts((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }));
+  }
+
+     if (lastReceiverId === null && !(isOpen && chatType === 'public')) {
+        setUnreadCounts((prev) => ({ ...prev, public: (prev.public ?? 0) + 1 }));
+      }
+  }, [socketMessages, currentUserId, userAccountType, isOpen, chatType, receiverId, receiverAccountType]);
+
+    // play ping animation decorator
+    const hasUnread = useMemo(() => {
+    if (publicMuted) {
+      // public muted → មិនបង្ហាញ public ping
+    }
+    return Object.entries(unreadCounts).some(([key, count]) => {
+      if (count <= 0) return false;
+      if (key === "public") return !publicMuted;
+      return !mutedFriends[key];   // private muted → មិនបង្ហាញ
+    });
+  }, [unreadCounts, mutedFriends, publicMuted]);
+  useEffect(() => {
+    onUnreadChange?.(hasUnread);
+  }, [hasUnread, onUnreadChange]);
+
+  //clear unread chat
+  useEffect(() => {
+    if (!isOpen) return;
+    if (chatType === 'private' && receiverId) {
+      const key = mutedKey(receiverId, receiverAccountType);
+      setUnreadCounts((prev) => {
+        if (!prev[key]) return prev;
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
+    if (chatType === 'public') {
+      setUnreadCounts((prev) => {
+        if (!prev.public) return prev;
+        const copy = { ...prev };
+        delete copy.public;
+        return copy;
+      });
+    }
+  }, [isOpen, chatType, receiverId, receiverAccountType]);
+
+  
   //auto read mark update
   useEffect(() => {
-    if (!isOpen || chatType !== 'private' || !receiverId) return;
+  if (!isOpen || chatType !== 'private' || !receiverId) return;
 
-    const id = setInterval(async () => {
-      try {
-        const otherUser = chatUsers.find((u) => u.user_id === receiverId);
-        const history = await fetchPrivateHistory(
-          currentUserId, receiverId,
-          otherUser?.account_type ?? "", otherUser?.gmail ?? "",currentUserId
-        );
-        setMessages((prev) =>
-          prev.map((p) => {
-            const fresh = history.find((h: any) => `${h.id}` === p.id);
-            return fresh ? { ...p, is_read: fresh.is_read === true } : p;
-          })
-        );
-      } catch (err) {
-        console.error(err);
-      }
-    }, 5000);
+  const id = setInterval(async () => {
+    try {
+      const otherUser = chatUsers.find(
+        (u) => u.user_id === receiverId && u.account_type.toLowerCase() === receiverAccountType.toLowerCase()
+      );
+      const history = await fetchPrivateHistory(
+        currentUserId, receiverId, userAccountType.toLowerCase(), otherUser?.account_type.toLowerCase() ?? "",
+        userGmail, otherUser?.gmail ?? "", currentUserId.toLowerCase(), userAccountType.toLowerCase() ?? ""
+      );
+      // ✅ merge តែ is_read មិន replace
+      setMessages((prev) =>
+        prev.map((p) => {
+          const fresh = history.find((h: any) => msgKey(h) === msgKey(p));
+          return fresh ? { ...p, is_read: fresh.is_read === true } : p;
+        })
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  }, 2000);
 
-    return () => clearInterval(id);
-  }, [isOpen, chatType, receiverId, currentUserId, chatUsers]);
- useEffect(() => {
+  return () => clearInterval(id);
+}, [isOpen, chatType, receiverId, currentUserId, receiverAccountType, chatUsers]);
+  // ✅ effect ថ្មី — refresh history ពេលមាន socket message ថ្មី
+useEffect(() => {
+  if (!isOpen || chatType !== 'private' || !receiverId) return;
+  const last = socketMessages[socketMessages.length - 1];
+  if (!last) return;
+
+  // បើសារថ្មីពាក់ព័ន្ធ chat បច្ចុប្បន្ន → fetch history ម្តងទៀត
+  const isRelated =
+    (last.sender_id.toString() === receiverId &&
+      (last.sender_account_type || "").toLowerCase() === (receiverAccountType || "").toLowerCase() &&
+      last.receiver_id === currentUserId) ||
+    (last.sender_id.toString() === currentUserId &&
+      String(last.receiver_id) === receiverId &&
+      (last.receiver_account_type || "").toLowerCase() === (receiverAccountType || "").toLowerCase());
+
+  if (!isRelated) return;
+
+  const timer = setTimeout(async () => {
+    try {
+      const otherUser = chatUsers.find(
+        (u) => u.user_id === receiverId && u.account_type.toLowerCase() === receiverAccountType.toLowerCase()
+      );
+      const history = await fetchPrivateHistory(
+        currentUserId, receiverId, userAccountType.toLowerCase(), otherUser?.account_type.toLowerCase() ?? "",
+        userGmail.toLowerCase(), otherUser?.gmail.toLowerCase() ?? "", currentUserId, userAccountType.toLowerCase() ?? ""
+      );
+      const mapped = history.map((m: any) => ({
+           id: `${m.id}`,
+            sender_id: m.sender_id,
+            sender_name: m.sender_name,
+            receiver_id: m.receiver_id,
+            content: m.content,
+            created_at: m.created_at,
+            created_at_iso: m.created_at_iso,
+            offset: m.offset ?? 0,                
+            utc: m.utc ?? "",                    
+            isSystem: false,
+            sender_profile: m.sender_profile,
+            sender_account_type: m.sender_account_type,
+             message_type: m.message_type ?? "private",
+            sender_gmail: m.sender_gmail,
+            receiver_account_type: m.receiver_account_type,
+            is_read: m.is_read === true,
+            local_time: m.local_time ?? "",
+      }));
+      setMessages((prev) => {
+        const dbKeys = new Set(mapped.map(msgKey));
+        const pending = prev.filter((m) => !dbKeys.has(msgKey(m)));
+        return [...mapped, ...pending];
+      });
+    } catch (err) { console.error(err); }
+  }, 300);   // ✅ delay 300ms
+
+  return () => clearTimeout(timer);
+}, [socketMessages, isOpen, chatType, receiverId, receiverAccountType]);
+  useEffect(() => {
   if (!isOpen || chatUsers.length === 0) return;
   let cancelled = false;
+
   const loadAllLastChats = async () => {
     const entries = await Promise.all(
       chatUsers.map(async (u) => {
         try {
-          const res = await fetchLastChatUser(currentUserId, u.user_id);
-          return [
-            u.user_id,
-            { message: res.last_message || "", at: res.last_message_at || "",    sender_id: res.last_sender_id || "",is_read:res.is_read === true},
-          ] as const;
+          const res = await fetchLastChatUser(currentUserId, u.user_id, userAccountType, u.account_type);
+            return [
+              mutedKey(u.user_id, u.account_type),
+              {
+                message: res.last_message || "",
+                at: res.last_message_at || "",
+                created_at_iso: res.last_message_at || "",   // ✅
+                offset: res.offset ?? 0,                        // ✅ (បើ ChatUser មាន offset)
+                sender_id: res.last_sender_id || "",
+                is_read: res.is_read === true,
+              },
+            ] as const;
         } catch {
-          return [u.user_id, { message: "", at: "" ,  sender_id: "",is_read: false}] as const;
+          return [
+            mutedKey(u.user_id, u.account_type),
+            { message: "", at: "", sender_id: "", is_read: false },
+          ] as const;
         }
       })
     );
 
     if (cancelled) return;
-    const map: Record<string, { message: string; at: string; sender_id: string,is_read:boolean }> = {};
-    for (const [id, info] of entries) map[id] = info;
+    const map: Record<string, { message: string; at: string; sender_id: string; is_read: boolean }> = {};
+    for (const [key, info] of entries) map[key] = info;
     setLastChatMap(map);
   };
 
   loadAllLastChats();
-
-  return () => {
-    cancelled = true;
-  };
-}, [isOpen, chatUsers, currentUserId]);
-
+  return () => { cancelled = true; };
+}, [isOpen, chatUsers, currentUserId, userAccountType]);
   const handleSelectUser = async (user: ChatUser) => {
+
   playAnimeClick();
   setChatType('private');
+  setReceiverAccountType(user.account_type); 
   setReceiverId(user.user_id);
   setSidebarOpen(false);
 
-  // ✅ fetch last chat សម្រាប់ user នេះភ្លាមៗ
+
   try {
-    const res = await fetchLastChatUser(currentUserId, user.user_id,);
-    setLastChatMap((prev) => ({
-      ...prev,
-      [user.user_id]: {
-        message: res.last_message || "",
-        at: res.last_message_at || "",
-        sender_id: res.last_sender_id || "",
-        is_read: res.is_read === true
-      },
-    }));
+    const otherUser = chatUsers.find(
+      (u) => u.user_id === receiverId && u.account_type.toLowerCase() === receiverAccountType.toLowerCase()
+    );
+    const res = await fetchLastChatUser(currentUserId, user.user_id,userAccountType,otherUser?.account_type ?? "");
+   setLastChatMap((prev) => ({
+        ...prev,
+        [mutedKey(user.user_id, user.account_type)]: {
+          message: res.last_message || "",
+          at: res.last_message_at || "",
+          created_at_iso: res.last_message_at || "",
+          offset: user.offset ?? 0,                        
+          sender_id: res.last_sender_id || "",
+          is_read: res.is_read === true,
+        },
+      }));
    
   } catch (err) {
     console.error("Failed to fetch last chat:", err);
   }
 };
- const handleAddUser = async (user: ChatUser) => {
+ const handleAddUser = async (user: ChatUser|ChatUserInfo) => {
     playAnimeClick();
     try {
-      await addChatUser(currentUserId, user.user_id);
-      const refreshed = await fetchChatUsers(currentUserId);
+      await addChatUser(currentUserId, user.user_id,userAccountType,user.account_type);
+      const refreshed = await fetchChatUsers(currentUserId,userGmail,userAccountType);
       setChatUsers(refreshed);
       setSearchResults([]);
       setUserSearchQuery('');
@@ -566,33 +770,32 @@ useEffect(() => {
  const [onlineCount, setOnlineCount] = useState<number>(0);
 
   useEffect(() => {
-    let isMounted = true; // ការពារកុំឲ្យ update state ពេល component បិទបាត់
+  if (!isOpen) return;   // ✅ បើ chat មិនបើក មិនត្រូវ polling ទេ
 
-    const handleOnlineUser = async () => {
-      try {
-        const res = await onlineUser();
-        if (isMounted && res?.online_counted !== undefined) {
-          setOnlineCount(res.online_counted);
-        }
-      } catch (error) {
-        console.error("Failed to fetch online users:", error);
+  let isMounted = true;
+
+  const handleOnlineUser = async () => {
+    try {
+      const res = await onlineUser(userGmail, userAccountType);
+      if (isMounted && res?.online_counted !== undefined) {
+        setOnlineCount(res.online_counted);
       }
-    };
+    } catch (error) {
+      console.error("Failed to fetch online users:", error);
+    }
+  };
 
-    // ១. ហៅភ្លាមៗមួយដងដំបូង (កុំឲ្យ User រង់ចាំ ២ វិនាទីទើបឃើញលេខ)
+  handleOnlineUser();
+
+  const intervalId = setInterval(() => {
     handleOnlineUser();
+  }, 2000);
 
-    // ២. កំណត់ឲ្យហៅម្តងទៀតរៀងរាល់ ២ វិនាទី (2000 milliseconds)
-    const intervalId = setInterval(() => {
-      handleOnlineUser();
-    }, 2000);
-
-    // ៣. Cleanup Function៖ បញ្ឈប់ Timer វិញនៅពេល User ចាកចេញពីទំព័រនេះ
-    return () => {
-      isMounted = false;
-      clearInterval(intervalId);
-    };
-  }, []); // ✅ ប្រើ [] ទទេ ដើម្បីឲ្យ Timer បង្កើតតែម្តងគត់ពេល Component បើក
+  return () => {
+    isMounted = false;
+    clearInterval(intervalId);
+  };
+}, [isOpen, userGmail, userAccountType]);   // ✅ បន្ថែម isOpen
 
  // set datetime format in chat
  // utils/formatChatTime.ts
@@ -603,93 +806,106 @@ useEffect(() => {
 }, []);
 
 
-function parseStoredDate(stored: string): Date | null {
-  // Example input: "1 Dec 2026 (4:00 PM)"
-  const match = stored.match(
-    /^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+\((\d{1,2}):(\d{2})\s*(AM|PM)\)$/i
-  );
-  if (!match) return null;
+function formatSenderTime(
+  createdAtIso: string,
+  offsetSeconds: number,
+  viewerOffsetSeconds?: number   // (ស្រេចចិត្ត) បើចង់ដឹងថា "today" តាម sender ឬ viewer
+): string {
+  if (!createdAtIso) return "";
 
-  const [, dayStr, monthStr, yearStr, hourStr, minuteStr, ampm] = match;
-  const day = Number(dayStr);
-  const year = Number(yearStr);
-  const hour12 = Number(hourStr);
-  const minute = Number(minuteStr);
+  // 1. Parse UTC
+  const utcMs = new Date(createdAtIso).getTime();
+  if (Number.isNaN(utcMs)) return createdAtIso;   // fallback
 
-  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const month = months.indexOf(monthStr.slice(0, 3).replace(/^./, c => c.toUpperCase()));
-  if (month === -1) return null;
+  // 2. បម្លែងទៅ sender's local
+  const offsetMs = (offsetSeconds || 0) * 1000;
+  const senderLocalMs = utcMs + offsetMs;
+  const senderLocal = new Date(senderLocalMs);
 
-  let hour = hour12 % 12;
-  if (ampm.toUpperCase() === "PM") hour += 12;
-  return new Date(year, month, day, hour, minute);
-}
-
-function isSameDay(a: Date, b: Date) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
-function formatChatTime(stored: string): string {
-  const date = parseStoredDate(stored);
-  if (!date) return stored;   // fallback: show raw string
-
+  // 3. សម្រាប់ប្រៀបធៀប "today/yesterday" — ប្រើ viewer's local ឬ sender's local?
+  //    ជម្រើសសុខស្រួល: ប្រើ viewer's "now" + sender's date ដើម្បីធៀប
   const now = new Date();
+  const viewerOffsetMs = (viewerOffsetSeconds ?? -now.getTimezoneOffset() * 60) * 1000;
+  const nowSenderLocal = new Date(now.getTime() + viewerOffsetMs);
 
-  // TODAY → "4:00 PM"
-  if (isSameDay(date, now)) {
-    return date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  }
+  // 4. ធៀបថ្ងៃ (year/month/day) — ប្រើ sender's local dates
+  const ymd = (d: Date) => `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
+  const todayYmd = ymd(nowSenderLocal);
+  const yesterdayYmd = ymd(new Date(nowSenderLocal.getTime() - 86_400_000));
+  const msgYmd = ymd(senderLocal);
 
-  // YESTERDAY → "Yesterday"
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (isSameDay(date, yesterday)) {
-    return "Yesterday";
-  }
+  // 5. Format time (HH:MM AM/PM) — ប្រើ UTC getters ព្រោះយើងបាន shift រួច
+  const timeStr = senderLocal.toLocaleTimeString("en-US", {
+    timeZone: "UTC",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 
-  // OLDER → "1 Dec 2026"
-  return date.toLocaleDateString("en-GB", {
+  // 6. Format date (d Mon yyyy)
+  const dateStr = senderLocal.toLocaleDateString("en-GB", {
+    timeZone: "UTC",
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+
+  // 7. សម្រេច
+  if (msgYmd === todayYmd) return timeStr;            // "2:00 PM"
+  if (msgYmd === yesterdayYmd) return "Yesterday";    // "Yesterday"
+  return dateStr;                                      // "1 Dec 2026"
 }
   const visibleMessages = messages.filter((m) => {
-    if (m.isSystem) return true;
-    if (chatType === 'public') return m.receiver_id === null;
-    const sender = String(m.sender_id);
-    const recv = m.receiver_id === null ? "" : String(m.receiver_id);
-    return (
-      (sender === currentUserId && recv === receiverId) ||
-      (sender === receiverId && recv === currentUserId)
-    );
-  });
+  if (m.isSystem) return true;
+  if (chatType === 'public') return m.message_type === "public" || m.receiver_id === null;
 
-const [isMute,setIsMute] = useState<boolean>(false)
+  const sender = String(m.sender_id);
+  const recv = m.receiver_id === null ? "" : String(m.receiver_id);
+  const sAcc = (m.sender_account_type || "").toLowerCase();
+  const rAcc = (m.receiver_account_type || "").toLowerCase();
+  const myAcc = (userAccountType || "").toLowerCase();
+  const otherAcc = (receiverAccountType || "").toLowerCase();
+  const myIdStr = String(currentUserId);
+  const otherIdStr = String(receiverId);
+
+  return (
+    (sender === myIdStr && sAcc === myAcc && recv === otherIdStr && rAcc === otherAcc) ||
+    (sender === otherIdStr && sAcc === otherAcc && recv === myIdStr && rAcc === myAcc)
+  );
+});
+
+
 const handleToggleMute = async () => {
-  playAnimeClick();
-  if (!receiverId) return;
-  const res_user = await MuteChat({ user_id: currentUserId, target_id: receiverId, mute: mutedFriends[receiverId] ? true : false });
-  setIsMute(res_user.is_mute)
-  const next = !mutedFriends[receiverId];
-  setMutedFriends((prev) => ({ ...prev, [receiverId]: next }));
-  setShowOptions(false);
   try {
-    await muteChatUser(currentUserId, receiverId, next);
+    playAnimeClick();
+    if (!receiverId) return;
+
+    // ✅ រក otherUser ដោយ composite key
+    const otherUser = chatUsers.find(
+      (u) => u.user_id === receiverId && u.account_type === receiverAccountType
+    );
+    const targetAcc = otherUser?.account_type ?? receiverAccountType;
+    if (!targetAcc) return;
+
+    const key = mutedKey(receiverId, targetAcc);
+    const currentMute = mutedFriends[key] ?? false;
+
+    await MuteChat({
+      user_id: currentUserId,
+      target_id: receiverId,
+      mute: currentMute,          // ✅ ប្រើ currentMute ដោយផ្ទាល់
+      account_type_a: userAccountType,
+      account_type_b: targetAcc,
+    });
+
+    const next = !currentMute;
+    setMutedFriends((prev) => ({ ...prev, [key]: next }));   // ✅ key = composite
+    setShowOptions(false);
   } catch (err) {
-    console.error(err);
+    console.error(`Cannot set muting due: ${err}`);
   }
 };
-// console.log(connected)
-console.log(searchResults.map((u) => u.is_add))
+
 const [isClear,setIsClear] = useState<boolean>(false)
 const [showClear,setShowClear] = useState<boolean>(false)
 const justClearedRef = useRef(false);
@@ -702,7 +918,7 @@ const handleClearHistory = async () => {
   setShowClear(false)
   try {
      justClearedRef.current = true;  
-    await clearPrivateHistory(currentUserId, receiverId)
+    await clearPrivateHistory(currentUserId, receiverId,userAccountType,currentChatUser?.account_type ?? "")
     setMessages([]);
     setLastChatMap((prev) => {
         const copy = { ...prev };
@@ -721,7 +937,7 @@ const handleClearHistory = async () => {
         setPublicMuted(next);
         setShowOptions(false);
         try {
-         await setPublicMute(currentUserId, next);
+         await setPublicMute(currentUserId, next,userAccountType);
           
         } catch (err) {
           console.error(err);
@@ -730,33 +946,71 @@ const handleClearHistory = async () => {
       const [isDelete,setIsDelete] = useState<boolean>(false);
       const [showDelete,setShowDelete] = useState<boolean>(false);
       const handleDeletePrivate = async () => {
-        playAnimeClick();
-        if (!receiverId) return;
-        setShowOptions(false);
-        try {
-          await deletePrivateChat(currentUserId, receiverId,userAccountType);
-          setChatUsers((prev) => prev.filter((u) => u.user_id !== receiverId));
-          setReceiverId('');
-          setMessages([]);
-          setShowDelete(false);
-          setIsDelete(false);
-        } catch (err) {
-          console.error(err);
-        }
-      };
-     const handleShowUserInfo = async (senderId: string) => {
+          playAnimeClick();
+          if (!receiverId) return;
+          setShowOptions(false);
+
+          try {
+            const otherUser = chatUsers.find(
+              (u) => u.user_id === receiverId && u.account_type === receiverAccountType
+            );
+            const targetAcc = otherUser?.account_type ?? receiverAccountType;
+
+            // ✅ ពិនិត្យ account_type មិនទទេ
+            if (!userAccountType || !targetAcc  || !currentUserId || !receiverId) {
+              console.error("Missing account_type", { userAccountType, targetAcc,currentUserId,receiverId});
+              return;
+            }
+            await deletePrivateChat(
+              currentUserId,
+              receiverId,
+              userAccountType.toLowerCase(),     
+              targetAcc.toLowerCase()         
+            );
+            setChatUsers((prev) =>
+              prev.filter(
+                (u) => !(u.user_id === receiverId && u.account_type === receiverAccountType)
+              )
+            );
+
+            setReceiverId('');
+            setReceiverAccountType('');
+            setMessages([]);
+            setShowDelete(false);
+            setChatType("select");
+            setIsDelete(false);
+          } catch (err) {
+            console.error(err);
+          }
+        };
+     const [userOffset, setUserOffset] = useState(0);
+
+    useEffect(() => {
+      if (!isOpen || !currentUserId || !userGmail) return;
+      fetchChatUserInfo(currentUserId, userAccountType, userGmail, userAccountType)
+        .then((info) => setUserOffset(info.offset ?? 0))
+        .catch(() => {});
+    }, [isOpen, currentUserId, userAccountType, userGmail]);
+     const handleShowUserInfo = async (senderId: string,gmail:string,account_type:string) => {
         playAnimeClick();
         setUserInfo(true);
 
         try {
-          const info = await fetchChatUserInfo(senderId);
+          const info = await fetchChatUserInfo(senderId,userAccountType,gmail,account_type);
           setSelectedUserInfo(info);
+   
+          
         } catch (err) {
           console.error("Failed to load user info:", err);
           setSelectedUserInfo(null);
         }
       };
 
+  useEffect(() => {
+      localStorage.setItem('last_chat_type', chatType);
+      localStorage.setItem('last_receiver_id', receiverId);
+      localStorage.setItem("last_receiver_account_type",receiverAccountType)
+    }, [chatType, receiverId,receiverAccountType]);
   if(!isOpen) return null
   return (
     <div onClick={() => {
@@ -765,7 +1019,7 @@ const handleClearHistory = async () => {
     }
   }}
   
- className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+ className={` ${!isDarkMode ? "bg-black/50":"bg-white/50"} fixed inset-0 z-50 flex items-center justify-center  backdrop-blur-sm`}>
       <div
         ref={boxRef}
      
@@ -773,14 +1027,15 @@ const handleClearHistory = async () => {
           ${!isDarkMode ? 'bg-black/80 text-white' : 'bg-white/90 text-black'}`}
       >
         <div
-          className={`${
-            sidebarOpen ? 'w-80 max-[900px]:w-70  max-[700px]:w-screen h-full max-[700px]:absolute max-[700px]:z-20 max-[700px]:bg-black' : 'w-0'
-          } transition-all duration-300 overflow-hidden border-r border-white/10 flex flex-col bg-black/30`}
+          className={`
+            ${!isDarkMode ? "bg-black border-white/10 ":"bg-white border-black/10 "}
+            ${sidebarOpen ? 'w-80 max-[900px]:w-70  max-[700px]:w-screen h-full max-[700px]:absolute max-[700px]:z-20 ' : 'w-0'
+          } transition-all duration-300 overflow-hidden border-r flex flex-col`}
         >
           {/* Header */}
-          <div className="p-4 border-b border-white/10 max-[700px]:mt-15">
+          <div className={` p-4 border-b ${isDarkMode ? "border-white/10":"border-black/10"} max-[700px]:mt-15`}>
             <div className="flex items-center justify-between relative -top-2 mb-3">
-              <h3 className="text-lg font-bold">Chats</h3>
+              <h3 className="text-lg font-bold">{error.toLowerCase().includes("failed") ? "Connecting...":"Chats"}</h3>
               <button
                 onClick={() => { playAnimeClick(); setShowAddModal(true);}}
                 className="w-8 h-8 rounded-full scale-120 cursor-pointer active:scale-90 hover:scale-95  flex items-center justify-center font-bold text-xl transition-all duration-200"
@@ -799,12 +1054,12 @@ const handleClearHistory = async () => {
               placeholder="Search by name or ID..."
               value={friendSearchQuery}
               onChange={(e) => setFriendSearchQuery(e.target.value)}
-              className="w-full px-3 py-2 text-sm relative top-2 rounded-lg bg-gray-800/50 border border-gray-600 focus:outline-none focus:border-cyan-400 text-white"
+              className={`w-full px-3 py-2 text-sm relative top-2 rounded-lg ${!isDarkMode ? "bg-gray-800 text-white border-gray-600/20":"text-black bg-gray-400"} border  focus:outline-none focus:border-cyan-400 `}
             />
           </div>
 
           {/* User List */}
-          <div className="flex-1 overflow-y-auto no-scrollbar">
+          <div className={`flex-1 overflow-y-auto no-scrollbar ${!isDarkMode ? "text-white":"text-black"}`}>
               {/* Public room */}
               {!isSearchingFriends && !friendSearchQuery.trim()  &&
                   <button
@@ -835,7 +1090,7 @@ const handleClearHistory = async () => {
                       </p>
 
                       <p className="text-xs opacity-60">Everyone can join</p>
-                      <p className="text-xs opacity-60 relative left-[80%] -top-9.5 max-[700px]:left-[85%]">{formatChatTime(publicSendAt)}</p>
+                      <p className="text-xs opacity-60 relative left-[80%] -top-9.5 max-[700px]:left-[85%]">{formatSenderTime(PublicSendAt,PublicSendOffset)}</p>
                       <p className="text-xs opacity-80 relative top-3 truncate">
                         {lastPublicSenderName
                           ? `${lastPublicSenderName.length > 10
@@ -859,15 +1114,19 @@ const handleClearHistory = async () => {
                               <img
                                 src="/Icon/weather icon/feature/isMine.svg"
                                 alt="Read"
-                                className="w-4 h-4 -ml-2"
+                                className="w-4 h-4 relative -left-3"
                               />
                             )}
                           </>
-                        ) : (
-                          !lastPublicReadByMe && (
-                            <span className={`${!publicMuted ? "bg-emerald-400":"bg-gray-400"} rounded-full w-3 h-3 scale-150 inline-block`} />
-                          )
-                        )}
+                        ) : (unreadCounts.public > 0 ?
+                          <span className=" left-[5%] absolute -bottom-1">
+                              <span className={`text-xs rounded-full w-5 h-5 ${publicMuted ? "bg-gray-400" : "bg-emerald-400"}
+                                 text-center absolute bottom-1.5 left-[65%] max-[700px]:left-[80%]`}>
+                                    <span className={`${publicMuted ? "text-slate-50":"text-slate-100"} relative top-0.5`}>   {unreadCounts.public >= 99 ? "+99" : unreadCounts.public}</span>
+                                </span>
+                          </span>
+                            :""
+                          )}
                       </p>
                     </div>
                   </button>}
@@ -902,15 +1161,16 @@ const handleClearHistory = async () => {
                             `}
                         />
                        </picture>
-                       <p className="text-center text-2xl opacity-50 italic relative top-10">No Friends Found!</p>
+                       <p className={`${!isDarkMode ? "text-white":"text-black"} text-center text-2xl opacity-50 italic relative top-10`}>No Friends Found!</p>
                   </div>
                 )
               )}   
             {/* Search results or user list */}
-            {(friendSearchQuery ? friendResults : chatUsers).map((user) => (
-              
-              <div
-                key={user.user_id}
+            {(friendSearchQuery ? friendResults : chatUsers).map((user) => {
+              const userKey = mutedKey(user.user_id, user.account_type);
+              return(
+                <div
+                key={`${user.account_type}_${user.user_id}`}
                 className={`flex items-center gap-3 p-3 hover:bg-cyan-500/10 border-b border-white/5 transition-colors group cursor-pointer ${
                   receiverId === user.user_id && chatType === 'private' ? 'bg-cyan-500/20' : ''
                 }`}
@@ -941,48 +1201,59 @@ const handleClearHistory = async () => {
                 {/* Info */}
                 <div className="flex-1 min-w-0 text-left">
                     <p className="font-bold flex text-sm truncate">{user.user_name.length > 15 ? user.user_name.slice(0, 15) + "..." : user.user_name}
-                        {mutedFriends[user.user_id] && (
+                        {!mutedFriends[userKey] && (
                         <img src="/Icon/weather icon/feature/darkmode/unmuted_white.svg" className={`w-5 h-5 opacity-60  scale-120 ml-3 ${isDarkMode ? "invert":""} `} alt="Unmute icon" />
                       )}
                     </p>
-                    <p className="flex text-xs opacity-60 truncate relative top-2.5">
-                      {lastChatMap[user.user_id]?.message.length > 5 ? lastChatMap[user.user_id]?.message.slice(0,5) + "..." : lastChatMap[user.user_id]?.message || "No messages yet"}
-                     
-                       {lastChatMap[user.user_id]?.sender_id === currentUserId ? (
-                          <span>
-                              <img
-                              src="/Icon/weather icon/feature/isMine.svg"
-                              alt="My Message send"
-                              className="w-4 h-4 absolute left-[85%] scale-110 max-[700px]:left-[90%]"
-                            />
-                            { lastChatMap[user.user_id]?.is_read === true && <img
-                              src="/Icon/weather icon/feature/isMine.svg"
-                              alt="My Message read"
-                              className="w-4 h-4 absolute left-[82.5%] scale-110 max-[700px]:left-[89%]"
-                            />}
+                    <p className="flex text-xs opacity-80  relative top-2.5 ">
+                      {lastChatMap[userKey]?.message.length > 0 ? lastChatMap[userKey]?.message.slice(0,5) + "..." : lastChatMap[userKey]?.message || "No messages yet"}
+                        {lastChatMap[userKey]?.sender_id === currentUserId ? (
+                            <span>
+                                <img
+                                src="/Icon/weather icon/feature/isMine.svg"
+                                alt="My Message send"
+                                className="w-4 h-4 absolute left-[85%] scale-110"
+                              />
+                              { lastChatMap[userKey]?.is_read === true && <img
+                                src="/Icon/weather icon/feature/isMine.svg"
+                                alt="My Message read"
+                                className="w-4 h-4 absolute left-[84%] scale-110"
+                              />}
+                            </span>
+                            
+                          ) : (unreadCounts[mutedKey(user.user_id, user.account_type)] > 0  ?
+                          <span className=" relative left-[60%] -bottom-1">
+                              <span className={`text-xs rounded-full w-5 h-5 ${!mutedFriends[userKey] ? "bg-gray-400" : "bg-emerald-400"}
+                                 text-center absolute  bottom-1.5 `}>
+                                    <span className={`${mutedFriends[userKey] ? "text-slate-50":"text-slate-100"} relative top-0.5`}>  
+                                      {unreadCounts[mutedKey(user.user_id, user.account_type)] >= 99
+                                      ? "+99"
+                                      : unreadCounts[mutedKey(user.user_id, user.account_type)]}
+                                      </span>
+                                </span>
                           </span>
-                          
-                        ) : (!lastChatMap[user.user_id]?.is_read ?
-                          <span className={`text-xs rounded-full w-5 h-5 ${!isMute ? "bg-gray-400" : "bg-emerald-400"} relative bottom-0 left-[65%] max-[700px]:left-[80%]`} />:""
-                        )}
-                    </p>
-                    <p className="text-xs opacity-60 relative left-[80%] -top-9.5 max-[700px]:left-[85%]">
-                      {lastChatMap[user.user_id]?.at
-                          ? formatChatTime(lastChatMap[user.user_id]!.at)
+                            :""
+                          )}
+                      </p>
+                      <p className="text-xs opacity-60 relative left-[80%] -top-9.5">
+                        {lastChatMap[userKey]?.created_at_iso
+                          ? formatSenderTime(
+                              lastChatMap[userKey]!.created_at_iso,
+                              lastChatMap[userKey]!.offset ?? 0 
+                            )
                           : ""}
-                    </p>
-                   
+                      </p>
+                    
+                  </div>
                 </div>
-                
-              </div>
-              
-            ))}
+                )
+              })}
           </div>
         </div>
     <div className="flex-1 flex flex-col">
-    <div className="flex justify-between items-center p-4 border-b border-white/10 bg-black/20">
+    <div className={` ${!isDarkMode ? "border-white/20":"border-black/20"} flex justify-between items-center p-4 border-b`}>
     <div className="flex relative items-center gap-3">
-      <div className="border-b-2 border-white/60 opacity-70 w-screen absolute rounded mb-2 left-0 right-0" />
+      <div className={`border-b ${!isDarkMode ? "border-white/20":"border-black/20"} opacity-70 w-screen  absolute rounded mb-2 right-0 left-0`} />
       <h2 className="text-xl mt-15 relative font-bold max-w-screen -right-5 flex items-center max-[500px]:scale-70 max-[500px]:right-10 max-[400px]:right-5 text-nowrap ">
       {chatType === 'private' && currentChatUser && (
         <div className="relative right-2.5">
@@ -1006,15 +1277,12 @@ const handleClearHistory = async () => {
           )}
         </div>
       )}
-
+      
       <span>
-        {chatType === 'public'
-          ? 'Public Chat'
-          : currentChatUser
-            ? currentChatUser.user_name.length >= 20
-              ? currentChatUser.user_name.slice(0, 20) + '...'
-              : currentChatUser.user_name
-            : 'Select a user'}
+        {chatType === 'public' && connected === true ? 'Public Chat': ""}
+        {chatType ==="private" && connected ===true ? (currentChatUser?.user_name  && currentChatUser?.user_name.length  >= 20 ? currentChatUser?.user_name.slice(0, 20) + '...' : currentChatUser?.user_name):""}
+        {chatType === 'select' && connected === true ? "Select a user":""}
+        {connected === false && "Connecting..."}
       </span>
 
       {currentChatUser && chatType === 'private' && (
@@ -1023,7 +1291,7 @@ const handleClearHistory = async () => {
         </span>
       )}
       {chatType === 'public' && (
-        <span className="ml-3 text-sm px-2 py-1 rounded bg-cyan-500/20 text-cyan-400">
+        <span className="ml-3 text-sm px-2 py-1  rounded bg-cyan-500/20 text-cyan-400">
           {chatType.toUpperCase()}
         </span>
       )}
@@ -1033,8 +1301,13 @@ const handleClearHistory = async () => {
           Online: {onlineCount}
         </span>
       )}
+      {chatType === "private" && !mutedFriends[mutedKey(currentChatUser?.user_id ?? "", currentChatUser?.account_type ?? "")] && (
+          <img src="/Icon/weather icon/feature/darkmode/unmuted_white.svg" className ={` left-4 ${isDarkMode ? "invert":""} opacity-60 scale-120 h-6 w-6 relative `} />
+        )}
+        {publicMuted && chatType === "public" && (
+          <img src="/Icon/weather icon/feature/darkmode/unmuted_white.svg" className ={` opacity-60 left-4 ${isDarkMode ? "invert":""} scale-150 h-6 w-6 relative `} />
+        )}
     </h2>
-
         {chatType === 'private' && receiverId && (
       <div     onClick={(e) => e.stopPropagation()} className="fixed right-6 top-20 z-10">
         <button
@@ -1051,8 +1324,8 @@ const handleClearHistory = async () => {
             className={`animate-modal-pop absolute right-0 top-8 z-300 w-44 rounded-xl shadow-2xl border-2 p-2 flex flex-col gap-1
               ${!isDarkMode ? 'bg-black text-white border-gray-700' : 'bg-white text-black border-gray-300'}`}
           >
-            <button type="button" onClick={handleToggleMute} className="text-left cursor-pointer px-3 py-2 rounded-lg cursor-pointer font-bold text-sm truncate hover:bg-cyan-500/20">
-              {mutedFriends[receiverId] ? 
+            <button type="button" onClick={handleToggleMute} className="text-left  px-3 py-2 rounded-lg cursor-pointer font-bold text-sm truncate hover:bg-cyan-500/20">
+              {!mutedFriends[mutedKey(receiverId, receiverAccountType)] ? 
               <span className = "flex ">Unmute
                    <img src="/Icon/weather icon/feature/daymode/muted_black.svg" className={`h-4 w-4 cursor-pointer scale-200 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
               </span>
@@ -1066,7 +1339,7 @@ const handleClearHistory = async () => {
                 Clear History <img src="/Icon/weather icon/feature/clear_history.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-160 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
               </button>
             )}
-            <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentChatUser?.user_id || ""),setInfoMenu((p) => !p)}} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+            <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentUserId,currentChatUser?.gmail || "",currentChatUser?.account_type || ""),setInfoMenu((p) => !p)}} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
               Info <img src="/Icon/weather icon/feature/darkmode/detail_white.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-180 pt-1 relative left-2 bottom-0.5 ${isDarkMode ? "invert":""}`}/>
               
                 
@@ -1122,7 +1395,7 @@ const handleClearHistory = async () => {
 
   <button
     type = "button"
-    onClick={() => { playButtonSound(); onClose(); }}
+    onClick={() => { playButtonSound(); onClose()}}
     className="cursor-pointer right-5 absolute top-3 hover:scale-90 transition-transform max-[700px]:z-50 max-[700px]:right-4"
   >
     <img src="/Icon/weather icon/feature/exit.svg" className={`w-10 h-10 ${!isDarkMode ? "invert":""}`} alt="close icon" />
@@ -1130,7 +1403,7 @@ const handleClearHistory = async () => {
 </div>
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-            {visibleMessages.length === 0 && (
+            {visibleMessages.length === 0 && visibleMessages && (
               <div className="flex flex-col items-center justify-center h-full"> 
                     <picture>
                         <source srcSet="/Background/feature/weather/avif/not_found_notif.avif" type="image/avif" />
@@ -1142,20 +1415,26 @@ const handleClearHistory = async () => {
                           `}
                         />
                     </picture>
-                    <p className="text-center text-2xl opacity-50 italic relative top-10">No messages yet.</p>
+                    <p className="text-center text-2xl opacity-50 italic relative top-10">{!(chatType === "select") ? "No messages yet.":"Select the user to chat"}</p>
               </div>
             )}
-            {visibleMessages.map((msg) => {
-              const isMine = msg.sender_id === currentUserId && !msg.isSystem;
+            {visibleMessages.map((msg,index) => {
+               const uniqueKey = msg.isSystem
+                                  ? `system_${index}`
+                                  : msg.id
+                                    ? `${msg.id}`                                         // ✅ ប្រើ id ពី DB/temp
+                                    : `${msg.sender_account_type}_${msg.sender_id}_${index}_${toMs(msg.created_at_iso)}`;
+              const isMine = msg.sender_gmail.toLowerCase() === userGmail.toLowerCase() && msg.sender_account_type.toLowerCase() === userAccountType.toLowerCase() && !msg.isSystem;
+    
     return (
       <div
-        key={msg.id}
+        key={uniqueKey}
         className={`flex items-end scale-80 relative ${isMine ? 'justify-end -right-20  max-[900px]:-right-15 max-[400px]:-right-8' : 'justify-start -left-20 max-[1000px]:-left-15 max-[900px]:-left-15 max-[800px]:-left-12 max-[400px]:-left-8'}`}
       >
-        {!isMine && !msg.isSystem && (
+        {!isMine && !msg.isSystem &&  chatType === "public" && (
             <button
               type="button"
-              onClick={() => handleShowUserInfo(msg.sender_id)}
+              onClick={() => handleShowUserInfo(currentUserId,msg.sender_gmail,msg.sender_account_type.toLowerCase())}
               className="cursor-pointer"
             >
               <img
@@ -1169,7 +1448,8 @@ const handleClearHistory = async () => {
               />
             </button>
           )}
-        { !msg.isSystem && <div  className={`max-w-xs max-[400px]:w-50 ${chatType === "public" ? "py-5 px-4" : "py-3 px-5"} wrap-break-word rounded-xl  text-sm ${
+          
+        { !msg.isSystem && <div  className={`max-w-sm max-[400px]:w-50 ${chatType === "public" ? "py-5 px-4" : "py-3 px-5"} wrap-break-word rounded-xl  text-sm ${
                    (isMine
                         ? 'bg-cyan-500 text-white rounded-br-xs'
                         : 'bg-gray-700/80 text-white rounded-bl-xs')}`}>
@@ -1181,15 +1461,40 @@ const handleClearHistory = async () => {
                     </span>}
                 </span>
                 <span className="block text-sm relative -top-2">{msg.content}</span>
-                <span className="block text-xs opacity-60 mt-1 relative top-2.5">{formatChatTime(msg.created_at || "")}</span>
-        </div>}
-              {isMine &&   (
+                <span className="block text-xs opacity-60 mt-1 relative top-2.5">{formatSenderTime(msg.created_at_iso ,msg.offset)}</span>
+        </div>
+        }
+              {isMine && userProfile && chatType === "public"  ? (
                 <img
                   src={userProfile}
                   className="w-5 h-5 rounded-full border-2 relative top-5 left-1 border-cyan-400/50 scale-200 ml-2.5  mr-3 mb-2"
                   alt="me"
                 />
-              )}
+              )
+              :
+               (isMine && !msg.isSystem && chatType === "public" &&
+              <img
+                  src={(!isDarkMode ? "/Icon/weather icon/feature/darkmode/profile_white.svg":"/Icon/weather icon/feature/daymode/profile_black.svg")}
+                  className="w-5 h-5 rounded-full border-2 relative top-5 left-1 border-cyan-400/50 scale-200 ml-2.5  mr-3 mb-2"
+                  alt="System"
+                />
+                )}
+                 {msg.sender_id === currentUserId  && msg.sender_gmail.toLowerCase() === userGmail.toLowerCase() ? (
+                            <span className="relative top-7.5 w-4 h-4">
+                                <img
+                                src="/Icon/weather icon/feature/isMine.svg"
+                                alt="My Message send"
+                                className="absolute  scale-110"
+                              />
+                              {msg && msg.is_read === true && isMine && <img
+                                src="/Icon/weather icon/feature/isMine.svg"
+                                alt="My Message read"
+                                className="absolute left-1  scale-110"
+                              />}
+                            </span>
+                            
+                          ):""
+                        }
             </div>
           );
         })}
@@ -1216,7 +1521,7 @@ const handleClearHistory = async () => {
                     }
                   }}
                   placeholder={
-                    chatType === 'private' && !receiverId
+                    chatType === 'select'
                       ? 'Select a user from the sidebar...'
                       : 'Type a message...'
                   }
@@ -1226,7 +1531,7 @@ const handleClearHistory = async () => {
                 />
             <button
               type="submit"
-              disabled={(chatType === 'private' && !receiverId) || (newMessage.length === 0)}
+              disabled={chatType === 'select' || (chatType === 'private' && !receiverId) || (newMessage.length === 0)}
               className={`px-6 py-2 rounded-full cursor-pointer transition-all active:scale-90 hover:scale-95 disabled:opacity-30 disabled:cursor-not-allowed `}
             >
                  <img 
@@ -1294,10 +1599,10 @@ const handleClearHistory = async () => {
                      max-[700px]:text-lg">
                       Are you sure you want to clear all history chat with this user?
                       <picture>
-                          <source srcSet="/Background/feature/weather/avif/delete_friend.avif" type="image/avif" />
-                          <source srcSet="/Background/feature/weather/webp/delete_friend.webp" type="image/webp" />
+                          <source srcSet="/Background/feature/weather/avif/clear_history.avif" type="image/avif" />
+                          <source srcSet="/Background/feature/weather/webp/clear_history.webp" type="image/webp" />
                           <img 
-                            src="/Background/feature/weather/webp/delete_friend.webp" 
+                            src="/Background/feature/weather/webp/clear_history.webp" 
                             alt="anime girl calling icon" 
                             loading="lazy"
                             className="w-30 opacity-80 relative drop-shadow-lg/20 scale-140 my-15 drop-shadow-blue-400 top-0 left-[35%] h-30 object-contain 
@@ -1339,36 +1644,59 @@ const handleClearHistory = async () => {
               )}          
         {/* ==================== ADD USER MODAL ==================== */}
         {showAddModal && (
-          <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-            <div className="w-[50%] bg-gray-900 rounded-xl p-6 border border-white/20 max-[700px]:w-[90%] max-[500px]:w-[95%]">
-              <h3 className="text-lg font-bold mb-4 text-white">Add User to Chat</h3>
-                <div className= "w-full h-10 flex py-2 rounded-lg bg-gray-800 border-gray-600 px-3">
+          <div className={` ${!isDarkMode ? "bg-black/50":"bg-white/50"} absolute inset-0 z-100 flex items-center justify-center backdrop-blur-sm`}>
+            <div className={`w-[50%] ${!isDarkMode ? "bg-black border-white/20":"bg-white border-black/20"}  rounded-xl p-6 border max-[700px]:w-[90%] max-[500px]:w-[95%]`}>
+              <h3 className={`${!isDarkMode ? "text-white":"text-black"} opacity-70 text-lg font-bold mb-4`}>Add User to Chat</h3>
+                <div className= {`w-full h-10 flex py-2 rounded-lg border ${!isDarkMode ? "bg-black border-white/20 ":"bg-white border-black/20"} px-3`}>
                   <input
                     type="text"
                     placeholder="Search by name or ID..."
                     value={userSearchQuery}
                     onChange={(e) => setUserSearchQuery(e.target.value)}
-                    className="w-full py-3 flex rounded-lg relative focus:outline-none  focus:border-cyan-400 text-white mb-4"
+                    className={`w-full py-3 flex rounded-lg relative focus:outline-none  focus:border-cyan-400 ${!isDarkMode ? "text-white":"text-black"} mb-4`}
                     autoFocus
                   />
                   <img 
                       src="/Icon/weather icon/feature/darkmode/search_white.svg" 
-                      className={`w-6 h-6  relative right-0 top-0 scale-120 drop-shadow-lg/60  ${isDarkMode ? "invert":""} `} 
+                      className={`w-6 h-6  relative right-0 top-0 scale-120   ${isDarkMode ? "invert":""} `} 
                       alt="Search icon" 
                     />
                 </div>    
-              <div className="max-h-60 overflow-y-auto space-y-2 mb-4">
+              <div className="max-h-60 w-[90%]  relative left-5 overflow-y-auto space-y-2 mt-2 mb-4 pr-3 custom-scrollbar-right">
                 {searchResults.map((user) => (
                    
                  <div
-                    key={user.user_id}
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800"
+                    key={`${user.account_type}_${user.user_id}`}
+                    className={` shadow-xs mb-2.5 ${!isDarkMode ? "text-white shadow-white border-white/10 hover:bg-gray-800 ":"text-black shadow-black hover:bg-gray-300  border-black/10"} border flex items-center gap-3 p-2 rounded-lg mt-4 `}
                   >
-                    <img src = {user.profile} className="w-8 h-8 relative  rounded-full flex items-center justify-center text-white font-bold border-2 border-cyan-400/30" />
-                    <div className="flex-1">
-                        <p className="text-white text-sm font-bold">{user.user_name.length > 10 ? user.user_name.slice(0, 10) + "..." : user.user_name || "Unknown User"}</p>
-                        <p className="text-xs opacity-60 text-white">ID: {user.user_id}</p>
-                        <p className="text-xs opacity-60 text-white">Region: {user.region.split(",")[1]}</p>
+                    <img src = {user.profile && user.profile !== "" ? user.profile : (!isDarkMode ? "/Icon/weather icon/feature/darkmode/profile_white.svg":"/Icon/weather icon/feature/daymode/profile_black.svg")} className="w-8 h-8 relative  rounded-full flex items-center justify-center  font-bold border-2 border-cyan-400/30" />
+                    <div className={` flex-1 mb-2`}>
+                        <p className="font-extrabold text-sm  mb-2">{user.user_name}</p>
+                        <p className="text-xs opacity-60  mb-2">ID: {user.user_id}</p>
+                        <p className="text-xs opacity-60 mb-2 flex">Account: {user.account_type} {(user.account_type && user.account_type !== "" ) &&                         
+                              <img
+                                src={user.account_type.toLowerCase() === "github" ? "/Icon/weather icon/feature/github.svg"
+                                  :
+                                  (user.account_type.toLowerCase() === "google" ? "/Icon/weather icon/feature/google.svg"
+                                  :
+                                  (user.account_type.toLowerCase() === "facebook" ? "/Icon/Facebook logo.avif": "/Icon/weather icon/feature/darkmode/profile_white.svg"))}
+                                alt="Brand Icon"
+                                className={`
+                                  ${user.account_type.toLowerCase() === "regular" && isDarkMode ? "invert":""}
+                                  ${user.account_type.toLowerCase() === "github" && !isDarkMode ? "invert":""} 
+                                  w-4 h-4 ml-2 scale-80 relative bottom-0 right-1  object-contain rounded-sm `}
+                              />
+                          }</p>
+                        <p className="text-xs opacity-60  flex text-nowrap">
+                          Region: {user.region.split(",")[1]}
+                          {(user.country_code && user.country_code != "") &&                         
+                                <img
+                                  src={`https://flagcdn.com/w80/${user.country_code.toLowerCase()}.png`} 
+                                  alt="Country Flag"
+                                  className="w-8 h-4 ml-2 scale-70 right-2 relative  object-contain rounded-xl"
+                                />
+                            }
+                        </p>
                     </div>
                   {user && user.is_add === false  &&
                       <button
@@ -1385,7 +1713,7 @@ const handleClearHistory = async () => {
                   </div>
                 ))}
                 {isSearchingUser ? (
-                <div className="flex items-center justify-center py-8">
+                <div className={`${isDarkMode ? "invert":""} flex items-center justify-center py-8`}>
                   <svg xmlns="http://www.w3.org/2000/svg" width="2.5em" height="2.5em" viewBox="0 0 24 24">
                     <path
                       fill="#fffbfb"
@@ -1404,7 +1732,7 @@ const handleClearHistory = async () => {
               ) : (
                 userSearchQuery.trim() &&
                 searchResults.length === 0 && (
-                  <p className="text-center text-md text-white opacity-50 my-5 italic mt-6">
+                  <p className={` ${!isDarkMode ? "text-white":"text-black"} text-center text-md  opacity-50 my-5 italic mt-6`}>
                     No user found.
                   </p>
                 )
@@ -1418,7 +1746,7 @@ const handleClearHistory = async () => {
                   setUserSearchQuery('');
                   setSearchResults([]);
                 }}
-                className="w-[80%] relative left-[10%] py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-bold"
+                className={`w-[50%] relative left-[25%] py-2 rounded-lg ${isDarkMode ? "bg-gray-300 hover:bg-gray-500 text-black":"bg-gray-700 hover:bg-gray-600 text-white"} font-bold`}
               >
                 Close
               </button>
@@ -1431,13 +1759,17 @@ const handleClearHistory = async () => {
     isDarkMode={isDarkMode}
     user={selectedUserInfo}
     chatType={chatType}
-    isFriend={chatUsers.some((u) => u.user_id === selectedUserInfo.user_id)}
     onSelectUser={() => {
-      const target = chatUsers.find((u) => u.user_id === selectedUserInfo.user_id);
-      if (target) {
+      const target = chatUsers.find(
+      (u) =>
+        u.user_id === selectedUserInfo.user_id &&
+        (u.account_type || "").toLowerCase() === (selectedUserInfo.account_type || "").toLowerCase()
+    );
+      if (!target) {
+        // ✅ User មិនទាន់ add → បង្ហាញ "Add User" button ជំនួស
+        console.log("Target not in chatUsers — user not added yet");
+      } else {
         handleSelectUser(target);
-        setUserInfo(false);
-        setSelectedUserInfo(null);
       }
     }}
     onAddUser={() => {
@@ -1446,9 +1778,17 @@ const handleClearHistory = async () => {
         user_name: selectedUserInfo.user_name,
         profile: selectedUserInfo.profile,
         gmail: selectedUserInfo.gmail,
+        is_add: selectedUserInfo.is_add,
         account_type: selectedUserInfo.account_type,
         region: selectedUserInfo.region,
-      } as ChatUser);
+        utc: selectedUserInfo.utc,
+        bio:selectedUserInfo.bio,
+        create_at: selectedUserInfo.create_at || "",
+        create_at_iso: selectedUserInfo.create_at_iso,
+        country_code: selectedUserInfo.country_code,
+        offset: selectedUserInfo.offset,
+      } as ChatUserInfo);
+
       setUserInfo(false);
       setSelectedUserInfo(null);
     }}

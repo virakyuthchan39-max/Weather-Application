@@ -11,6 +11,7 @@ from Database.model_account import (
                             GithubSignIn,UserGithubLogin,
                             FacebookSignIn,UserFacebookLogin                   
                             )
+from Database.model_application import ChatAddedUser
 from Database.database import get_session
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from Security.Encryption.refresh_token import decode_token
@@ -95,7 +96,12 @@ async def Logout_Google_User(
         db.add(add_user_logout)
         
     await db.commit() 
-    
+    remove_is_active = (await db.scalars(select(ChatAddedUser).where((ChatAddedUser.gmail == final_query.gmail) & (ChatAddedUser.account_type == final_query.account_type.title())))).first()
+    if remove_is_active:
+            remove_is_active.is_active = False
+            db.add(remove_is_active)
+            await db.commit()
+            
     result_response = LogoutSchema(
         id=final_query.id, 
         full_name=final_query.username, 
@@ -152,7 +158,11 @@ async def Logout_Github_User(
         db.add(add_user_logout)
         
     await db.commit() 
-    
+    remove_is_active = (await db.scalars(select(ChatAddedUser).where((ChatAddedUser.gmail == final_query.gmail) & (ChatAddedUser.account_type == final_query.account_type.title())))).first()
+    if remove_is_active:
+            remove_is_active.is_active = False
+            db.add(remove_is_active)
+            await db.commit()    
     result_response = LogoutSchema(
         id=final_query.id, 
         full_name=final_query.username, 
@@ -209,7 +219,11 @@ async def Logout_Facebook_User(
         db.add(add_user_logout)
         
     await db.commit() 
-    
+    remove_is_active = (await db.scalars(select(ChatAddedUser).where((ChatAddedUser.gmail == final_query.gmail) & (ChatAddedUser.account_type == final_query.account_type.title())))).first()
+    if remove_is_active:
+            remove_is_active.is_active = False
+            db.add(remove_is_active)
+            await db.commit()       
     result_response = LogoutSchema(
         id=final_query.id, 
         full_name=final_query.username, 

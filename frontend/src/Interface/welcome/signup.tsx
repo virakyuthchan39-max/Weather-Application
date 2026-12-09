@@ -45,7 +45,6 @@ export const SignUp: React.FC<SignUpProps> = ({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-
   // ---------- Form Submit (Manual Sign Up) ----------
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();

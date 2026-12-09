@@ -19,8 +19,8 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
     const fetchCityWeather = async (
     targetCity: string, 
     country: string = "", 
-    lat: number = 0, 
-    lon: number = 0,
+    lat: number =0, 
+    lon: number =0,
     suggestionTerritory: string = "",
     suggestionCountry: string = "",    
     suggestionCountryCode: string = "" 
@@ -89,7 +89,7 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
         setCity(res.location.city);
         setCoord({lat:res.location.lat,lon:res.location.lon})
         SetUserLocation({city:res.location.city,country:res.location.country})
-        fetchCityWeather(res.location.city, res.location.country || "");
+        fetchCityWeather(res.location.city, res.location.country || "",res.location.lat,res.location.lon);
     
         
       } catch (err) {
@@ -107,8 +107,8 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
     const parts = city.split(",");
     const cityName = parts[0].trim();
     const countryOrTerritory = parts.length > 1 ? parts[1].trim() : "";
-    setSearchCoord({ lat: 0, lon: 0 });
-    fetchCityWeather(cityName,"", lat,lon, countryOrTerritory);
+    setSearchCoord({lat:0,lon:0})
+    fetchCityWeather(cityName,"",  lat,   lon, countryOrTerritory);
   };
 
   return {

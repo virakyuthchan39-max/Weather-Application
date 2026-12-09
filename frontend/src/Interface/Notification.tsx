@@ -139,7 +139,7 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
     <div onClick={() => { onClose(); }} className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 transition-opacity duration-300">
       <div
         onClick={(e) => e.stopPropagation()}  
-       className={`animate-modal-pop w-[90vw]  max-w-2xl h-400  p-6 rounded-3xl shadow-2xl flex flex-col max-h-[80%] backdrop-blur-md
+       className={`animate-modal-pop w-[90vw]  max-w-2xl h-400  p-6 rounded-3xl shadow-2xl flex flex-col max-h-150  backdrop-blur-md
          ${!isDarkMode ? "bg-black/20 text-white" : "bg-white/20 text-black"}`}>
         
         <div className="flex justify-between items-center border-b-2 pb-4 mb-4">
@@ -154,24 +154,21 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
 
         <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col p-4 gap-4">
           {notifications.length === 0 ? (
-            <div className= "relative top-[30%] bottom-0 \
-            [@media(max-height:400px)]:top-0 \
-            [@media(max-height:1000px)]:top-[40%] \
-            [@media(max-height:800px)]:top-[20%]">
+            <div className= "relative top-[30%] bottom-0">
               <picture>
                   <source srcSet="/Background/feature/weather/avif/not_found.avif" type="image/avif" />
                   <source srcSet="/Background/feature/weather/webp/not_found.webp" type="image/webp" />
                   <img 
                     src="/Background/feature/weather/webp/not_found.webp" 
                     alt="anime girl question mark" 
-                    className= {`w-50 opacity-80 relative drop-shadow-lg/20 ${!isDarkMode ? "drop-shadow-white":""} top-0 left-[33%] h-50 scale-125 object-contain 
+                    className= {`w-50 opacity-50 relative drop-shadow-lg/20 -top-10 left-[33%] h-50 scale-125 object-contain 
                     max-[600px]:left-[28%] 
                     max-[500px]:left-[25%] 
                     max-[450px]:left-[21%]
                      max-[400px]:left-[12.5%]`}
                   />
             </picture>
-              <p className="text-center text-2xl  relative top-0 bottom-0 right-0 left-0 italic opacity-70"
+              <p className="text-center text-2xl  relative -top-10 bottom-0 right-0 left-0 italic opacity-70"
               >No notifications yet.       
               </p>
             </div>

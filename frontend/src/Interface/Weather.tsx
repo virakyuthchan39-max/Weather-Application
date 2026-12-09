@@ -19,7 +19,7 @@ import SimilarCity from './weather/similar_city.tsx';
 import WeatherMap from './weather/map.tsx';
 // logout called
 import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken } from '../Effect_Service/Api/service/fetch';
-
+import { ChatSocketProvider } from './weather/chatSocketProvider.tsx';
 import { deleteAccount } from '../Effect_Service/Api/service/fetch';
 import { deleteGoogleAccount } from '../Effect_Service/Api/ThirdParty/google_fetch';
 import { deleteGithubAccount } from '../Effect_Service/Api/ThirdParty/github_fetch';
@@ -34,6 +34,8 @@ import ChatRoom from './weather/chat.tsx';
 
 interface WeatherProps {
   ttl: number;
+  hasUnread: boolean;
+  onUnreadChange?: (v: boolean) => void;   // ✅ ថ្មី
   user: {
     id: number;
     gmail: string;
@@ -41,16 +43,19 @@ interface WeatherProps {
     username?: string;
     full_name?: string;
     profile: string;
-    create_at: string
+    created_at: string
     country:string
     region: string
+    country_code:string
+    utc:string;
+    profile_ok:boolean
   };
   onUserUpdate?: (updated: { profile?: string; bio?: string; full_name?: string }) => void;
   onLogout?: () => void;
   onDetail?: () => void;
 }
 
-const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) => {
+const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,onLogout, onUserUpdate }) => {
    const user_id = user.id;
   const email = user.gmail;
   const account_type = user.account_type;
@@ -632,7 +637,13 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
 
    const handleRefresh = async () => {
       playAnimeClick();
-      if (error.includes("429")) return;
+      if (favList && favList.length === 0 && !error.toLowerCase().includes("failed the connection!")) 
+      {
+      setError("There is no favorite city to refresh data")
+      console.log(error)
+      return
+        }
+      if (error.includes("429"))  return
       setRefresh(true);
 
       const currentCity = weather?.location.city.split(",")[0].trim() || "";
@@ -1117,12 +1128,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
           <div className="flex items-center">
             <img
               src={        
-              !profile_user ?
-            "/Icon/weather icon/feature/darkmode/profile_white.svg"
+             !profile_user ?
+            (!isDarkMode  ? "/Icon/weather icon/feature/darkmode/profile_white.svg":"/Icon/weather icon/feature/daymode/profile_black.svg")
             :
             profile_user
           }  
-            className= {` ${isDarkMode && !profile_user ? "invert":""} relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 `}
+            className= {`  relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 `}
             alt="User profile" /> 
           <p ref={textContainerRef} className="w-full overflow-hidden whitespace-nowrap">
 
@@ -1188,10 +1199,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
 
     <main className="relative z-10 font-welcome flex min-h-screen items-center justify-center p-8">
         <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
-        max-[800px]:w-80
-        max-[600px]:right-20 max-[600px]:w-70
-        max-[500px]:w-55
-        max-[400px]:w-50 max-[400px]:right-15">
+        max-[800px]:w-1200
+        max-[700px]:w-100
+        max-[650px]:w-85
+        max-[600px]:right-20 max-[600px]:w-80
+        max-[500px]:w-70 max-[500px]:right-10
+        max-[400px]:w-50">
           <input
             type="text"
             name="search"
@@ -1254,14 +1267,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                max-[600px]:w-11 max-[600px]:scale-115 max-[600px]:h-11 
                max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
       </button>
-       {(
-               <>
-                 <div className={`animate-ping bg-emerald-400 z-101 w-4 h-4 rounded-full fixed left-35 drop-shadow-lg/50 top-14
-                  max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[96.5%] max-[400px]:top-39.5`}></div>
-                 <div className={`bg-emerald-400 w-4 h-4 z-102 rounded-full fixed left-35 drop-shadow-lg/50 top-14 max-[400px]:w-2.5 max-[400px]:h-2.5
-                  max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[97%] max-[400px]:top-40`}></div>
-               </>
-             )}
+       {hasUnread && (
+        <>
+          <div className="animate-ping bg-emerald-400 z-101 w-4 h-4 rounded-full fixed left-35 drop-shadow-lg/50 top-14 max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[96.5%] max-[400px]:top-39.5"></div>
+          <div className="bg-emerald-400 w-4 h-4 z-102 rounded-full fixed left-35 drop-shadow-lg/50 top-14 max-[400px]:w-2.5 max-[400px]:h-2.5 max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[97%] max-[400px]:top-40"></div>
+        </>
+      )}
 
 
         <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
@@ -1284,7 +1295,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               max-[500px]:w-6 max-[500px]:h-6 max-[500px]:scale-150 max-[500px]:top-1.5
               `}/>
             <span className = "relative top-3 ">
-               {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-allmax-[500px]:px-30`} ></span>}
+               {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-all max-[500px]:px-30`} ></span>}
                     <span className = {` text-4xl relative py-4.5 scale-90 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
                 max-[900px]:text-[1.8rem] 
                 max-[800px]:py-2.5 max-[800px]:text-[1.6rem]
@@ -1302,7 +1313,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
                         max-[500px]:w-10 max-[500px]:h-10 max-[500px]:-top-2.5" 
                       /> 
                       :
-                       <span className = {`px-8 py-5 mb-5 rounded-sm animate-pulse durataion-400 transition-all  ${!isDarkMode ? "bg-white":"bg-black"}`}></span>
+                       <span className = {`px-8 py-5 mb-5 relative max-[500px]:right-4 rounded-sm animate-pulse durataion-400 transition-all  ${!isDarkMode ? "bg-white":"bg-black"}`}></span>
                     }
                   </span>
             </span>
@@ -1311,7 +1322,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               max-[900px]:text-[1.4rem]
               max-[800px]:text-[1.6rem]
             max-[500px]:text-xl max-[500px]:-mb-5 max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
-                It's <span className = {`drop-shadow-lg/50 text-shadow-none font-bold ml-3 flex bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.weather.climate || <span className = {`px-25 py-1 max-[500px]:px-15 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
+                It's <span className = {`drop-shadow-lg/50 text-shadow-none font-bold ml-3 flex bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.weather.climate || <span className = {`px-15 py-1 max-[500px]:px-15 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
                  {weather?.weather.climate !==  undefined ?
                   <img 
                   src = {getWeatherIcon(weather?.weather.climate || "",weather?.weather.daytime || "")} 
@@ -1324,12 +1335,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
               <span className = {`text-3xl pl-15.5  font-bold flex py-5 ${isDarkMode ? "text-slate-300":"text-slate-300 "}
               max-[900px]:text-[1.5rem] 
               max-[800px]:text-[1.6rem]
-               max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
+               max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20 max-[500px]:top-2 max-[500px]:pl-9.5`}>
                   <span className ={` mr-2  ${isDarkMode ? "text-black":"text-white"}`}>Level: </span>
                   { weather?.level ?
                     <span className={`drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.level}</span>
                     :
-                    <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
+                    <span className = {`px-20 py-1  rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
                 {LevelIcon &&  (<img src={LevelIcon}  alt = "level status icon" className = "ml-2.5  w-8 h-8 drop-shadow-lg/40 max-[500px]:pb-1 "/>)}
                 
                 </span>
@@ -1389,7 +1400,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
         max-[1200px]:w-120
         max-[900px]:w-100
         max-[800px]:h-70 max-[800px]:w-130 max-[800px]:relative  max-[800px]:top-130 max-[800px]:mb-140
+        max-[600px]:top-115
         max-[500px]:left-0 max-[500px]:top-120
+        max-[400px]:top-100 max-[400px]:scale-85 max-[400px]:-left-3 ${!weather?.location.city ? " max-[400px]:top-120 ":""}
         ${!isForecastOn ? "showForecast":"hideForecast "}
       `}>
             <div className = "relative no-scrollbar overflow-y-auto left-2   top-0  pl-5 h-full">
@@ -1531,16 +1544,27 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,user,onLogout, onUserUpdate }) =
         isDarkMode={isDarkMode}
         user={user}
     />
-  <ChatRoom
-    isOpen={showChat}
-    userAccountType={user.account_type}
-    onClose={() => setShowChat(false)}
-    isDarkMode={isDarkMode}
-    currentUserId={user.id.toString()}
-    userGmail={user.gmail}
-    userProfile={user.profile}
-    currentUserName={user.full_name || user.username || "User"}
-  />
+
+  <ChatSocketProvider
+      isActive={showChat}
+      currentUserId={user.id.toString()}
+      userGmail={user.gmail}
+      userAccountType={user.account_type}
+      currentUserName={user.full_name || user.username || "User"}
+      >
+        <ChatRoom
+        error={error}
+        isOpen={showChat}
+        userAccountType={user.account_type}
+        onClose={() => setShowChat(false)}
+        isDarkMode={isDarkMode}
+        currentUserId={user.id.toString()}
+        userGmail={user.gmail}
+        userProfile={user.profile}
+        onUnreadChange={onUnreadChange}   
+      />
+   </ChatSocketProvider>
+
 </div>
   );
 };

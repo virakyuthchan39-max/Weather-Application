@@ -8,7 +8,7 @@ import httpx
 from typing import Annotated, Optional
 from Database.database import get_session
 from Database.model_account import GithubSignIn,UserGithubLogin
-from Database.model_application import PersonalInfo,PersonalSong
+from Database.model_application import PersonalInfo,PersonalSong,ChatAddedUser
 from dotenv import load_dotenv
 from pathlib import Path
 from Security.Encryption.token import create_access_token
@@ -114,6 +114,7 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
                 github_id=user.id,
                 profile=profile,
                 login_at=current_time,
+            
                 password="GithubPassword",
             )
             db.add(new_login)
@@ -132,7 +133,7 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
                 gmail=user.gmail,
                 account_type="Github",
                 bio="",
-                profile="",
+                profile=profile,
                 change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             ))
             await db.commit()          
@@ -140,15 +141,27 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
         query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (PersonalSong.account_type == user.account_type)))
         final_query_Personal = query_Personal.first()    
         if not final_query_Personal:
-          add_user_Personal = PersonalSong(
-                   gmail=user.gmail,
-                   account_type=user.account_type,
-                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
-                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
-               )    
-          db.add(add_user_Personal)
-          await db.commit()
-
+            add_user_Personal = PersonalSong(
+                    gmail=user.gmail,
+                    account_type=user.account_type,
+                    change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                    song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+                )    
+            db.add(add_user_Personal)
+            await db.commit()
+       # ✅ Auto-register in ChatAddedUser
+        existing_chat_user = (await db.scalars(
+            select(ChatAddedUser).where((ChatAddedUser.gmail == user.gmail) & (ChatAddedUser.account_type == user.account_type.title()))
+        )).first()
+        if not existing_chat_user:
+            db.add(ChatAddedUser(
+                is_active=user.is_active,
+                user_id=str(user.id),
+                user_name=user.username,
+                gmail=user.gmail,
+                account_type="Github",
+            ))
+            await db.commit()   
         token = create_access_token({
             "sub": str(user.id),
             "gmail": user.gmail,

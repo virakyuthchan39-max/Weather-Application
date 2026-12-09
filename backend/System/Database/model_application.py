@@ -26,7 +26,7 @@ class FavoriteCity(SQLModel, table=True):
     offset: Annotated[int, Field(default=0)]
     time: Annotated[str, Field(default=None)]
     full_date: Annotated[str, Field(default=None)]
-
+    
     temp_kelvin: Annotated[float, Field(default=0)]
     temp_celsius: Annotated[float, Field(default=0)]
     temp_fahrenheit: Annotated[float, Field(default=0)]
@@ -37,7 +37,6 @@ class FavoriteCity(SQLModel, table=True):
     pressure: Annotated[float, Field(default=0)]
     visibility: Annotated[float, Field(default=0)]
     humidity: Annotated[float, Field(default=0)]
-    
 
    
 class DonationByUser(SQLModel, table=True, ):
@@ -61,6 +60,10 @@ class PersonalInfo(SQLModel, table=True, ):
     profile: Annotated[str,Field(default =None)]
     bio: Annotated[str,Field(default=None)]
     region: Annotated[str,Field(default="")]
+    country_code: Annotated[str,Field(default="")]
+    local_time: Annotated[str,Field(default="")]
+    utc: Annotated[str,Field(default="")]
+    offset: Annotated[int,Field(default=0)]
     
 class PersonalSong(SQLModel,table=True):
     __tablename__ = "personal_song"
@@ -112,11 +115,12 @@ class ChatMessage(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
 
     sender_id: Annotated[str, Field(index=True)]               # user.id as string
-    sender_name: Annotated[str, Field(default="")]       
+    sender_name: Annotated[str, Field(default="",index=True)]       
     sender_account_type: Annotated[str,Field(default="",index=True)]
     sender_gmail: Annotated[str,Field(default="",index=True)]
     sender_profile: Annotated[str,Field(default="")] 
-    receiver_id: Annotated[Optional[str], Field(default=None, index=True)]  # None → public
+    receiver_account_type: Annotated[str,Field(default=None,index=True)]
+    receiver_id: Annotated[Optional[str], Field(default=None, index=True)]  
     receiver_name: Annotated[Optional[str], Field(default=None)]
     is_read: Annotated[bool,Field(default=False, index=True)]
     content: Annotated[str, Field(max_length=2000)]
@@ -135,15 +139,14 @@ class ChatOnlineUser(SQLModel, table=True):
     __tablename__ = "chat_online_user"
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
-
-    user_id: Annotated[str, Field(index=True, unique=True)]
+    user_id: Annotated[str, Field(index=True)]
     user_name: Annotated[str, Field(default="")]
-    gmail: Annotated[str,Field(default="")]
-    account_type: Annotated[str, Field(default="")]
+    gmail: Annotated[str,Field(default="",index=True)]
+    account_type: Annotated[str, Field(default="",index=True)]
     created_at_iso: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).isoformat())]
     connected_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     last_seen: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
-
+    is_online: Annotated[bool,Field(default=False,index=True)]
 class ChatPrivateThread(SQLModel, table=True):
     """
     Creates a unique conversation between two users.
@@ -153,11 +156,13 @@ class ChatPrivateThread(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     # e.g. "12_45" — smallest id first
-    pair_key: Annotated[str, Field(index=True, unique=True)]
+    pair_key: Annotated[str, Field(index=True)]
 
     user_a_id: Annotated[str, Field(index=True)]
     user_a_name: Annotated[str, Field(default="")]
+    user_a_account_type: Annotated[str,Field(default="",index=True)]
     user_b_id: Annotated[str, Field(index=True)]
+    user_b_account_type: Annotated[str,Field(default="",index=True)]
     user_b_name: Annotated[str, Field(default="")]
 
     last_message: Annotated[Optional[str], Field(default=None)]
@@ -174,7 +179,6 @@ class ChatDeletedUser(SQLModel, table=True):
     __tablename__ = "chat_deleted_user"
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
-
     user_id: Annotated[str, Field(index=True)]
     user_name: Annotated[str, Field(default="")]
     gmail: Annotated[str, Field(default="")]
@@ -188,10 +192,11 @@ class ChatUserFriends(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     owner_id: Annotated[str, Field(index=True)]
+    owner_account_type: Annotated[str,Field(default="",index=True)]
     friend_id: Annotated[str, Field(index=True)]
     friend_name: Annotated[str, Field(default="")]
-    friend_gmail: Annotated[str, Field(default="")]
-    friend_account_type: Annotated[str, Field(default="")]
+    friend_gmail: Annotated[str, Field(default="",index=True)]
+    friend_account_type: Annotated[str, Field(default="",index=True)]
     added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_mute: Annotated[bool, Field(default=False)]
     is_add: Annotated[bool, Field(default=True)]
@@ -206,19 +211,22 @@ class ChatAddedUser(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
 
-    user_id: Annotated[str, Field(index=True, unique=True)]
+    user_id: Annotated[str, Field(index=True)]
     user_name: Annotated[str, Field(default="")]
-    gmail: Annotated[str, Field(default="")]
-    account_type: Annotated[str, Field(default="")]
+    gmail: Annotated[str, Field(default="",index=True)]
+    account_type: Annotated[str, Field(default="",index=True)]
+    is_active: Annotated[bool,Field(default=None,index=True)]
+
     added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
-    
+   
     
 # unmute public chat
 class ChatUserPublic(SQLModel, table=True):
     __tablename__ = "chat_user_public"
 
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
-    owner_id: Annotated[str, Field(index=True, unique=True)]
+    owner_id: Annotated[str, Field(index=True)]
+    owner_account_type: Annotated[str,Field(default="",index=True)]
     public_muted: Annotated[bool, Field(default=False)]
     updated_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     
@@ -228,4 +236,5 @@ class PublicMessageRead(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True, index=True)
     message_id: Annotated[int, Field(index=True)]
     reader_id: Annotated[str, Field(index=True)]
+    reader_account_type: Annotated[str,Field(default="",index=True)]
     read_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]

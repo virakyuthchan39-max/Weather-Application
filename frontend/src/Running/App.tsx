@@ -8,12 +8,12 @@ import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
 import { fetchNotificationsList } from '../Effect_Service/Api/service/notification_fetch';
 import LoadingScreen from '../Interface/welcome/loadingScreen';
-
 export const App: React.FC = () => {
   // ទាញយក Object ពី LocalStorage
   const [daysLeft, setDaysLeft] = useState<number>(7);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true)
+  const [hasChatUnread, setHasChatUnread] = useState(true);// set chat unread
   const [user, setUser] = useState<any>(() => {
     const savedUser = localStorage.getItem("weather_user");
     return savedUser ? JSON.parse(savedUser) : null;
@@ -43,6 +43,7 @@ export const App: React.FC = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const handleLoginSuccess = async (userData: any,token:string,refresh_token:string) => {
     localStorage.setItem("weather_user", JSON.stringify(userData));
+    setUser(userData);
     saveToken(token);
     saveRefreshToken(refresh_token);
     saveUserInfo(userData);
@@ -54,7 +55,7 @@ export const App: React.FC = () => {
         const notifRes = await fetchWelcomeLogin(userData.id, userData.gmail, userData.account_type,daysLeft);
         if (notifRes && notifRes.notifcation_info) {
               try{
-                  const res = await fetchNotificationsList(user.gmail,user.account_type);
+                  const res = await fetchNotificationsList(userData.gmail, userData.account_type);   // ✅
                   const readSet= new Set<string>();
                   res.notifcations.forEach((n:any) => {
                     if(n.is_read) readSet.add(n.notification_id)
@@ -125,6 +126,10 @@ export const App: React.FC = () => {
           profile:   personal.user_info.profile   || userData.profile   || "",
           bio: personal.user_info.bio       || "",
           region: personal.user_info.region || "",
+          country_code: personal.user_info.country_code ,
+          utc: personal.user_info.utc,
+          created_at: personal.user_info.created_at,
+          profile_ok: personal.user_info.profile_ok,
           full_name: personal.user_info.full_name || userData.full_name || userData.username || "",
           
         };
@@ -151,6 +156,10 @@ export const App: React.FC = () => {
                 profile: personal.user_info.profile || user.profile || "",
                 bio: personal.user_info.bio || "",
                 region: personal.user_info.region || "",
+                country_code: personal.user_info.country_code || "",
+                utc: personal.user_info.utc,
+                created_at: personal.user_info.created_at,
+                profile_ok: personal.user_info.profile_ok,
                 full_name: personal.user_info.full_name || user.full_name || user.username || "",
               };
               localStorage.setItem("weather_user", JSON.stringify(merged));
@@ -171,7 +180,10 @@ export const App: React.FC = () => {
 
       initializeApp();
   }, []);
-
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 5000);   // ✅ 5s fallback
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-black">
       {/* បង្ហាញ Loading Screen ដំបូងបង្អស់ */}
@@ -190,6 +202,8 @@ export const App: React.FC = () => {
                 user={user} 
                 onLogout={handleLogout} 
                 ttl={daysLeft} 
+                hasUnread={hasChatUnread}
+                onUnreadChange={setHasChatUnread}
                 onUserUpdate={handleUserUpdate} 
               /> 
             ) : (

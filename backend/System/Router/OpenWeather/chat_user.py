@@ -2,10 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException,status
 from sqlmodel import select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
 from Database.database import get_session
-from Database.model_application import ChatAddedUser,ChatOnlineUser,PublicMessageRead,ChatPrivateThread, PersonalInfo,ChatMessage,ChatUserFriends,ChatUserPublic
+from Database.model_account import UserDelete
+from Database.model_application import ChatAddedUser,ChatOnlineUser,PublicMessageRead,ChatDeletedUser,ChatPrivateThread, PersonalInfo,ChatMessage,ChatUserFriends,ChatUserPublic
 from pydantic import BaseModel
-from sqlalchemy import cast, String,func
-from datetime import datetime,timezone
+
+from sqlalchemy import (cast, String,func,and_, asc, or_, select, delete,update,desc)
+from datetime import datetime,timezone,timedelta
 from Security.Encryption.refresh_token import (
     get_current_user,
     decode_token,
@@ -20,36 +22,61 @@ class MuteRequest(BaseModel):
     user_id: str
     target_id: str
     mute: bool
+    account_type_a: str
+    account_type_b: str
 
 class ClearRequest(BaseModel):
     user_id: str
     target_id: str
+    account_type_a:str
+    account_type_b:str
     
 class AddUserRequest(BaseModel):
     user_id: str
     target_id: str
-
+    owner_account_type:str
+    friend_account_type:str
 
 class PublicMuteRequest(BaseModel):
     user_id: str
     mute: bool
+    account_type: str
+      
 class DeleteFriendRequest(BaseModel):
     user_id: str
     target_id: str
-    account_type:str
+    account_type_a:str
+    account_type_b:str
     
+# 5. Private history
+def _norm_acc_type(val: str) -> str:
+      return (val or "").strip().lower()
+
 @router.get("/users")
-async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
+async def get_chat_users(
+    user_id: str,
+    account_type: str | None = None,
+    db: AsyncSession = Depends(get_session),
+):
+    conditions = [ChatUserFriends.owner_id == user_id]
+    if account_type and account_type.strip():
+        conditions.append(
+            func.lower(ChatUserFriends.owner_account_type) == account_type.strip().lower()
+        )
     friends = (await db.scalars(
-        select(ChatUserFriends).where(ChatUserFriends.owner_id == user_id)
+        select(ChatUserFriends).where(*conditions)
     )).all()
 
     # bulk-load PersonalInfo
     gmails = list({(f.friend_gmail or "").lower() for f in friends if f.friend_gmail})
+    acc_types = list({(f.friend_account_type or "").lower() for f in friends if f.friend_account_type})
     personal_map = {}
     if gmails:
+        p_conditions = [func.lower(PersonalInfo.gmail).in_(gmails)]
+        if acc_types:
+            p_conditions.append(func.lower(PersonalInfo.account_type).in_(acc_types))
         personals = (await db.scalars(
-            select(PersonalInfo).where(func.lower(PersonalInfo.gmail).in_(gmails))
+            select(PersonalInfo).where(*p_conditions)
         )).all()
         personal_map = {
             ((p.gmail or "").lower(), (p.account_type or "").lower()): p
@@ -76,6 +103,10 @@ async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
             "profile": personal.profile if personal and personal.profile else "",
             "gmail": f.friend_gmail,
             "account_type": f.friend_account_type,
+            "offset": int(personal.offset or 0) if personal else 0,   # ✅
+            "utc": personal.utc if personal else ""
+       
+        
         })
 
     if dirty:
@@ -84,17 +115,52 @@ async def get_chat_users(user_id: str, db: AsyncSession = Depends(get_session)):
     return result
 
 @router.get("/online_user")
-async def online_users(db: AsyncSession = Depends(get_session)):
-    rows = (await db.scalars(select(ChatOnlineUser))).all()
-    return {"online_counted": len(rows)}
+async def online_users(
+    gmail: str,
+    account_type: str,
+    db: AsyncSession = Depends(get_session),
+):
+    acc_norm = account_type.strip().lower()
+    gmail_norm = gmail.strip().lower()
 
-# mute user
+    # ✅ online count → រាប់តែ row ដែល is_online = True
+    rows = (await db.scalars(
+        select(ChatOnlineUser).where(ChatOnlineUser.is_online == True)
+    )).all()
+
+    # ✅ each user → រកតាម gmail + account_type (prevent duplication)
+    each_user = (await db.scalars(
+        select(ChatOnlineUser).where(
+            (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
+            (func.lower(ChatOnlineUser.account_type) == acc_norm)
+        )
+    )).first()
+
+    if each_user:
+        each_user_list = [{
+            "user_id": each_user.user_id,
+            "gmail": each_user.gmail,
+            "account_type": each_user.account_type,
+            "is_online": bool(each_user.is_online),
+        }]
+    else:
+        each_user_list = []
+
+    return {
+        "online_counted": len(rows),
+        "each_user_online": each_user_list,
+    }
+
+
+
 @router.patch("/mute")
 async def toggle_mute(data: MuteRequest, db: AsyncSession = Depends(get_session)):
     row = (await db.scalars(
         select(ChatUserFriends).where(
             (ChatUserFriends.owner_id == data.user_id) &
-            (ChatUserFriends.friend_id == data.target_id)
+            (func.lower(ChatUserFriends.owner_account_type) == data.account_type_a.lower()) &
+            (ChatUserFriends.friend_id == data.target_id) &
+            (func.lower(ChatUserFriends.friend_account_type) == data.account_type_b.lower())
         )
     )).first()
     if not row:
@@ -103,32 +169,67 @@ async def toggle_mute(data: MuteRequest, db: AsyncSession = Depends(get_session)
     db.add(row)
     await db.commit()
     return {"ok": True, "is_mute": row.is_mute}
+
+
 # clear history
 @router.post("/clear_history")
 async def clear_history(data: ClearRequest, db: AsyncSession = Depends(get_session)):
     current = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
-    rows = (await db.scalars(
-        select(ChatMessage).where(
-            ChatMessage.message_type == "private",
-            (
-                ((ChatMessage.sender_id == data.user_id) & (ChatMessage.receiver_id == data.target_id)) |
-                ((ChatMessage.sender_id == data.target_id) & (ChatMessage.receiver_id == data.user_id))
+    user_acc = _norm_acc_type(data.account_type_a)
+    target_acc = _norm_acc_type(data.account_type_b)
+
+    # រក friend row របស់ user_id -> target_id ជាមុន
+    friend_conds = [
+        ChatUserFriends.owner_id == data.user_id,
+        ChatUserFriends.friend_id == data.target_id,
+    ]
+    if user_acc:
+        friend_conds.append(func.lower(ChatUserFriends.owner_account_type) == user_acc)
+    if target_acc:
+        friend_conds.append(func.lower(ChatUserFriends.friend_account_type) == target_acc)
+
+    friend_row = (
+        await db.scalars(select(ChatUserFriends).where(and_(*friend_conds)))
+    ).first()
+
+    resolved_user_acc = user_acc or _norm_acc_type(friend_row.owner_account_type)
+    resolved_target_acc = target_acc or _norm_acc_type(friend_row.friend_account_type)
+
+    # លក្ខខណ្ឌផ្គូផ្គងសារ (បន្ថែម account_type បើមាន)
+    dir_1_conds = [
+        ChatMessage.sender_id == data.user_id,
+        ChatMessage.receiver_id == data.target_id,
+    ]
+    dir_2_conds = [
+        ChatMessage.sender_id == data.target_id,
+        ChatMessage.receiver_id == data.user_id,
+    ]
+    if resolved_user_acc and resolved_target_acc:
+        dir_1_conds.extend([
+            func.lower(ChatMessage.sender_account_type) == resolved_user_acc,
+            func.lower(ChatMessage.receiver_account_type) == resolved_target_acc,
+        ])
+        dir_2_conds.extend([
+            func.lower(ChatMessage.sender_account_type) == resolved_target_acc,
+            func.lower(ChatMessage.receiver_account_type) == resolved_user_acc,
+        ])
+
+    rows = (
+        await db.scalars(
+            select(ChatMessage).where(
+                ChatMessage.message_type == "private",
+                or_(and_(*dir_1_conds), and_(*dir_2_conds)),
             )
         )
-    )).all()
+    ).all()
+
     for r in rows:
         await db.delete(r)
 
-    row = (await db.scalars(
-        select(ChatUserFriends).where(
-            (ChatUserFriends.owner_id == data.user_id) &
-            (ChatUserFriends.friend_id == data.target_id)
-        )
-    )).first()
-    if row:
-        row.last_clear_at = current
-        db.add(row)
+    if friend_row:
+        friend_row.last_clear_at = current
+        db.add(friend_row)
 
     await db.commit()
     return {"ok": True}
@@ -139,84 +240,121 @@ async def search_users(
     user_id: str,
     gmail: str,
     account_type: str,
-    db: AsyncSession = Depends(get_session)
+    db: AsyncSession = Depends(get_session),
 ):
     q = query.strip()
     if not q:
         return []
 
     q_lower = q.lower()
+    my_id = str(user_id).strip()
+    my_gmail = _norm_acc_type(gmail)
+    my_acc = _norm_acc_type(account_type)
 
-    # 1. find current names from PersonalInfo
-    name_matches = (await db.scalars(
-        select(PersonalInfo).where(PersonalInfo.full_name.ilike(f"%{q}%"))
-    )).all()
+    # 1. រកឈ្មោះបច្ចុប្បន្នពី PersonalInfo
+    name_matches = (
+        await db.scalars(
+            select(PersonalInfo).where(PersonalInfo.full_name.ilike(f"%{q}%"))
+        )
+    ).all()
 
-    # 2. candidate rows from ChatAddedUser (by id, stale name, or gmail of new names)
-    name_gmails = list({p.gmail for p in name_matches if p.gmail})
+    name_gmails_lower = list({_norm_acc_type(p.gmail) for p in name_matches if p.gmail})
+
     where_parts = [
         cast(ChatAddedUser.user_id, String).ilike(f"%{q}%"),
         ChatAddedUser.user_name.ilike(f"%{q}%"),
     ]
-    if name_gmails:
-        where_parts.append(ChatAddedUser.gmail.in_(name_gmails))
+    if name_gmails_lower:
+        where_parts.append(func.lower(ChatAddedUser.gmail).in_(name_gmails_lower))
+        
 
-    from sqlalchemy import or_
-    rows = (await db.scalars(
-        select(ChatAddedUser).where(or_(*where_parts)).limit(50)
-    )).all()
+    rows = (
+        await db.scalars(select(ChatAddedUser).where(or_(*where_parts)).limit(50))
+    ).all()
 
     if not rows:
         return []
 
-    # 3. bulk-load PersonalInfo
-    gmails = list({r.gmail for r in rows if r.gmail})
-    personal_map = {}
-    if gmails:
-        personals = (await db.scalars(
-            select(PersonalInfo).where(PersonalInfo.gmail.in_(gmails))
-        )).all()
-        personal_map = {(p.gmail.lower(), (p.account_type or "").lower()): p for p in personals}
+    # 2. Bulk-load PersonalInfo តាម (gmail, account_type)
+    gmails_lower = list({_norm_acc_type(r.gmail) for r in rows if r.gmail})
+    acc_types_lower = list({_norm_acc_type(r.account_type) for r in rows if r.account_type})
 
-    # 4. filter out self + build matched
-    matched = []
+    personal_map: dict[tuple[str, str], PersonalInfo] = {}
+    if gmails_lower and acc_types_lower:
+        personals = (
+            await db.scalars(
+                select(PersonalInfo).where(
+                    and_(
+                        func.lower(PersonalInfo.gmail).in_(gmails_lower),
+                        func.lower(PersonalInfo.account_type).in_(acc_types_lower),
+                    )
+                )
+            )
+        ).all()
+
+        personal_map = {
+            (_norm_acc_type(p.gmail),_norm_acc_type(p.account_type)): p for p in personals
+        }
+
+    # 3. Filter out ONLY the user's own account + keep other account types
+    matched: list[tuple[ChatAddedUser, PersonalInfo | None, str]] = []
     for r in rows:
-        # ✅ SKIP SELF — by unique chat user_id AND by gmail (covers all account types)
-        if str(r.user_id) == str(user_id):
-            continue
-        if r.gmail and gmail and r.gmail.lower() == gmail.lower():
+        r_id = str(r.user_id or "").strip()
+        r_gmail = _norm_acc_type(r.gmail)
+        r_acc = _norm_acc_type(r.account_type)
+
+        is_me = bool(my_gmail) and (r_gmail == my_gmail) and (r_acc == my_acc)
+        if is_me:
             continue
 
-        personal = personal_map.get(((r.gmail or "").lower(), (r.account_type or "").lower()))
-        current_name = (personal.full_name if personal and personal.full_name else r.user_name) or ""
+        personal = personal_map.get((r_gmail, r_acc))
+        current_name = (
+            (personal.full_name if personal and personal.full_name else '')
+            or ""
+        )
 
-        # match against user_id, current name, or stale name
         if (
-            q_lower in str(r.user_id).lower()
+            q_lower in r_id.lower()
             or q_lower in current_name.lower()
-            or q_lower in (r.user_name or "").lower()
+            or q_lower in _norm_acc_type(r.user_name)
         ):
             matched.append((r, personal, current_name))
 
-    # 5. bulk-load friendships (one query instead of N)
-    friend_rows = (await db.scalars(
-        select(ChatUserFriends).where(ChatUserFriends.owner_id == user_id)
-    )).all()
-    friend_ids = {str(f.friend_id) for f in friend_rows}
+    # 4. Bulk-load friendships (ផ្គូផ្គងទាំង friend_id និង friend_account_type)
+    friend_conds = [ChatUserFriends.owner_id == my_id]
+    if my_acc:
+        friend_conds.append(func.lower(ChatUserFriends.owner_account_type) == my_acc)
 
-    # 6. build result
+    friend_rows = (
+        await db.scalars(select(ChatUserFriends).where(and_(*friend_conds)))
+    ).all()
+
+    friend_keys = {
+        (_norm_acc_type(f.friend_gmail), _norm_acc_type(f.friend_account_type))
+        for f in friend_rows
+    }
+
+   
+
+
+
+    # 5. Build result
     result = []
     for r, personal, current_name in matched[:20]:
+        r_gmail = _norm_acc_type(r.gmail)
+        r_acc = _norm_acc_type(r.account_type)
         result.append({
-            "user_id": r.user_id,
-            "user_name": current_name,
+            "user_id": r.user_id,                       # still the numeric id, unchanged
+            "user_name": current_name if current_name else r.user_name,
             "account_type": r.account_type,
-            "profile": personal.profile if personal and personal.profile else "",
+            "profile": personal.profile if personal else "",
             "gmail": r.gmail,
             "region": personal.region if personal and personal.region else "",
-            "is_add": str(r.user_id) in friend_ids,
+            "country_code": personal.country_code  if personal and personal.country_code else "",
+            "is_add": (r_gmail, r_acc) in friend_keys, 
+            
         })
-
+ 
     return result
 
 @router.get("/search_friend")
@@ -269,163 +407,377 @@ async def search_friend(
             "gmail": f.friend_gmail,
             "account_type": f.friend_account_type,
             "region": personal.region if personal and personal.region else "",
-            "is_add": True,
+            "is_add": bool(f.is_add),
+          
         })
     return result
 
+
 @router.post("/add")
 async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)):
-    if data.user_id == data.target_id:
-        raise HTTPException(400, "Cannot add yourself")
+    target_acc = _norm_acc_type(data.friend_account_type)
+    owner_acc = _norm_acc_type(data.owner_account_type)
+    print(f"{target_acc} - {owner_acc}")
+    # ✅ បើ user_id + account_type ដូចគ្នា → មិនអាច add ខ្លួនឯង
+    if data.user_id == data.target_id and owner_acc == target_acc:
+       raise HTTPException(400, "Cannot add yourself")
 
+    # 1. រក target user តាម user_id + account_type
+    if not target_acc:
+        raise HTTPException(400, "friend_account_type is required")
+ 
     target = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == data.target_id)
+        select(ChatAddedUser).where(
+            and_(
+                ChatAddedUser.user_id == data.target_id,
+                func.lower(ChatAddedUser.account_type) == target_acc,
+            )
+        )
     )).first()
     if not target:
         raise HTTPException(404, "Target user not found")
 
+    if not owner_acc:
+       raise HTTPException(400, "owner_account_type is required")
+
     me = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == data.user_id)
+        select(ChatAddedUser).where(
+            and_(
+                ChatAddedUser.user_id == data.user_id,
+                func.lower(ChatAddedUser.account_type) == owner_acc,
+            )
+        )
     )).first()
     if not me:
         raise HTTPException(400, "Your account is not registered in the chat system")
 
-    # 3. forward row
+    resolved_owner_acc = _norm_acc_type(me.account_type)
+
+    # 3. Forward row: owner (me) -> friend (target)
     forward = (await db.scalars(
-        select(ChatUserFriends).where(
-            (ChatUserFriends.owner_id == data.user_id) &
-            (ChatUserFriends.friend_id == data.target_id)
+    select(ChatUserFriends).where(
+        and_(
+            ChatUserFriends.owner_id == me.user_id,
+            func.lower(ChatUserFriends.owner_account_type) == resolved_owner_acc,
+            ChatUserFriends.friend_id == target.user_id,
+            func.lower(ChatUserFriends.friend_account_type) == target_acc,
         )
+    )
     )).first()
+
     if not forward:
         db.add(ChatUserFriends(
-            owner_id=data.user_id,
+            owner_id=me.user_id,
+            owner_account_type=resolved_owner_acc,   # ✅ C's account (A ឬ B)
             friend_id=target.user_id,
+            friend_account_type=target_acc,           # ✅ target's account
             friend_name=target.user_name,
             friend_gmail=target.gmail,
-            friend_account_type=target.account_type,
         ))
     else:
         forward.friend_name = target.user_name
+        forward.friend_gmail = target.gmail
         db.add(forward)
 
-    # 4. reverse row
+    # 4. Reverse row: owner (target) -> friend (me)
     reverse = (await db.scalars(
         select(ChatUserFriends).where(
-            (ChatUserFriends.owner_id == data.target_id) &
-            (ChatUserFriends.friend_id == data.user_id)
+            and_(
+                ChatUserFriends.owner_id == target.user_id,
+                func.lower(ChatUserFriends.owner_account_type) == target_acc,
+                ChatUserFriends.friend_id == me.user_id,
+                func.lower(ChatUserFriends.friend_account_type) == resolved_owner_acc,
+            )
         )
     )).first()
+
     if not reverse:
         db.add(ChatUserFriends(
             owner_id=target.user_id,
+            owner_account_type=target_acc,
             friend_id=me.user_id,
+            friend_account_type=resolved_owner_acc,
             friend_name=me.user_name,
             friend_gmail=me.gmail,
-            friend_account_type=me.account_type,
         ))
+    else:
+        reverse.friend_name = me.user_name
+        reverse.friend_gmail = me.gmail
+        db.add(reverse)
 
     await db.commit()
     return {"ok": True}
+
+
 
 @router.delete("/delete_private")
 async def delete_user(
     data: DeleteFriendRequest,
     db: AsyncSession = Depends(get_session),
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ):
     if credentials is None or not credentials.credentials:
         raise HTTPException(
             detail="Not authenticated.",
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
-    token = credentials.credentials
-    try:
-        await decode_token(token, expected_type="access")
-    except HTTPException:
-        raise
 
+    token = credentials.credentials
+    await decode_token(token, expected_type="access")
     await blacklist_token(token)
 
-    forward = (await db.scalars(
-        select(ChatUserFriends).where(
-            (ChatUserFriends.owner_id == data.user_id) &
-            (ChatUserFriends.friend_id == data.target_id)
-        )
-    )).first()
-    if forward:
-        await db.delete(forward)
-    delete_private_messages = (await db.scalars(select(ChatMessage).where(
-        ChatMessage.message_type == "private",
-        (
-            ((ChatMessage.sender_id == data.user_id) & (ChatMessage.receiver_id == data.target_id)) |
-            ((ChatMessage.sender_id == data.target_id) & (ChatMessage.receiver_id == data.user_id))
-        )
-    ))).all()
-    if delete_private_messages:
-        for message in delete_private_messages: await db.delete(message)
-    reverse = (await db.scalars(
-        select(ChatUserFriends).where(
-            (ChatUserFriends.owner_id == data.target_id) &
-            (ChatUserFriends.friend_id == data.user_id)
-        )
-    )).first()
-    if reverse:
-        await db.delete(reverse)
+    # ✅ validate
+    acc_a = _norm_acc_type(data.account_type_a or "")
+    acc_b = _norm_acc_type(data.account_type_b or "")
 
+    if not acc_a or not acc_b:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="account_type_a and account_type_b are required",
+        )
+
+    # 1. Delete forward friend link
+    await db.execute(
+        delete(ChatUserFriends).where(
+            ChatUserFriends.owner_id == data.user_id,
+            ChatUserFriends.friend_id == data.target_id,
+            func.lower(ChatUserFriends.owner_account_type) == acc_a,
+            func.lower(ChatUserFriends.friend_account_type) == acc_b,
+        )
+    )
+
+    # 2. Delete reverse friend link
+    await db.execute(
+        delete(ChatUserFriends).where(
+            ChatUserFriends.owner_id == data.target_id,
+            ChatUserFriends.friend_id == data.user_id,
+            func.lower(ChatUserFriends.owner_account_type) == acc_b,
+            func.lower(ChatUserFriends.friend_account_type) == acc_a,
+        )
+    )
+
+    # 3. Delete private messages
+    await db.execute(
+        delete(ChatMessage).where(
+            ChatMessage.message_type == "private",
+            or_(
+                and_(
+                    ChatMessage.sender_id == data.user_id,
+                    func.lower(ChatMessage.sender_account_type) == acc_a,
+                    ChatMessage.receiver_id == data.target_id,
+                    func.lower(ChatMessage.receiver_account_type) == acc_b,
+                ),
+                and_(
+                    ChatMessage.sender_id == data.target_id,
+                    func.lower(ChatMessage.sender_account_type) == acc_b,
+                    ChatMessage.receiver_id == data.user_id,
+                    func.lower(ChatMessage.receiver_account_type) == acc_a,
+                ),
+            ),
+        )
+    )
+
+    # 4. Delete thread
+    await db.execute(
+        delete(ChatPrivateThread).where(
+            or_(
+                and_(
+                    ChatPrivateThread.user_a_id == data.user_id,
+                    func.lower(ChatPrivateThread.user_a_account_type) == acc_a,
+                    ChatPrivateThread.user_b_id == data.target_id,
+                    func.lower(ChatPrivateThread.user_b_account_type) == acc_b,
+                ),
+                and_(
+                    ChatPrivateThread.user_a_id == data.target_id,
+                    func.lower(ChatPrivateThread.user_a_account_type) == acc_b,
+                    ChatPrivateThread.user_b_id == data.user_id,
+                    func.lower(ChatPrivateThread.user_b_account_type) == acc_a,
+                ),
+            )
+        )
+    )
     await db.commit()
     return {"ok": True}
 
-
-# 5. Private history
 @router.get("/history")
-async def private_history(user_a: str, user_b: str,account_type:str,gmail:str,reader_id: str, db: AsyncSession = Depends(get_session)):
-   
-    sender_id = user_b if reader_id == user_a else user_a
-    rows = (await db.scalars(
-        select(ChatMessage).where(
-            ChatMessage.message_type == "private",
-            (
-                ((ChatMessage.sender_id == user_a) & (ChatMessage.receiver_id == user_b)) |
-                ((ChatMessage.sender_id == user_b) & (ChatMessage.receiver_id == user_a))
-            )
-        ).order_by(ChatMessage.id)
-    )).all()
-    profile_sender = (await db.scalars(
-        select(PersonalInfo).where((PersonalInfo.gmail == gmail) & (PersonalInfo.account_type == account_type.capitalize()))
-    )).first()
-    await db.execute(
-            update(ChatMessage)
-            .where(
-                ChatMessage.message_type == "private",
-                ChatMessage.sender_id == sender_id,
-                ChatMessage.receiver_id == reader_id,
-                ChatMessage.is_read == False,
-            )
-            .values(is_read=True)
-        )
-    await db.commit()
-    return [
-        {
-            "id": r.id,
-            "sender_id": r.sender_id,
-            "sender_name": await _resolve_user_name(db, r.sender_id) if await _resolve_user_name(db, r.sender_id) else r.sender_name,
-            "receiver_id": r.receiver_id,
-            "content": r.content,
-            "sender_gmail": r.sender_gmail,
-            "created_at": r.created_at,
-            "created_at_iso":r.created_at_iso,
-            "sender_profile": profile_sender.profile if profile_sender and profile_sender.profile else "",             
-            "sender_account_type": r.sender_account_type,
-            "is_read": r.is_read
-        }
-        for r in rows
-    ]
+async def private_history(
+    user_a: str,
+    user_b: str,
+    gmail_b: str,
+    gmail_a: str,
+    account_type_a: str,
+    account_type_b: str,
+    reader_id: str,
+    reader_account_type: str | None = None,
+    db: AsyncSession = Depends(get_session),
+):
+    acc_a = _norm_acc_type(account_type_a)
+    acc_b = _norm_acc_type(account_type_b)
 
-async def _resolve_profile(db, sender_id: str) -> str:
+    # កំណត់អ្នកផ្ញើដែល reader កំពុងអានសារពីគេ
+    if reader_id == user_a:
+        sender_id = user_b
+        sender_acc = acc_b
+        resolved_reader_acc = _norm_acc_type(reader_account_type) or acc_a
+    else:
+        sender_id = user_a
+        sender_acc = acc_a
+        resolved_reader_acc = _norm_acc_type(reader_account_type) or acc_b
+
+    pair_filter = or_(
+        and_(
+            ChatMessage.sender_id == user_a,
+            func.lower(ChatMessage.sender_account_type) == acc_a,
+            ChatMessage.receiver_id == user_b,
+            func.lower(ChatMessage.receiver_account_type) == acc_b,
+        ),
+        and_(
+            ChatMessage.sender_id == user_b,
+            func.lower(ChatMessage.sender_account_type) == acc_b,
+            ChatMessage.receiver_id == user_a,
+            func.lower(ChatMessage.receiver_account_type) == acc_a,
+        ),
+    )
+
+    rows = (
+        await db.scalars(
+            select(ChatMessage)
+            .where(ChatMessage.message_type == "private", pair_filter)
+            .order_by(asc(ChatMessage.id))
+        )
+    ).all()
+
+    # ទាញ Profile សម្រាប់គណនីទាំងពីរ (id + account_type)
+    profiles = (
+        await db.scalars(
+            select(PersonalInfo).where(
+                or_(
+                    and_(
+                        PersonalInfo.gmail == gmail_a,
+                        func.lower(PersonalInfo.account_type) == acc_a,
+                    ),
+                    and_(
+                        PersonalInfo.gmail == gmail_b,
+                        func.lower(PersonalInfo.account_type) == acc_b,
+                    ),
+                )
+            )
+        )
+    ).all()
+
+    profile_map: dict[tuple[str, str], str] = {
+        (str(p.gmail), _norm_acc_type(p.account_type)): (p.profile or "")
+        for p in profiles
+    }
+
+    # Mark សារដែលផ្ញើមក reader_id ថាបានអាន (is_read = True)
+    await db.execute(
+        update(ChatMessage)
+        .where(
+            ChatMessage.message_type == "private",
+            ChatMessage.sender_id == sender_id,
+            func.lower(ChatMessage.sender_account_type) == sender_acc,
+            ChatMessage.receiver_id == reader_id,
+            func.lower(ChatMessage.receiver_account_type) == resolved_reader_acc,
+            ChatMessage.is_read.is_(False),
+        )
+        .values(is_read=True)
+    )
+    await db.commit()
+  
+    result = []
+    for r in rows:
+        offset_user = await _resolve_offset_user(db, r.sender_id, r.sender_account_type)
+        try:
+            # ✅ parse ISO time (UTC) ពី DB
+            sent_utc = datetime.fromisoformat(r.created_at_iso)
+            if sent_utc.tzinfo is None:
+                sent_utc = sent_utc.replace(tzinfo=timezone.utc)
+            # ✅ convert ទៅ sender's timezone
+            tz = timezone(timedelta(seconds=int(offset_user or 0)))
+            sent_local = sent_utc.astimezone(tz)
+            local_time_str = sent_local.strftime("%d %b %Y (%I:%M %p)")
+        except Exception:
+            local_time_str = r.created_at or ""
+        utc_user = await _resolve_utc(db,r.sender_id,r.sender_account_type)
+        resolved_name = await _resolve_user_name(db, r.sender_id,r.sender_account_type)
+        sender_acc_norm = _norm_acc_type(r.sender_account_type)
+        result.append(
+            {
+                "id": r.id,
+                "sender_id": r.sender_id,
+                "sender_name": resolved_name or r.sender_name,
+                "receiver_id": r.receiver_id,
+                "receiver_account_type": r.receiver_account_type,
+                "content": r.content,
+                "sender_gmail": r.sender_gmail,
+                "created_at": r.created_at,
+                "created_at_iso": r.created_at_iso,
+                "local_time":local_time_str,
+                "offset": int(offset_user or 0),
+                "message_type": r.message_type,
+                "utc":utc_user,
+                "sender_profile": profile_map.get(
+                    (str(r.sender_id), sender_acc_norm), ""
+                ),
+                "sender_account_type": sender_acc_norm if sender_acc_norm else r.sender_account_type,
+                "is_read": True
+                if (
+                    r.sender_id == sender_id
+                    and _norm_acc_type(r.sender_account_type) == sender_acc
+                    and r.receiver_id == reader_id
+                )
+                else r.is_read,
+            }
+        )
+    return result
+
+
+async def _resolve_user_name(db, sender_id: str,account_type:str) -> str:
     added = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == sender_id)
+            select(ChatAddedUser).where((ChatAddedUser.user_id == sender_id) & (func.lower(ChatAddedUser.account_type) == account_type.lower()))
+        )).first()
+    if not added or not added.gmail:
+        return ""
+    personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (func.lower(PersonalInfo.gmail) == added.gmail.lower()) &
+            (func.lower(PersonalInfo.account_type) == (added.account_type or "Regular").lower())
+        )
     )).first()
+    return personal.full_name if personal and personal.full_name else ""
+async def _resolve_utc(db: AsyncSession, sender_id: str, account_type: str) -> str:
+        added = (await db.scalars(
+                select(ChatAddedUser).where((ChatAddedUser.user_id == sender_id) & (func.lower(ChatAddedUser.account_type) == account_type.lower()))
+            )).first()
+        if not added or not added.gmail:
+            return ""
+        personal = (await db.scalars(
+            select(PersonalInfo).where(
+                (func.lower(PersonalInfo.gmail) == added.gmail.lower()) &
+                (func.lower(PersonalInfo.account_type) == (added.account_type or "Regular").lower())
+            )
+        )).first()
+        return personal.utc if personal and personal.utc else ""
+
+async def _resolve_offset_user(db, sender_id: str,account_type:str) -> str:
+    added = (await db.scalars(
+            select(ChatAddedUser).where((ChatAddedUser.user_id == sender_id) & (func.lower(ChatAddedUser.account_type) == account_type.lower()))
+        )).first()
+    if not added or not added.gmail:
+        return ""
+    personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (func.lower(PersonalInfo.gmail) == added.gmail.lower()) &
+            (func.lower(PersonalInfo.account_type) == (added.account_type or "Regular").lower())
+        )
+    )).first()
+    return personal.offset if personal and personal.offset else 0
+
+async def _resolve_user_profile(db, sender_id: str,account_type:str) -> str:
+    added = (await db.scalars(
+            select(ChatAddedUser).where((ChatAddedUser.user_id == sender_id) & (func.lower(ChatAddedUser.account_type) == account_type.lower()))
+        )).first()
     if not added or not added.gmail:
         return ""
     personal = (await db.scalars(
@@ -436,23 +788,8 @@ async def _resolve_profile(db, sender_id: str) -> str:
     )).first()
     return personal.profile if personal and personal.profile else ""
 
-
-async def _resolve_user_name(db, sender_id: str) -> str:
-    added = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == sender_id)
-    )).first()
-    if not added or not added.gmail:
-        return ""
-    personal = (await db.scalars(
-        select(PersonalInfo).where(
-            (func.lower(PersonalInfo.gmail) == added.gmail.lower()) &
-            (func.lower(PersonalInfo.account_type) == (added.account_type or "Regular").lower())
-        )
-    )).first()
-    return personal.full_name if personal and personal.full_name else ""
-
 @router.get("/public_history")
-async def public_history(reader_id: str, db: AsyncSession = Depends(get_session)):
+async def public_history(reader_id: str, reader_account_type:str,db: AsyncSession = Depends(get_session)):
     rows = (await db.scalars(
         select(ChatMessage)
         .where(ChatMessage.message_type == "public")
@@ -465,6 +802,7 @@ async def public_history(reader_id: str, db: AsyncSession = Depends(get_session)
         existing = (await db.scalars(
             select(PublicMessageRead).where(
                 PublicMessageRead.reader_id == reader_id,
+                func.lower(PublicMessageRead.reader_account_type) == reader_account_type.lower(),
                 PublicMessageRead.message_id.in_(ids),
             )
         )).all()
@@ -477,7 +815,7 @@ async def public_history(reader_id: str, db: AsyncSession = Depends(get_session)
                 continue
             if r.id in already_read:
                 continue
-            new_rows.append(PublicMessageRead(message_id=r.id, reader_id=reader_id))
+            new_rows.append(PublicMessageRead(message_id=r.id, reader_id=reader_id,reader_account_type= reader_account_type))
 
         if new_rows:
             db.add_all(new_rows)
@@ -487,34 +825,64 @@ async def public_history(reader_id: str, db: AsyncSession = Depends(get_session)
         existing = (await db.scalars(
             select(PublicMessageRead).where(
                 PublicMessageRead.reader_id == reader_id,
+                 func.lower(PublicMessageRead.reader_account_type) ==  reader_account_type.lower(),
                 PublicMessageRead.message_id.in_(ids),
             )
         )).all()
         already_read = {e.message_id for e in existing}
     else:
         already_read = set()
-
+    offset_user = await _resolve_offset_user(db, r.sender_id, r.sender_account_type)
+    try:
+        sent_utc = datetime.fromisoformat(r.created_at_iso)
+        if sent_utc.tzinfo is None:
+            sent_utc = sent_utc.replace(tzinfo=timezone.utc)
+        tz = timezone(timedelta(seconds=int(offset_user or 0)))
+        local_time_str = sent_utc.astimezone(tz).strftime("%d %b %Y (%I:%M %p)")
+    except Exception:
+        local_time_str = r.created_at or ""
+        
+    utc_user = await _resolve_utc(db,r.sender_id,r.sender_account_type)
+    own_ids = [r.id for r in rows if str(r.sender_id) == str(reader_id)]
+    read_by_others = set()
+    if own_ids:
+        other_reads = (await db.scalars(
+            select(PublicMessageRead).where(
+                PublicMessageRead.message_id.in_(own_ids),
+                PublicMessageRead.reader_id != str(reader_id),   # ✅ អ្នកផ្សេង
+                func.lower(PublicMessageRead.reader_account_type) != reader_account_type.lower()
+            )
+        )).all()
+        read_by_others = {o.message_id for o in other_reads}
     return [
         {
             "id": r.id,
             "sender_id": r.sender_id,
-            "sender_name": await _resolve_user_name(db, r.sender_id) if await _resolve_user_name(db, r.sender_id) else r.sender_name,
+            "sender_name": await _resolve_user_name(db, r.sender_id,r.sender_account_type) if await _resolve_user_name(db, r.sender_id,r.sender_account_type) else r.sender_name,
             "content": r.content,
             "created_at": r.created_at,
             "created_at_iso":r.created_at_iso,
-            "sender_profile": r.sender_profile,
+            "sender_profile": await _resolve_user_profile(db, r.sender_id,r.sender_account_type) if await _resolve_user_profile(db, r.sender_id,r.sender_account_type) else  r.sender_profile,
             "sender_account_type": r.sender_account_type,
             "sender_gmail": r.sender_gmail,
-            "is_read": (r.sender_id == reader_id) or (r.id in already_read),
+            "local_time":local_time_str,
+            "utc":utc_user,
+            "offset": int(offset_user or 0),   
+            "is_read": (
+                        (r.id in read_by_others) if str(r.sender_id) == str(reader_id)
+                        else (r.id in already_read)
+                    ),
+            "message_type": r.message_type,
         }
         for r in rows
+        
     ]
 
 # user public muted
 @router.get("/public_mute")
-async def get_public_mute(user_id: str, db: AsyncSession = Depends(get_session)):
+async def get_public_mute(user_id: str,account_type:str, db: AsyncSession = Depends(get_session)):
     row = (await db.scalars(
-        select(ChatUserPublic).where(ChatUserPublic.owner_id == user_id)
+        select(ChatUserPublic).where((ChatUserPublic.owner_id == user_id) & (func.lower(ChatUserPublic.owner_account_type) == account_type.lower()))
     )).first()
     if not row:
         return {"public_muted": False}
@@ -523,11 +891,11 @@ async def get_public_mute(user_id: str, db: AsyncSession = Depends(get_session))
 @router.patch("/public_mute")
 async def set_public_mute(data: PublicMuteRequest, db: AsyncSession = Depends(get_session)):
     row = (await db.scalars(
-        select(ChatUserPublic).where(ChatUserPublic.owner_id == data.user_id)
+        select(ChatUserPublic).where((ChatUserPublic.owner_id == data.user_id) & (ChatUserPublic.owner_account_type == data.account_type))
     )).first()
 
     if not row:
-        row = ChatUserPublic(owner_id=data.user_id, public_muted=data.mute)
+        row = ChatUserPublic(owner_id=data.user_id, public_muted=data.mute,owner_account_type=data.account_type.lower())
         db.add(row)
     else:
         row.public_muted = data.mute
@@ -537,11 +905,19 @@ async def set_public_mute(data: PublicMuteRequest, db: AsyncSession = Depends(ge
     return {"ok": True, "public_muted": row.public_muted}
 
 
-#  get the user info
 @router.get("/user_info")
-async def get_user_info(user_id: str, db: AsyncSession = Depends(get_session)):
+async def get_user_info(
+    user_id: str,
+    user_account_type: str,         
+    gmail: str,
+    account_type: str,
+    db: AsyncSession = Depends(get_session),
+):
     added = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == user_id)
+        select(ChatAddedUser).where(
+            (ChatAddedUser.gmail == gmail) &
+            (func.lower(ChatAddedUser.account_type) == account_type.lower())
+        )
     )).first()
     if not added:
         raise HTTPException(404, "User not found")
@@ -552,15 +928,19 @@ async def get_user_info(user_id: str, db: AsyncSession = Depends(get_session)):
             select(PersonalInfo).where(
                 (PersonalInfo.gmail == added.gmail) &
                 (func.lower(PersonalInfo.account_type) == func.lower(added.account_type))
-                )
-        )).first()
-    is_user_add = (await db.scalars(
-            select(ChatUserFriends).where(
-                (ChatUserFriends.owner_id == user_id) &
-                (ChatUserFriends.friend_id == added.user_id)
             )
         )).first()
-    return {
+
+    # ✅ ប្រើ composite key ទាំង 4 fields
+    is_user_add = (await db.scalars(
+        select(ChatUserFriends).where(
+            (ChatUserFriends.owner_id == user_id) &
+            (func.lower(ChatUserFriends.owner_account_type) == user_account_type.lower()) &
+            (ChatUserFriends.friend_id == added.user_id) &
+            (func.lower(ChatUserFriends.friend_account_type) == added.account_type.lower())
+        )
+    )).first()
+    result = {
         "user_id": added.user_id,
         "user_name": personal.full_name if personal and personal.full_name else added.user_name,
         "gmail": added.gmail,
@@ -568,111 +948,186 @@ async def get_user_info(user_id: str, db: AsyncSession = Depends(get_session)):
         "profile": personal.profile if personal else "",
         "bio": personal.bio if personal else "",
         "region": personal.region if personal else "",
+        "country_code": personal.country_code if personal and personal.country_code else "",
         "create_at": personal.change_at if personal else "",
-        "is_add": is_user_add.is_add if is_user_add else False
-    }    
+        "utc": personal.utc if personal else "",
+        "offset": personal.offset if personal else 0,
+        "is_add": is_user_add.is_add if is_user_add else False,
+        "is_active": bool(added.is_active),
+    }
+    
+
+    return result
+    
 @router.get("/last_message")
-async def last_chat(user_a: str, user_b: str, db: AsyncSession = Depends(get_session)):
-    pair = f"{min(user_a, user_b)}_{max(user_a, user_b)}"
-
-    last = (await db.scalars(
-        select(ChatMessage)
-        .where(
-            ChatMessage.message_type == "private",
-            (
-                ((ChatMessage.sender_id == user_a) & (ChatMessage.receiver_id == user_b)) |
-                ((ChatMessage.sender_id == user_b) & (ChatMessage.receiver_id == user_a))
+async def last_chat(
+    user_a: str,
+    user_b: str,
+    account_type_a: str,
+    account_type_b: str,
+    db: AsyncSession = Depends(get_session),
+):
+    acc_a = _norm_acc_type(account_type_a)
+    acc_b = _norm_acc_type(account_type_b)
+    last = (
+        await db.scalars(
+            select(ChatMessage)
+            .where(
+                ChatMessage.message_type == "private",
+                or_(
+                    and_(
+                        ChatMessage.sender_id == user_a,
+                        func.lower(ChatMessage.sender_account_type) == acc_a,
+                        ChatMessage.receiver_id == user_b,
+                        func.lower(ChatMessage.receiver_account_type) == acc_b,
+                    ),
+                    and_(
+                        ChatMessage.sender_id == user_b,
+                         func.lower(ChatMessage.sender_account_type) == acc_b,
+                        ChatMessage.receiver_id == user_a,
+                        func.lower(ChatMessage.receiver_account_type) == acc_a,
+                    ),
+                ),
             )
+            .order_by(desc(ChatMessage.id))
         )
-        .order_by(ChatMessage.id.desc())
-    )).first()
-
+    ).first()
+   
     if not last:
         return {
             "last_message": "",
             "last_message_at": "",
+            "offset": 0,
             "last_sender_id": "",
-            "is_read":False,
+            "last_sender_account_type": "",
+            "is_read": False,
+            "offset":0,
+            "utc":""
         }
-
+    sender_utc = await _resolve_utc(db, last.sender_id, last.sender_account_type) 
+    sender_offset = await _resolve_offset_user(db, last.sender_id, last.sender_account_type)
     return {
         "last_message": last.content,
-        "last_message_at": last.created_at_iso,
+        "last_message_at": last.created_at_iso or "",
         "last_sender_id": last.sender_id,
-        "is_read": last.is_read if last else True
+        "last_sender_account_type": last.sender_account_type or "",
+        "is_read": bool(last.is_read),
+        "offset":sender_offset,
+        "utc":sender_utc
     }
     
 @router.get("/last_public")
-async def last_public(user_id: str, db: AsyncSession = Depends(get_session)):
-    last = (await db.scalars(
-        select(ChatMessage)
-        .where(ChatMessage.message_type == "public")
-        .order_by(ChatMessage.id.desc())
-    )).first()
+async def last_public(
+    user_id: str,
+    account_type: str,
+    db: AsyncSession = Depends(get_session),
+):
+    acc_norm = _norm_acc_type(account_type)
+
+    last = (
+        await db.scalars(
+            select(ChatMessage)
+            .where(
+                ChatMessage.message_type == "public",
+                ChatMessage.is_deleted.is_(False),
+            )
+            .order_by(ChatMessage.id.desc())
+        )
+    ).first()
 
     if not last:
         return {
             "last_message": "",
             "last_message_at": "",
             "last_sender_id": "",
-            "last_sender_name":"",
+            "last_sender_account_type": "",
+            "last_sender_name": "",
             "is_read": True,
+            "offset": 0
         }
-
-    is_mine = last.sender_id == user_id
+ 
+    is_mine = (last.sender_id == user_id and _norm_acc_type(last.sender_account_type) == acc_norm)
 
     if is_mine:
-        # has *anyone* read it?
+        # ✅ រកថាតើមានអ្នកផ្សេង (មិនមែន sender) អានសារនេះឬអត់
         read = (await db.scalars(
             select(PublicMessageRead).where(
                 PublicMessageRead.message_id == last.id,
-            )
+                PublicMessageRead.reader_id != last.sender_id,   # ✅ អ្នកផ្សេង
+                func.lower(PublicMessageRead.reader_account_type) != account_type.lower()
+            ).limit(1)
         )).first()
         is_read = read is not None
     else:
-        # has *this* user read it?
         read = (await db.scalars(
             select(PublicMessageRead).where(
                 PublicMessageRead.message_id == last.id,
                 PublicMessageRead.reader_id == user_id,
+                func.lower(PublicMessageRead.reader_account_type) == account_type.lower()
             )
         )).first()
         is_read = read is not None
 
+    resolved_name = await _resolve_user_name(
+        db, last.sender_id, last.sender_account_type
+    )
+    sender_offset = await _resolve_offset_user(db, last.sender_id, last.sender_account_type)
     return {
         "last_message": last.content,
         "last_message_at": last.created_at_iso,
         "last_sender_id": last.sender_id,
-        "last_sender_name": await _resolve_user_name(db,last.sender_id) if await _resolve_user_name(db,last.sender_id) else last.sender_name,
+        "last_sender_account_type": last.sender_account_type,
+        "last_sender_name": resolved_name or last.sender_name,
         "is_read": is_read,
-    }  
-    
-@router.get("/public_reads")
-async def public_reads(user_id: str, db: AsyncSession = Depends(get_session)):
-    rows = (await db.scalars(
-        select(ChatMessage).where(
-            ChatMessage.message_type == "public",
-            ChatMessage.sender_id == user_id,
+        "offset":sender_offset
+    }
+
+# online user
+@router.get("/online_status")
+async def online_status(gmail: str, account_type: str,
+                        db: AsyncSession = Depends(get_session)):
+    added = (await db.scalars(
+        select(ChatAddedUser).where(
+            (ChatAddedUser.gmail == gmail) &
+            (func.lower(ChatAddedUser.account_type) == account_type.lower())
         )
-    )).all()
-    if not rows:
-        return []
-    
-    ids = [r.id for r in rows]
-    reads = (await db.scalars(
-        select(PublicMessageRead).where(PublicMessageRead.message_id.in_(ids))
-    )).all()
+    )).first()
 
-    # count of distinct readers per message
-    counts: dict[int, set[str]] = {}
-    for r in reads:
-        counts.setdefault(r.message_id, set()).add(r.reader_id)
+    if not added:
+        raise HTTPException(404, "User not found")
 
-    return [
-        {
-            "message_id": m.id,
-            "read_count": len(counts.get(m.id, set())),
-            "is_read_by_anyone": bool(counts.get(m.id)),
-        }
-        for m in rows
-    ]
+    return {
+        "user_id": added.user_id,
+        "gmail":added.gmail,
+        "is_active": bool(added.is_active),
+    }
+
+class ToggleOnlineRequest(BaseModel):
+    gmail: str
+    account_type: str
+    is_online: bool
+
+@router.patch("/toggle_online")
+async def toggle_online(
+    data: ToggleOnlineRequest,
+    db: AsyncSession = Depends(get_session),
+):
+    acc_norm = data.account_type.strip().lower()
+    gmail_norm = data.gmail.strip().lower()
+
+    row = (await db.scalars(
+        select(ChatOnlineUser).where(
+            (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
+            (func.lower(ChatOnlineUser.account_type) == acc_norm)
+        )
+    )).first()
+
+    if not row:
+        raise HTTPException(404, "Online user not found")
+
+    row.is_online = data.is_online
+    row.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+    db.add(row)
+    await db.commit()
+
+    return {"ok": True, "is_online": bool(row.is_online)}

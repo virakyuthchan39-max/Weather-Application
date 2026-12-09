@@ -1,4 +1,4 @@
-import os
+import os,httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from datetime import datetime,timezone
 from pydantic import BaseModel
@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from typing import Annotated
-from Database.model_application import PersonalInfo,PersonalSong
+from Database.model_application import PersonalInfo,PersonalSong,ChatAddedUser
 from Database.database import get_session
 from Database.model_account import GoogleSignIn
 from dotenv import load_dotenv
@@ -41,6 +41,7 @@ class GoogleSchema(BaseModel):
     profile: str
     account_type: str
     create_at: str
+
 class GoogleSchemaResponse(BaseModel):
     detail: str = "Google'user sign in successfully!✅"
  
@@ -64,21 +65,18 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         email = idinfo.get("email")
         name = idinfo.get("name", "Google User")
         profile = idinfo.get("picture","")
-        
-
+        profile_ok = False
+       
         # Check if user exists in database
         statement = select(GoogleSignIn).where(GoogleSignIn.gmail == email)
         result = await db.scalars(statement)
         user = result.first()
         if user:
             raise HTTPException(detail="This Google's gmail had used !",status_code=status.HTTP_400_BAD_REQUEST)
-
-    
         add_google_user = GoogleSignIn(username=str(name).title(),profile=profile,gmail=email,is_active=True,role="user",create_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),password="GooglePassword")    
         db.add(add_google_user)
         await asyncio.sleep(0.4)
         await db.commit()
- 
         await db.refresh(add_google_user)   
           # save the personal info
         existing_personal = (await db.scalars(
@@ -101,14 +99,27 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == add_google_user.gmail) & (PersonalSong.account_type == add_google_user.account_type)))
         final_query_Personal = query_Personal.first()    
         if not final_query_Personal:
-          add_user_Personal = PersonalSong(
-                   gmail=add_google_user.gmail,
-                   account_type=add_google_user.account_type,
-                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
-                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
-               )    
-          db.add(add_user_Personal)
-          await db.commit()            
+            add_user_Personal = PersonalSong(
+                    gmail=add_google_user.gmail,
+                    account_type=add_google_user.account_type,
+                    change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                    song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+                )    
+            db.add(add_user_Personal)
+            await db.commit()
+        # ✅ Auto-register in ChatAddedUser
+        existing_chat_user = (await db.scalars(
+            select(ChatAddedUser).where((ChatAddedUser.gmail == add_google_user.gmail) & (ChatAddedUser.account_type == add_google_user.account_type))
+        )).first()
+        if not existing_chat_user:
+            db.add(ChatAddedUser(
+                is_active=add_google_user.is_active,
+                user_id=str(add_google_user.id),
+                user_name=add_google_user.username,
+                gmail=add_google_user.gmail,
+                account_type="Google",
+            ))
+            await db.commit()                                 
         dicts = {
             "sub": str(add_google_user.id),
             "gmail": add_google_user.gmail,

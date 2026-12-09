@@ -35,7 +35,7 @@ async def list_notifications(
     query = select(NotificationUser).where(
         (NotificationUser.gmail == gmail) & 
         (NotificationUser.account_type == account_type)
-    ).order_by(NotificationUser.sended_at.desc())
+    ).order_by(NotificationUser.id.desc())
     
     result = await db.scalars(query)
     notifs = result.all()
@@ -44,7 +44,10 @@ async def list_notifications(
     final_list = []
     for n in notifs:
         msg_query = await db.scalars(
-            select(NotificationMessage).where(NotificationMessage.notification_id == n.notification_id)
+            select(NotificationMessage).where(
+                (NotificationMessage.notification_id == n.notification_id) &
+                (NotificationMessage.gmail == n.gmail) & 
+                (NotificationMessage.account_type == n.account_type))
         )
         msg_obj = msg_query.first()
         msg_text = msg_obj.message if msg_obj else ""

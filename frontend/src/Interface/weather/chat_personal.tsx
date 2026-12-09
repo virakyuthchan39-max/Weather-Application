@@ -1,19 +1,19 @@
 import { useRef ,useState,useEffect} from "react";
 import { playAnimeClick } from "../../Effect_Service/sound_effect";
-import { ChatUserInfo } from "../../Effect_Service/Api/service/chat_user_fetch";
+import {  ChatUserInfo } from "../../Effect_Service/Api/service/chat_user_fetch";
 interface ChatPersonalInfo {
   isOpen: boolean;
   onClose: () => void;
   isDarkMode: boolean;
   chatType: "public" | "private" | "select";
-  isFriend: boolean;
   onSelectUser: () => void;
   onAddUser: () => void;
   user: ChatUserInfo;
 }
 
-const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user,chatType,isFriend,onSelectUser,onAddUser}) => {
+const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user,chatType,onSelectUser,onAddUser}) => {
     const boxRef = useRef<HTMLDivElement>(null);
+    
      const [isZoomed, setIsZoomed] = useState(false);
      const handleClose = () => { playAnimeClick(); onClose()};
      const handleProfileClick = () => {
@@ -63,7 +63,23 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                    transition-all ease-in-out rounded-full object-contain border-4
                    border-cyan-400 drop-shadow-cyan-500 shadow-lg/70 mb-3`}
                 />
-                <p className="text-md opacity-90 mb-5">{user.user_name}</p>
+                <p className="text-md opacity-90 mb-4">{user.user_name}</p>
+                <p className="text-md opacity-90 mb-5 flex">{user.account_type}
+                  {(user.account_type && user.account_type !== "" ) &&                         
+                      <img
+                        src={user.account_type.toLowerCase() === "github" ? "/Icon/weather icon/feature/github.svg"
+                          :
+                          (user.account_type.toLowerCase() === "google" ? "/Icon/weather icon/feature/google.svg"
+                          :
+                          (user.account_type.toLowerCase() === "facebook" ? "/Icon/Facebook logo.avif": "/Icon/weather icon/feature/darkmode/profile_white.svg"))}
+                        alt="Brand Icon"
+                        className={`
+                          ${user.account_type.toLowerCase() === "regular" && isDarkMode ? "invert":""}
+                          ${user.account_type.toLowerCase() === "github" && !isDarkMode ? "invert":""} 
+                          w-8 h-8 ml-2 scale-80 relative bottom-1  object-contain rounded-sm `}
+                      />
+                  }
+                </p>
               </div>
     
               <div className={`rounded-xl p-4 mb-4 ${isDarkMode ? "bg-gray-200" : "bg-gray-800"}`}>
@@ -72,25 +88,42 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                           <p className="text-lg">#{user.user_id}</p>
                       </div>
                       <div className = "mb-3 ">
-                          <span className="text-sm block font-bold opacity-70">Bio</span>
-                        <p className="text-md">{user.bio}</p>
+                          <span className="text-sm block font-bold h-full overflow-y-auto custom-scrollbar-right opacity-70">Bio</span>
+                        <p className="text-md w-85 mt-5 text-wrap wrap-break-word">{user.bio}</p>
                       
                         
                       </div>
                       <div className = "mb-3">
                           <span className="text-sm font-bold opacity-70">Joined at:</span>
-                          <p className="text-md italic opacity-90">
-                          - {user.create_at}
-                          </p>
+                           <span className="text-md italic opacity-90 block">
+                          - {user.create_at || "???"}
+                              <span className="text-md italic opacity-90 flex">
+                             - {user.utc ? `GMT${user.utc}`:"???"}
+                              {(user.country_code && user.country_code != "" ) &&                         
+                                    <img
+                                      src={`https://flagcdn.com/w80/${user.country_code.toLowerCase()}.png`} 
+                                      alt="Country Flag"
+                                      className="w-8 h-8 ml-2 scale-90  relative bottom-0.5 left-1 object-contain rounded-xl"
+                                    />
+                                }
+                              </span>
+                          </span>
                       </div>
                       <div className = "mb-3">
                           <span className="text-sm font-bold opacity-70">Location:</span>
-                          <p className="text-md italic opacity-90">
+                          <p className="text-md italic opacity-90 flex">
                           { 
-                          (user.region !== undefined) ?
+                          (user.region !== undefined && user.region !== "") ?
                            user.region
                            :
-                           "Unknown"}
+                           "???"}
+                           {(user.country_code && user.country_code != "" ) &&                         
+                                <img
+                                  src={`https://flagcdn.com/w80/${user.country_code.toLowerCase()}.png`} 
+                                  alt="Country Flag"
+                                  className="w-8 h-8 ml-2 scale-90  relative bottom-0.5 left-1 object-contain rounded-xl"
+                                />
+                            }
                           </p>
                       </div>
                       <div>
@@ -100,9 +133,9 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
              
              <div className="flex text-nowrap justify-center gap-10 mt-6">
                 {chatType === "public" && (
-                  isFriend ? (
+                  user.is_add ? (
                     <button
-                      onClick={() => { playAnimeClick(); onSelectUser(); }}
+                      onClick={() => { playAnimeClick(); onSelectUser(); onClose()}}
                       className="px-6 py-2 rounded-xl border-b-6 font-bold bg-emerald-400 border-b-emerald-600
                         hover:opacity-80 hover:translate-y-1 hover:border-b-4
                         active:border-b-0 active:translate-y-2 active:scale-95 transition-all duration-300"
@@ -111,12 +144,12 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                     </button>
                   ) : (
                     <button
-                      onClick={() => { playAnimeClick(); onAddUser(); }}
+                      onClick={() => { playAnimeClick(); onAddUser();}}
                       className="px-6 py-2 rounded-xl border-b-6 font-bold bg-cyan-500 border-b-cyan-700 text-white
                         hover:opacity-80 hover:translate-y-1 hover:border-b-4
                         active:border-b-0 active:translate-y-2 active:scale-95 transition-all duration-300"
                     >
-                      Add User
+                      Add This User
                     </button>
                   )
                 )}

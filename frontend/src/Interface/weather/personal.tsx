@@ -13,12 +13,14 @@ interface PersonalInfoProps {
     username?: string;
     full_name?: string;
     profile: string;
-    create_at:string
+    created_at:string
     bio?: string; 
     country:string
     region: string
+    country_code:string
+    profile_ok:boolean
+    utc:string
   };
-
   isDelete: boolean;
   showDelete: boolean
   onDelete:() => void;
@@ -46,8 +48,12 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       account_type: user.account_type,
       bio:  localBio,
       profile: localProfile || user.profile || "",
-      region: user.region  
+      region: user.region ,
+      country_code: user.country_code,
+      utc: user.utc,
+      created_at: user.created_at
     });
+
     setLocalProfile(res.user_info.profile);
     setLocalBio(res.user_info.bio);
     setBioEdite(true);
@@ -102,14 +108,13 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
     setIsZoomed(true);
     setTimeout(() => setIsZoomed(false),2000);
   };
-    
   if (!isOpen) return null;
   return (
     <>
       <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm">
         <div
           ref={boxRef}
-          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full max-[2000px]:scale-85 mx-4 border border-white/10
+          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl  max-w-md  w-full max-[2000px]:scale-85 mx-4 border border-white/10
             max-[1000px]:scale-75  [@media(max-height:700px)]:scale-65
             ${isDarkMode ? "bg-white/50 text-black" : "bg-black/50 text-white"}`}
         >
@@ -128,9 +133,9 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
             <img
               onClick={handleProfileClick}
               src={
-                localProfile ||
-                user.profile ||
-                (isDarkMode
+                (localProfile) ||
+                (user.profile) ||
+                (isDarkMode && !user.profile_ok
                   ? "/Icon/weather icon/feature/daymode/profile_black.svg"
                   : "/Icon/weather icon/feature/darkmode/profile_white.svg")
               }
@@ -152,14 +157,11 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                 className={`cursor-pointer`}>
                 <img
          
-                  src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
-                  }
-                  className = {`w-7 h-7 p-0.5 object-contain fixed right-22.5 top-52 rounded-full
-
-                  max-[500px]:right-27.5
-                  max-[480px]:right-25
-                  max-[450px]:right-22.5
-                  max-[400px]:right-15
+                  src={!isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg":"/Icon/weather icon/feature/darkmode/edite_white.svg"}
+                  
+                  className = {`w-7 h-7 p-0.5 object-contain fixed  right-22.5 top-52 rounded-full
+                  max-[500px]:right-[20%] max-[400px]:right-[15%]
+             
                   ${!isDarkMode && isNameEdite ? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900"}
                  ${!isNameEdite ? "bg-emerald-400":""}
                   active:scale-95 transition-all duration-300`}
@@ -167,25 +169,21 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
           </button>
             <p className="text-md opacity-70">{user.gmail}</p>
           </div>
-          {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-8 ttext-lg \
-          max-[500px]:text-md max-[500px]:-left-1 ">Your name would be at least 3 characters</span>
+          {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-4 text-lg  \
+          max-[500px]:text-md max-[500px]:-left-1 max-[400px]:text-sm ">Your name would be at least 3 characters</span>
           :
-           ( safeName.length >= 51 ? <span className = "text-nowrap text-red-500 text-center mx-6 my-5  relative bottom-4 left-2 text-lg \
-           max-[500px]:text-sm max-[500px]:-left-2">Your name can be only 50 characters at the limit</span>:"")
+           ( safeName.length >= 51 ? <span className = "text-nowrap text-red-500 text-center  my-5   relative bottom-4 left-[4%] text-lg \
+           max-[500px]:text-sm max-[500px]:left-[2%] max-[400px]:left-0">Your name can be only 50 characters at the limit</span>:"")
           
           }
           <button
                 onClick={() => { playAnimeClick(); setShowProfileChange(true); }}
                 className={`cursor-pointer`}>
                 <img
-                  src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
-                  }
+                   src={!isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg":"/Icon/weather icon/feature/darkmode/edite_white.svg"}
                   className = {`w-8 h-8 p-0.5 object-contain fixed right-42.5 top-40 rounded-full
                   ${isZoomed ? "transition-opacity duration-500 opacity-0":"transition-opcatiy duration-500 delay-150 opacity-100"}
-                    max-[500px]:right-42
-                  max-[480px]:right-38
-                  max-[450px]:right-35
-                  max-[400px]:right-30
+                    max-[500px]:right-[37%] max-[400px]:right-[34%]
                   ${!isDarkMode ? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900"}
                   active:scale-95 transition-all duration-300`}
                   alt="Edite icon"/>
@@ -194,7 +192,26 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
           <div className={`rounded-xl p-4 mb-4 ${isDarkMode ? "bg-gray-200" : "bg-gray-800"}`}>
                   <div className="mb-3">
                       <span className="text-sm font-bold opacity-70">User ID</span>
-                      <p className="text-lg">#{user.id}</p>
+                      <p className="text-lg">- #{user.id}</p>
+                  </div>
+                  <div className = "mb-3">
+                     <span className="text-sm font-bold opacity-70">Account</span>
+                       <p className="text-md opacity-90 mb-5 flex">- {user.account_type}
+                          {(user.account_type && user.account_type !== "" ) &&                         
+                              <img
+                                src={user.account_type.toLowerCase() === "github" ? "/Icon/weather icon/feature/github.svg"
+                                  :
+                                  (user.account_type.toLowerCase() === "google" ? "/Icon/weather icon/feature/google.svg"
+                                  :
+                                  (user.account_type.toLowerCase() === "facebook" ? "/Icon/Facebook logo.avif": "/Icon/weather icon/feature/darkmode/profile_white.svg"))}
+                                alt="Brand Icon"
+                                className={`
+                                  ${user.account_type.toLowerCase() === "regular" && isDarkMode ? "invert":""}
+                                  ${user.account_type.toLowerCase() === "github" && !isDarkMode ? "invert":""} 
+                                  w-8 h-8 ml-2 scale-70 relative bottom-1  object-contain rounded-sm `}
+                              />
+                          }
+                        </p>
                   </div>
                   <div className = "mb-3 ">
                       <span className="text-sm block font-bold opacity-70">Bio</span>
@@ -205,38 +222,59 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                           maxLength={100}
                           placeholder="Write your bio..."
                           dir="ltr"
-                          className={`w-80 min-h-full  text-md italic pl-1 pr-6 bg-transparent  custom-scrollbar-right resize-none focus:outline-none text-left [direction:ltr]
+                          className={`w-full min-h-full  text-md italic pl-1 pr-6 bg-transparent  custom-scrollbar-right resize-none focus:outline-none text-left [direction:ltr] 
                           ${isDarkMode ? "text-black" : "text-white"}`}
                           rows={4}
                         />
                   
                       <img
                           onClick={() =>{playAnimeClick(),setBioEdite(!isBioEdite)}}
-                          src={ !isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg": "/Icon/weather icon/feature/darkmode/edite_white.svg"
-                          }
-                          className = {`w-6 h-6 p-0.5 object-contain cursor-pointer absolute right-10 top-105 bottom-0 rounded-full
-                      ${(!isDarkMode && isBioEdite? " bg-white text-black border-gray-400":"bg-black text-white border-gray-900")}
+                          src={!isDarkMode ? "/Icon/weather icon/feature/daymode/edite_black.svg":"/Icon/weather icon/feature/darkmode/edite_white.svg"}
+                          
+                          className = {`w-6 h-6 p-0.5 object-contain cursor-pointer absolute right-12 top-125 bottom-0 rounded-full
+                     
+                      ${(!isDarkMode && isBioEdite ? " bg-white text-black  border-gray-400":"bg-black text-white border-gray-900")}
                       ${!isBioEdite ? "bg-emerald-400":""}
                         active:scale-95 transition-all duration-300`}
                           alt="Edite icon"/>
-                      {!isBioEdite && <span className= {`opacity-50 relative left-75 text-sm ${localBio.length >= 100 ? "text-red-400 opacity-80":"text-white opacity-70"}
-                      max-[500px]:left-70 max-[400px]:left-65 max-[350px]:left-45
+                      {!isBioEdite && <span className= {` ${!isDarkMode ? "text-white":"text-black"} opacity-50 relative left-[90%] text-sm ${localBio.length >= 100 ? "text-red-400 opacity-80":"opacity-70"}
+               
                       `}>{localBio.length}/100</span>}
                   </div>
                   <div className = "mb-3">
                       <span className="text-sm font-bold opacity-70">Joined at:</span>
                       <p className="text-md italic opacity-90">
-                      - {user.create_at}
+                      - {user.created_at ? `${user.created_at} Local Time`: "???"} 
+                       <span className="text-md italic flex opacity-90">      
+                           - {user.utc ? `GMT${user.utc}`:"???"}       
+                            {(user.country_code && user.country_code !== "" ) &&                         
+                                <img
+                                  src={`https://flagcdn.com/w80/${user.country_code.toLowerCase()}.png`} 
+                                  alt="Country Flag"
+                                  className="w-8 h-8 ml-2 scale-90 relative rounded-xl bottom-1 left-2 object-contain"
+                                />
+                            }
+                 
+                      </span>
                       </p>
                   </div>
                   <div className = "mb-3">
                       <span className="text-sm font-bold opacity-70">Location:</span>
-                      <p className="text-md italic opacity-90">
-                      { 
-                      (user.region !== undefined) ?
-                       user.region
-                       :
-                       "Unknown"}
+                      <p className="text-md italic flex opacity-90">
+                           -  { 
+                            (user.region !== undefined) ?
+                            user.region
+                            :
+                            "???"}
+                          
+                            {(user.country_code && user.country_code !== "" ) &&                         
+                                <img
+                                  src={`https://flagcdn.com/w80/${user.country_code.toLowerCase()}.png`} 
+                                  alt="Country Flag"
+                                  className="w-8 h-8 ml-2 scale-90 relative rounded-xl bottom-1 left-2 object-contain"
+                                />
+                            }
+                 
                       </p>
                   </div>
                   <div>

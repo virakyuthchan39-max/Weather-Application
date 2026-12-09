@@ -34,7 +34,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon,
           max-[700px]:right-80
           max-[600px]:right-85
           max-[500px]:right-75
-          max-[400px]:right-62 
+          max-[400px]:right-35 
 
            ${!isDarkMode? "text-white":"text-black"}`}>Location: </span>
         <div className="w-110 h-50  absolute right-6  top-35 opacity-80 rounded-2xl  overflow-hidden 
@@ -104,7 +104,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({isLocalHour,isDarkMode,lat, lon,
       
     </div>
     :
-    <span className = {`px-50 py-80 rounded-md relative top-20  ${!isDarkMode ? "bg-gray-300/10":"bg-black/20"} max-[700px]:left-0`}>
+    <span className = {`px-50 py-80 rounded-md relative top-25  ${!isDarkMode ? "bg-gray-300/10":"bg-black/20"} max-[700px]:left-0`}>
        <span className ={`animate-pulse durataion-400 transition-all  rounded-md p-30 absolute  left-20 top-75 ${!isDarkMode ? "bg-gray-300":"bg-black"}`} />
            <span className = {`animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-gray-300":"bg-black"}  rounded-md px-30 mb-50 py-5 absolute  left-20 top-145 `} />
     </span>

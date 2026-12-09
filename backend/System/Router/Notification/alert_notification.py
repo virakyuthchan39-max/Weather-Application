@@ -73,47 +73,75 @@ async def send_alert_notification(
     message = alert_info["message"]
     notification_type = alert_info["type"]
     color = alert_info["color"]
-    query_alert_notif = (await db.scalars(select(NotificationUser).where( (NotificationUser.gmail == gmail) & (NotificationUser.account_type == account_type)))).first()
-    query_alert_msg = (await db.scalars(select(NotificationMessage).where( (NotificationMessage.gmail == gmail) & (NotificationMessage.account_type == account_type)))).first()
-    if  query_alert_notif:
-            query_alert_notif.title =  title
-            query_alert_notif.sended_at =   formatted_date_time
-            query_alert_notif.color = color
-            query_alert_notif.time_live = ttl
-            query_alert_notif.is_read = False
-            query_alert_notif.type_msg = notification_type
-            db.add(query_alert_notif)
-            query_alert_msg.message=message
+    query_alert_notif = (
+        await db.scalars(
+            select(NotificationUser).where(
+                (NotificationUser.gmail == gmail)
+                & (NotificationUser.account_type == account_type)
+                & (NotificationUser.type_msg.notin_(["update", "welcome_signin", "welcome_login"]))
+            )
+        )
+    ).first()
+
+    if query_alert_notif:
+        query_alert_msg = (
+            await db.scalars(
+                select(NotificationMessage).where(
+                    NotificationMessage.notification_id == query_alert_notif.notification_id
+                )
+            )
+        ).first()
+
+        query_alert_notif.title = title
+        query_alert_notif.sended_at = formatted_date_time
+        query_alert_notif.color = color
+        query_alert_notif.time_live = ttl
+        query_alert_notif.is_read = False
+        query_alert_notif.type_msg = notification_type
+        db.add(query_alert_notif)
+
+        if query_alert_msg:
+            query_alert_msg.message = message
+            db.add(query_alert_msg)
+
+        active_notif_id = query_alert_notif.notification_id
     else:
         new_notification = NotificationUser(
-                gmail=gmail,
-                title=title,
-                is_read=False,
-                time_live=ttl,
-                notification_id=notification_id,
-                account_type=account_type,
-                sended_at=datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p"),
-                type_msg=notification_type,
-                color=color,  
-            )
+            gmail=gmail,
+            title=title,
+            is_read=False,
+            time_live=ttl,
+            notification_id=notification_id,
+            account_type=account_type,
+            sended_at=formatted_date_time,
+            type_msg=notification_type,
+            color=color,
+        )
         db.add(new_notification)
-        await db.flush()      
-        new_message = NotificationMessage(notification_id=notification_id, message=message,gmail=new_notification.gmail,account_type=new_notification.account_type)
+        await db.flush()
+
+        new_message = NotificationMessage(
+            notification_id=notification_id,
+            message=message,
+            gmail=gmail,
+            account_type=account_type,
+        )
         db.add(new_message)
+        active_notif_id = notification_id
+
     await db.commit()
 
     result_response = Notification_Alert(
-        notification_id=notification_id,
+        notification_id=active_notif_id,
         title=title,
         type=notification_type,
         color=color,
-        message= message,
+        message=message,
         sended_at=formatted_date_time,
         time_live=ttl,
         account_type=account_type,
-        gmail=gmail
+        gmail=gmail,
     )
-
     return Welcome_Response(
         detail="Weather notification successfully generated and sent! ✅",
         notifcation_info=result_response,

@@ -168,18 +168,11 @@ const Login: React.FC<LoginProps> = ({
     <div className="block font-welcome mx-auto w-full max-w-md rounded-2xl  bg-black/40 p-8 text-white shadow-2xl backdrop-blur-[-1px]
 
       ">
-      <h2 className="flex -mb-10 text-nowrap text-center text-3xl pl-20 font-bold text-cyan-400
-        max-[500px]:text-2xl  max-[500px]:pl-15 max-[500px]:justify-between
-        max-[600px]:pl-20
-        max-[450px]:pl-25
-        max-[400px]:pl-14
-
-      ">
+      <h2 className="flex -mb-10 text-nowrap text-center text-3xl pl-20 font-bold text-cyan-400 relative max-[400px]:right-8">
         Welcome Back
         <img src ={LoginEmoji} 
         alt = "Happy girl emoji"
-        className = "w-25 h-25 relative drop-shadow-lg/80 -top-8 right-4 \
-        max-[500px]:w-20 max-[500px]:h-20 max-[500px]:-top-6 max-[500px]:right-2 max-[450px]:right-8 max-[400px]:right-3 "/>
+        className = "w-25 h-25 relative scale-80 drop-shadow-lg/80 -top-8 right-4"/>
         </h2>
     <h2 className="mb-6 pr-3 text-center text-3xl font-bold text-cyan-400
      max-[500px]:text-2xl

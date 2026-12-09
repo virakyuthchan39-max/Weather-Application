@@ -83,9 +83,21 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             <li>Personal dashboard with favorites, notifications, music, and map forecast.</li>
             <li>Backend with FastAPI, SQLModel, async PostgreSQL, and Redis caching.</li>
             <li>Containerized with Docker for reproducible deployments.</li>
+            <li>it sometimes demonstrate the misinformation about the real time weather so please verify and check more in the real weather app/application like ACCUWeather</li>
           </ul>
         </section>
-
+        <section className="mb-4">
+              <h3 className="text-xl font-bold flex text-nowrap mb-2 w-35 border-b-2 pb-2">
+                Online Chat  <img src="/Icon/weather icon/feature/chat.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-180 relative -right-3 pt-1`}  alt= "Goal Icon"/>
+              </h3>
+              <p className="text-md leading-relaxed opacity-90">
+                  <li>In ths function, we create the demo online chat for fun time. it had the public and private chat. and you can enjoy to making friend in over here.</li>
+                  <li>However we try our best to make the security and protection from stealing the data or getting bug.</li>
+                  <li>Your Chatting data will save it in our database we never touch it unless it become emergency mode</li>
+                  <li>Chatting data will remove if your account getting remove or delete (Only private mode).</li>
+                  <li>By this time. we follow reference by imagine and telegram panel</li>
+              </p>
+        </section>
      
         <section className="mb-6">
           <h3 className="text-xl flex font-bold mb-2 w-42 text-nowrap border-b-2 pb-2">Privacy / Policy
@@ -93,12 +105,23 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
           </h3>
           <ul className="list-disc list-inside text-md leading-relaxed opacity-90 space-y-1">
             <li>We only store the account information you provide (email, name, profile picture, bio).</li>
-            <li>Your location is used only to display weather information and favorites.</li>
+            <li>Your location is used only to display weatherformation and favorites.</li>
             <li>Passwords for regular accounts are securely hashed with bcrypt.</li>
             <li>Tokens are short-lived and revoked on logout.</li>
             <li>We never sell or share your personal data with third parties.</li>
           </ul>
         </section>
+        <section className="mb-6">
+          <h3 className="text-xl flex font-bold mb-2 w-42 text-nowrap border-b-2 pb-2"> Account Deletion
+                 <img src="/Icon/weather icon/feature/darkmode/profile_white.svg" className ={`${isDarkMode ? "invert":""} w-5 h-5 scale-190 relative -right-3 pt-1`}  alt= "Security Icon"/>
+          </h3>
+          <ul className="list-disc list-inside text-md leading-relaxed opacity-90 space-y-1">
+            <li>You can delete your account along with your associated data in our service</li>
+            <li>Go to Personal Info to find the delete button and confirm your decision to delete your account</li>
+            <li><span className = "text-red-600 font-extrabold">Warning: </span>Your Data will vanish during the deleting execution</li>
+          </ul>
+        </section>
+
 
       
         <section className="mb-6">
@@ -106,7 +129,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               <img
                 src="/Icon/weather icon/feature/daymode/music_black.svg"
                 className={`${!isDarkMode ? "invert":""} w-8 pb-1 ml-2 h-8`}
-                alt="Music Icon"
+                alt="Music Icon in"
           />
           </h3>
           <p className="text-md leading-relaxed opacity-90">
@@ -130,22 +153,32 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             evolving with new features as I grow as a developer.
           </p>
         </section>
-
+       
         <section className="mb-4">
           <h3 className="text-xl font-bold flex text-nowrap mb-2 w-35 border-b-2 pb-2">
             Learn More  <img src="/Icon/weather icon/feature/daymode/detail_black.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
           </h3>
           <nav className="text-md gap-5 grid grid-cols-4 my-10 justify-items-center leading-relaxed opacity-90
           max-[800px]:grid-cols-2 max-[800px]:gap-10">
-              <a href="" className = "flex active:scale-90 hover:scale-95">Github <img src = "/Icon/weather icon/feature/github.svg" className = {`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`} alt="Github Icon"/></a>
+              <a href="https://github.com/virakyuthchan39-max" className = "flex active:scale-90 hover:scale-95">Github <img src = "/Icon/weather icon/feature/github.svg" className = {`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`} alt="Github Icon"/></a>
               <a href="https://t.me/virakyuthchan" target="_blank" rel="noreferrer" className = "flex active:scale-90 hover:scale-95">Telegram<img src = "/Icon/weather icon/feature/telegram.svg" className = {` w-5 h-5 scale-160 relative -right-3 pt-1`} alt="Telegram Icon"/></a>
-              <a href="https://github.com/virakyuthchan39-max" target="_blank" rel="noreferrer" className = "flex active:scale-90 hover:scale-95">Email<img src = "/Icon/weather icon/feature/google.svg" className = {` w-5 h-5 scale-160 relative -right-3 pt-1`} alt="Google Icon"/></a>
+              <a href="mailto:virakyuthchan39@gmail.com" target="_blank" rel="noreferrer" className = "flex active:scale-90 hover:scale-95">Email<img src = "/Icon/weather icon/feature/google.svg" className = {` w-5 h-5 scale-160 relative -right-3 pt-1`} alt="Google Icon"/></a>
               <a href="https://x.com/vuthinchan" target="_blank" rel="noreferrer" className = "flex active:scale-90 hover:scale-95">X<img src = "/Icon/weather icon/feature/x.svg" className = {`${!isDarkMode ? "invert":""} w-5 h-5 scale-200 relative -right-5 pt-1`} alt="X app Icon"/></a>
           </nav>
         </section>
-
-        <p className="text-center text-sm opacity-60 mb-50 italic mt-6">
-          Thank you for visiting. ✨
+       
+        <p className="text-center text-sm z-50 mb-50 italic flex-1 flex justify-center items-center mt-25 max-[600px]:scale-80 max-[500px]:block max-[500px]:left-5 relative ">
+            <picture>
+                <source srcSet="/Background/feature/weather/avif/thank_you.avif" type="image/avif" />
+                <source srcSet="/Background/feature/weather/webp/thank_you.webp" type="image/webp" />
+                <img 
+                  src="/Background/feature/weather/webp/thank_you.webp" 
+                  alt="anime girl dissapoint mark" 
+                  className= {`w-50 opacity-80 drop-shadow-lg/20  h-50 scale-125 object-contain 
+                  `}
+              />
+              </picture>
+              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:left-0">Thank you for visiting ❤️</span>
         </p>     
         </div>
       </div> 

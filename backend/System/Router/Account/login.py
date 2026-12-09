@@ -4,13 +4,12 @@ from typing import Annotated
 from datetime import datetime, timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func
 from Database.model_account import UserLogin, UserSignIn
 from Database.model_application import ChatAddedUser, PersonalInfo,PersonalSong
 from Database.database import get_session
 
-# security
-from fastapi.security import HTTPAuthorizationCredentials
+
 from Security.Encryption.hash import verify_password
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import (
@@ -37,6 +36,7 @@ class LoginSchema(BaseModel):
     is_active: Annotated[bool, Field(default=True)]
     account_type: Annotated[str,Field(default="Regular")]
     role: Annotated[str, Field(default="user")]
+    profile: Annotated[str,Field(default="")]
 
 class LoginSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default="This user login account successfully! ✅")]
@@ -57,7 +57,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     """
     
     # ១. ស្វែងរក User ក្នុង UserSignIn
-    query = await db.scalars(select(UserSignIn).where(UserSignIn.gmail == userAccount.gmail))
+    query = await db.scalars(select(UserSignIn).where(func.lower(UserSignIn.gmail) == userAccount.gmail.lower()))
     final_query = query.first()
     if not final_query:
         raise HTTPException(detail="Cannot find this account in our data! Please try again!", status_code=status.HTTP_400_BAD_REQUEST)
@@ -71,11 +71,10 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     target_user = final_query
     current_time = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
-    query_login = await db.scalars(select(UserLogin).where(UserLogin.gmail == userAccount.gmail))
+    query_login = await db.scalars(select(UserLogin).where(func.lower(UserLogin.gmail) == userAccount.gmail.lower()))
     final_query_login = query_login.first()
     
     if final_query_login:
-      
         final_query_login.login_at = current_time
         final_query_login.is_active = True
         final_query_login.role = final_query.role
@@ -86,7 +85,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
         add_user_db = UserLogin(
             username=final_query.username.title(),
             register_id=final_query.id,
-            gmail=final_query.gmail,
+            gmail=final_query.gmail.lower(),
             login_at=current_time,
             is_active=True,
             role=final_query.role
@@ -100,14 +99,14 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     # save the personal info
     existing_personal = (await db.scalars(
     select(PersonalInfo).where(
-        (PersonalInfo.gmail == final_query.gmail) &
-        (PersonalInfo.account_type == userAccount.account_type)
+        (func.lower(PersonalInfo.gmail) == final_query.gmail.lower()) &
+        (PersonalInfo.account_type) == final_query.title()
         )
     )).first()
     if not existing_personal:
         db.add(PersonalInfo(
-            full_name=final_query.full_name,
-            gmail=final_query.gmail,
+            full_name=final_query.username,
+            gmail=final_query.gmail.lower(),
             account_type="Regular",
             bio="",
             profile="",
@@ -115,11 +114,11 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
         ))
         await db.commit()
     #  auto save personal song   
-    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == userAccount.gmail) & (PersonalSong.account_type == userAccount.account_type)))
+    query_Personal = await db.scalars(select(PersonalSong).where((func.lower(PersonalSong.gmail) == final_query.gmail.lower()) & (PersonalSong.account_type == final_query.account_type)))
     final_query_Personal = query_Personal.first()    
     if not final_query_Personal:
        add_user_Personal = PersonalSong(
-                gmail=add_user_db.gmail,
+                gmail=add_user_db.gmail.lower(),
                 account_type=add_user_db.account_type,
                 change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
                 song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
@@ -127,36 +126,35 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
        db.add(add_user_Personal)
        await db.commit()        
     existing_chat_user = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == str(final_query.id))
+        select(ChatAddedUser).where((ChatAddedUser.user_id == str(final_query.id)) & (ChatAddedUser.account_type == final_query.account_type))
     )).first()
     if not existing_chat_user:
         db.add(ChatAddedUser(
+            is_active=final_query.is_active,
             user_id=str(final_query.id),
-            user_name=final_query.full_name,
-            gmail=final_query.gmail,
+            user_name=final_query.username,
+            gmail=final_query.gmail.lower(),
             account_type="Regular",
         ))
         await db.commit()       
     # ៤. បង្កើត Token
     token_data = {
     "sub": str(target_user.id),
-    "gmail": target_user.gmail,
+    "gmail": target_user.gmail.lower(),
     "role": target_user.role,
 }
 
     access = create_access_token(token_data)
     refresh = create_refresh_token(token_data)
-  
-    
- 
     result_response = LoginSchema(
         id=final_query.id, 
         full_name=final_query.username, 
-        gmail=final_query.gmail, 
+        gmail=final_query.gmail.lower(), 
         login_at=target_user.login_at, 
         is_active=target_user.is_active, 
         account_type= target_user.account_type,
-        role=target_user.role
+        role=target_user.role,
+        profile=target_user.profile
     )
     
     return LoginSchemaResponse(

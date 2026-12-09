@@ -6,14 +6,14 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from datetime import datetime, timezone
 from pydantic import BaseModel, EmailStr
-from sqlmodel import select
+from sqlmodel import select,func
 from sqlalchemy.ext.asyncio import AsyncSession
  
 import httpx
 from typing import Annotated
 from Database.database import get_session
 from Database.model_account import FacebookSignIn,UserFacebookLogin
-from Database.model_application import PersonalInfo,PersonalSong
+from Database.model_application import PersonalInfo,PersonalSong,ChatAddedUser
 import httpx,os
 from typing import Annotated
 from Database.database import get_session
@@ -50,8 +50,6 @@ class FacebookSchema(BaseModel):
 
 class FacebookSchemaResponse(BaseModel):
     detail: str = "Facebook's user sign in successfully! ✅"
- 
- 
     access_token: str
     refresh_token: str
     token_type: str = "Bearer"
@@ -94,18 +92,19 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
         query = await db.scalars(select(UserFacebookLogin).where(UserFacebookLogin.gmail == email))
         final_query = query.first()
         if final_query:
-            final_query.login_at = datetime.now(timezone.utc)
+            final_query.login_at = str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))
             db.add(final_query)
+            await db.commit()
         else:    
-            add_facebook_user = UserFacebookLogin(facebook_id=user.id, profile=profile,username=user.username.title(),password="FacebookPassword",gmail=email,login_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),is_active=user.is_active,role=user.role)
+            add_facebook_user = UserFacebookLogin(facebook_id=user.id, profile=profile,login_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)") ,username=user.username.title(),password="FacebookPassword",gmail=email,is_active=user.is_active,role=user.role)
             db.add(add_facebook_user)
-        await db.commit()
-        await db.refresh(add_facebook_user)
+            await db.commit()
+   
          # save personal info
         existing_personal = (await db.scalars(
             select(PersonalInfo).where(
                 (PersonalInfo.gmail == user.gmail) &
-                (PersonalInfo.account_type == user.account_type )
+                (func.lower(PersonalInfo.account_type) == user.account_type.lower() )
                 )
             )).first()
         if not existing_personal:
@@ -119,18 +118,30 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
             ))
             await db.commit()
          #  auto save personal song   
-        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (PersonalSong.account_type == user.account_type)))
+        query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == user.gmail) & (func.lower(PersonalSong.account_type) == user.account_type.lower())))
         final_query_Personal = query_Personal.first()    
         if not final_query_Personal:
-          add_user_Personal = PersonalSong(
-                   gmail=user.gmail,
-                   account_type=user.account_type,
-                   change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
-                   song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
-               )    
-          db.add(add_user_Personal)
-          await db.commit()
-          
+            add_user_Personal = PersonalSong(
+                    gmail=user.gmail,
+                    account_type=user.account_type,
+                    change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+                    song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
+                )    
+            db.add(add_user_Personal)
+            await db.commit()
+        # ✅ Auto-register in ChatAddedUser
+        existing_chat_user = (await db.scalars(
+            select(ChatAddedUser).where((ChatAddedUser.gmail == user.gmail)  & (func.lower(ChatAddedUser.account_type) == user.account_type.lower()))
+        )).first()
+        if not existing_chat_user:
+            db.add(ChatAddedUser(
+                is_active=user.is_active,
+                user_id=str(user.id),
+                user_name=user.username,
+                gmail=user.gmail,
+                account_type="Facebook",
+            ))
+            await db.commit()                   
         result_response = FacebookSchema(
             id = user.id,
             full_name=user.username,
@@ -139,7 +150,7 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
             profile=profile,
             is_active=user.is_active,
             account_type= user.account_type,
-            login_at = datetime.now(timezone.utc)
+            login_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         )
  
  

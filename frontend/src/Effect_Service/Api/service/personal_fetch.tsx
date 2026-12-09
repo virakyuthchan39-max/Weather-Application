@@ -10,6 +10,9 @@ export interface PersonalRequest {
   bio: string;
   profile: string;
   region: string;
+  country_code: string;
+  utc:string;
+  created_at:string
 }
 
 export interface PersonalUserInfo {
@@ -21,6 +24,10 @@ export interface PersonalUserInfo {
   bio: string;
   profile: string;
   region: string;
+  country_code: string;
+  utc:string;
+  created_at: string;
+  profile_ok: boolean
 }
 
 export interface PersonalResponse {
@@ -61,7 +68,8 @@ export async function getPersonalAccount(
   });
 
   if (!res.ok) throw new Error("Failed to fetch personal info");
-  return res.json();
+  const data = res.json();
+  return data
 }
 
 

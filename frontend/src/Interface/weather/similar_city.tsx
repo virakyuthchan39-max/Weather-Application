@@ -36,9 +36,9 @@ const SimilarCity: React.FC<SimilarCityProps> = ({ results,count, isDarkMode, on
           : "bg-white/90 border-black/20 text-black backdrop-blur-md"
       }`}
     >
-      {(error)&& (
+      {(error && !error.toLowerCase().includes("refresh"))&& (
         
-        <p className="text-center p-4 font-bold text-red-500">
+        <p className="text-center p-4 font-bold text-red-500 overflow-x-auto custom-scrollbar-error max-[600px]:text-xs max-[500px]:scale-90 relative ">
           {error.toLowerCase().includes("weather service unreachable:") 
             ?
              "Failed the connection! Please check your network" 

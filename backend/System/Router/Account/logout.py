@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import (UserLogout, UserSignIn,UserLogin)
-                         
+from Database.model_application import ChatAddedUser
 from Database.database import get_session
 
 # from Security.Encryption.hash import verify_password
@@ -101,10 +101,14 @@ async def Logout_User(
             role=final_query.role,
         )
         db.add(add_user_logout)
-
+  
     await db.commit()
     await db.refresh(target_user)
-
+    remove_is_active = (await db.scalars(select(ChatAddedUser).where((ChatAddedUser.gmail == target_user.gmail) & (ChatAddedUser.account_type == target_user.account_type.title())))).first()
+    if remove_is_active:
+        remove_is_active.is_active = False
+        db.add(remove_is_active)
+        await db.commit()
     result_response = LogoutSchema(
         id=final_query.id,
         full_name=final_query.username.title(),

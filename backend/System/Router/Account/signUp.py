@@ -4,7 +4,7 @@ from typing import Annotated
 from datetime import datetime,timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func
 from Database.model_account import UserSignIn
 from Database.model_application import ChatAddedUser, PersonalInfo,PersonalSong
 from Database.database import get_session
@@ -31,6 +31,7 @@ class CreateUserRequest(BaseModel):
     first_name: Annotated[str,Field(max_length=20,min_length=3)]
     last_name: Annotated[str,Field(max_length=20,min_length=3)]
     gmail: EmailStr
+    
     password: Annotated[str,Field(min_length=8,max_length=72)]
     recaptcha_token: str
 
@@ -42,7 +43,7 @@ class CreateSchema(BaseModel):
     create_at: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active:Annotated[bool,Field(default=True)]
     role: Annotated[str,Field(default="user")]
-
+    profile: Annotated[str,Field(default="")]
 
 class CreateSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default ="This user create account successfully! ✅")]
@@ -71,14 +72,14 @@ async def Create_User(
     # verify the recapcha bot
     recaptcha_response = verify_recaptcha(userAccount.recaptcha_token)
     if not recaptcha_response.get("success") or recaptcha_response.get("score",0.0) < 0.5:
-       raise HTTPException(
+        raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="reCAPTCHA verification failed. Potential bot activity detected."
         )
     if recaptcha_response.get("action") != "signin_action":
         raise HTTPException(status_code=400, detail="Invalid reCAPTCHA action")
     
-    query = await db.scalars(select(UserSignIn).where(UserSignIn.gmail == userAccount.gmail))
+    query = await db.scalars(select(UserSignIn).where(func.lower(UserSignIn.gmail) == userAccount.gmail.lower()))
     if query.first():
         raise HTTPException(
             detail="This email already used!",
@@ -91,7 +92,7 @@ async def Create_User(
     add_user_db = UserSignIn(
         username=username.title(),
         password=hashed_pwd,
-        gmail=userAccount.gmail,
+        gmail=userAccount.gmail.lower(),
         create_at=current_time,
         is_active=True,
         role="user",
@@ -103,26 +104,27 @@ async def Create_User(
     # save personal info
     existing_personal = (await db.scalars(
     select(PersonalInfo).where(
-        (PersonalInfo.gmail == userAccount.gmail) &
-        (PersonalInfo.account_type == userAccount.account_type)
+        (func.lower(PersonalInfo.gmail) == add_user_db.gmail.lower()) &
+        (PersonalInfo.account_type == add_user_db.account_type.title())
         )
     )).first()
     if not existing_personal:
         db.add(PersonalInfo(
-            full_name=add_user_db.full_name,
-            gmail=add_user_db.gmail,
+            full_name=add_user_db.username,
+            gmail=add_user_db.gmail.lower(),
             account_type="Regular",
             bio="",
             profile="",
             change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
         ))
         await db.commit()
+
     #  auto save personal song   
-    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == userAccount.gmail) & (PersonalSong.account_type == userAccount.account_type)))
+    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == add_user_db.gmail.lower()) & (func.lower(PersonalSong.account_type) == add_user_db.account_type.lower())))
     final_query_Personal = query_Personal.first()    
     if not final_query_Personal:
        add_user_Personal = PersonalSong(
-                gmail=add_user_db.gmail,
+                gmail=add_user_db.gmail.lower(),
                 account_type=add_user_db.account_type,
                 change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
                 song = "/Audio/Music/weather/Stay_justin_bieber.mp3"
@@ -131,31 +133,32 @@ async def Create_User(
        await db.commit()
     # ✅ Auto-register in ChatAddedUser
     existing_chat_user = (await db.scalars(
-        select(ChatAddedUser).where(ChatAddedUser.user_id == str(add_user_db.id))
+        select(ChatAddedUser).where((ChatAddedUser.user_id == str(add_user_db.id)) & (func.lower(ChatAddedUser.account_type) == add_user_db.account_type.lower()))
     )).first()
     if not existing_chat_user:
         db.add(ChatAddedUser(
+            is_active=add_user_db.is_active,
             user_id=str(add_user_db.id),
-            user_name=add_user_db.full_name,
-            gmail=add_user_db.gmail,
+            user_name=add_user_db.username,
+            gmail=add_user_db.gmail.lower(),
             account_type="Regular",
         ))
         await db.commit()   
     dicts={
            "sub": str(add_user_db.id),
-            "gmail": add_user_db.gmail,
+            "gmail": add_user_db.gmail.lower(),
             "role": add_user_db.role,
         }
     token = create_access_token(dicts)
     refresh = create_refresh_token(dicts)
-    
     result_response = CreateSchema(
         id=add_user_db.id,
         full_name=add_user_db.username,
         account_type= add_user_db.account_type,
-        gmail=add_user_db.gmail,
+        gmail=add_user_db.gmail.lower(),
         create_at=add_user_db.create_at,
         is_active=add_user_db.is_active,
+        profile=add_user_db.profile,
         role=add_user_db.role,
     )
     return CreateSchemaResponse(

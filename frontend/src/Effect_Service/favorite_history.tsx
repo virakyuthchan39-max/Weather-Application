@@ -112,6 +112,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
 
   const [isRefresh, setIsRefresh] = useState(false);
   const handleRefreshData = ()=> {
+      
     if (onRefresh) {
       onRefresh();
       setIsRefresh(true);
@@ -120,7 +121,6 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
   
     
   };
-
   
   return (
     <div 
@@ -157,21 +157,21 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
         {refresh ?
           <p
          className = {`text-md my-4 border-4 p-1 w-18 rounded-xl border-solid absolute transition-all duration-500  ${!isDarkMode ? "text-white":"text-black"}
-          max-[500px]:top-1 max-[500px]:w-22
+          max-[500px]:top-1 max-[500px]:w-25
           `}>Updated</p>
           :
-          (error && count !== 0 )&& (
-        <p className="text-center p-4 font-bold text-red-500">
-          {error.toLowerCase().includes("weather service unreachable:") 
+          (error && count !== 0) && (
+        <p className="text-center p-4 font-bold text-red-500 max-[600px]:text-xs max-[500px]:scale-90 relative max-[500px]:right-4">
+          {error.toLowerCase().includes("weather service unreachable:") && favList.length === 0
             ? "Failed the connection! Please check your network" 
-            : (error.toLowerCase().includes("429") ? `Too much request! Please wait for a minute ${count <= 1? `${count} second`:`${count} seconds`} ` :error)}
+            : (error.toLowerCase().includes("429") ? `Too much request! Please wait for a minute ${count <= 1? `${count} second`:`${count} seconds`} `: error)}
         </p>
       )
           }
         
    
         <button 
-          disabled={count !== 0}
+          disabled={count !== 0 || error.toLowerCase().includes("failed")}
           onClick={handleRefreshData}
           className="absolute right-8 max-[500px]:right-6 hover:scale-95 active:scale-90"
         >

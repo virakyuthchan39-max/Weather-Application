@@ -4,3 +4,4 @@ ref/
 notebook.*
 image.*
 .gitignore
+.vscode/

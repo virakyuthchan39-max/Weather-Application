@@ -371,7 +371,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
             </button>
           
               <div
-                  className={`absolute transition-all  ${isHide ? "[@media(max-height:600px)]:scale-60  [@media(max-height:600px)]:top-68  [@media(max-height:600px)]:left-40  [@media(max-height:500px)]:!top-63.5":""}    duration-500 ease-in-out pointer-events-none
+                  className={`absolute transition-all
                    
                     max-[900px]:scale-90
                     max-[800px]:scale-80
@@ -401,7 +401,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                           currentTrack={currentTrack}
                         />
                     </div>
-          <div className ={` [@media(max-height:600px)]:scale-80 relative [@media(max-height:600px)]:-top-12 ${isHide ? "hideForecast":"showForecast"}  h-full`}> 
+          <div className ={`${isHide ? "hideForecast":"showForecast"}  h-full`}> 
             <div className = {`flex mx-15 text-nowrap mb-3 relative left-2 \
                 max-[700px]:mt-5 \
                 max-[500px]:block max-[500px]:-left-5 max-[400px]:-left-8`}>

@@ -4,14 +4,18 @@ from typing import Annotated
 from datetime import datetime, timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func,or_,and_,delete
 from Database.model_account import (
             UserDelete,
             GoogleSignIn,UserGoogleLogin,
             GithubSignIn,UserGithubLogin,
             FacebookSignIn,UserFacebookLogin                   
             )
-from Database.model_application import (NotificationUser,NotificationMessage,FavoriteCity)
+from Database.model_application import (
+    NotificationUser, NotificationMessage, ChatAddedUser, FavoriteCity,
+    ChatUserFriends, PersonalInfo, PersonalSong, ChatOnlineUser,
+    ChatMessage, ChatPrivateThread, PublicMessageRead,   
+)
 from Database.database import get_session
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from Security.Encryption.refresh_token import decode_token
@@ -31,6 +35,7 @@ class deleteSchema(BaseModel):
     delete_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active: Annotated[bool, Field(default=True)]
     role: Annotated[str, Field(default="user")]
+    account_type: Annotated[str,Field(default="")]
 
 class deleteSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default="This user delete account successfully! ✅")]
@@ -59,73 +64,206 @@ async def delete_Google_User(
 ):
     await Check_Valid_Token(credentials)
     
-    query = await db.scalars(select(GoogleSignIn).where((GoogleSignIn.gmail == userAccount.gmail) & (GoogleSignIn.account_type == userAccount.account_type.capitalize())))
-    final_query = query.first()
+    acc_norm = (userAccount.account_type or "").strip().lower()
+    
+    # 1. Fetch UserSignIn
+    final_query = (await db.scalars(
+        select(GoogleSignIn).where(
+            (GoogleSignIn.gmail == userAccount.gmail) &
+            (func.lower(GoogleSignIn.account_type) == acc_norm)
+        )
+    )).first()
     if not final_query:
-        raise HTTPException(detail="Cannot find this account!", status_code=status.HTTP_400_BAD_REQUEST)
-  
-    final_query.is_active = False
-    db.add(final_query) 
-    
-    query_Login = await db.scalars(select(UserGoogleLogin).where((UserGoogleLogin.gmail == userAccount.gmail) & (UserGoogleLogin.account_type == userAccount.account_type.capitalize())))
-    final_query_Login = query_Login.first()
-    final_query.is_active = False
-    db.add(final_query)
-    
-    if final_query_Login:
-        final_query_Login.is_active = False
-        db.add(final_query_Login)    
-        
-    query_fav = await db.scalars(select(FavoriteCity).where((FavoriteCity.gmail == userAccount.gmail) & (FavoriteCity.account_type == userAccount.account_type.capitalize())))
-    final_query_fav= query_fav.all()
-    
-    query_notif = await db.scalars(select(NotificationUser).where((NotificationUser.gmail == userAccount.gmail) & (NotificationUser.account_type == userAccount.account_type.capitalize())))
-    final_query_notif = query_notif.all()
-    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
-    for item in final_query_notif_mgs: await db.delete(item)
-    await db.flush()   
-    query_delete = await db.scalars(select(UserDelete).where((UserDelete.gmail == userAccount.gmail) & (UserDelete.account_type == userAccount.account_type.capitalize())))
-    final_query_delete = query_delete.first()
-    
-    resp_id       = final_query.id
-    resp_username = final_query.username
-    resp_gmail    = final_query.gmail
-    resp_role     = final_query.role
+        raise HTTPException(
+            detail="Cannot find this account in our data! Please try again!",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user_id    = final_query.id
+    user_name  = final_query.username
+    user_gmail = final_query.gmail
+    user_type  = final_query.account_type
+    user_role  = final_query.role
     now = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
-    if final_query_delete:
-        final_query_delete.delete_at = now
-        final_query_delete.is_active = False
-        final_query_delete.google_signin_id = None
-        final_query_delete.google_login_id  = None
-        db.add(final_query_delete)
+    # 2. Fetch related records
+    final_query_added = (await db.scalars(
+        select(ChatAddedUser).where(
+            (ChatAddedUser.gmail == userAccount.gmail) &
+            (func.lower(ChatAddedUser.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_song = (await db.scalars(
+        select(PersonalSong).where(
+            (PersonalSong.gmail == userAccount.gmail) &
+            (func.lower(PersonalSong.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_online = (await db.scalars(
+        select(ChatOnlineUser).where(
+            (ChatOnlineUser.gmail == userAccount.gmail) &
+            (func.lower(ChatOnlineUser.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (PersonalInfo.gmail == userAccount.gmail) &
+            (func.lower(PersonalInfo.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_fav = (await db.scalars(
+        select(FavoriteCity).where(
+            (FavoriteCity.gmail == userAccount.gmail) &
+            (func.lower(FavoriteCity.account_type) == acc_norm)
+        )
+    )).all()
+
+    final_query_notif = (await db.scalars(
+        select(NotificationUser).where(
+            (NotificationUser.gmail == userAccount.gmail) &
+            (func.lower(NotificationUser.account_type) == acc_norm)
+        )
+    )).all()
+
+    final_query_notif_mgs = (await db.scalars(
+        select(NotificationMessage).where(
+            (NotificationMessage.gmail == userAccount.gmail) &
+            (func.lower(NotificationMessage.account_type) == acc_norm)
+        )
+    )).all()
+
+    final_query_Login = (await db.scalars(
+        select(UserGoogleLogin).where(
+            (UserGoogleLogin.gmail == userAccount.gmail) &
+            (func.lower(UserGoogleLogin.account_type) == acc_norm)
+        )
+    )).first()
+
+    # ✅ 3. លុប Private Messages ទាំងអស់ (ទាំងផ្ញើ និងទទួល)
+    user_id_str = str(user_id)
+    await db.execute(
+        delete(ChatMessage).where(
+            ChatMessage.message_type == "private",
+            or_(
+                and_(
+                    ChatMessage.sender_id == user_id_str,
+                    func.lower(ChatMessage.sender_account_type) == acc_norm,
+                ),
+                and_(
+                    ChatMessage.receiver_id == user_id_str,
+                    func.lower(ChatMessage.receiver_account_type) == acc_norm,
+                ),
+            ),
+        )
+    )
+    await db.execute(
+        delete(PublicMessageRead).where(
+            PublicMessageRead.reader_id == user_id_str,
+            func.lower(PublicMessageRead.reader_account_type) == acc_norm,
+        )
+    )
+
+    # ✅ 5. លុប ChatUserFriends ទាំងអស់ (owner + friend)
+    await db.execute(
+        delete(ChatUserFriends).where(
+            or_(
+                and_(
+                    ChatUserFriends.owner_id == user_id_str,
+                    func.lower(ChatUserFriends.owner_account_type) == acc_norm,
+                ),
+                and_(
+                    ChatUserFriends.friend_id == user_id_str,
+                    func.lower(ChatUserFriends.friend_account_type) == acc_norm,
+                ),
+            )
+        )
+    )
+
+    # ✅ 6. លុប ChatPrivateThread ដែលពាក់ព័ន្ធ
+    await db.execute(
+        delete(ChatPrivateThread).where(
+            or_(
+                and_(
+                    ChatPrivateThread.user_a_id == user_id_str,
+                    func.lower(ChatPrivateThread.user_a_account_type) == acc_norm,
+                ),
+                and_(
+                    ChatPrivateThread.user_b_id == user_id_str,
+                    func.lower(ChatPrivateThread.user_b_account_type) == acc_norm,
+                ),
+            )
+        )
+    )
+
+    # ✅ 7. លុប ChatOnlineUser
+    if final_query_online:
+        await db.delete(final_query_online)
+
+    # ✅ 8. លុប PersonalSong
+    if final_query_song:
+        await db.delete(final_query_song)
+
+    # ✅ 9. លុប PersonalInfo
+    if final_query_personal:
+        await db.delete(final_query_personal)
+
+    # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
+    for item in final_query_notif_mgs:
+        await db.delete(item)
+    for item in final_query_notif:
+        await db.delete(item)
+    for item in final_query_fav:
+        await db.delete(item)
+
+    # ✅ 11. លុប ChatAddedUser
+    if final_query_added:
+        await db.delete(final_query_added)
+
+    # ✅ 12. លុប UserLogin
+    if final_query_Login:
+        await db.delete(final_query_Login)
+
+    # ✅ 13. បង្កើត UserDelete record (archive)
+    existing_delete = (await db.scalars(
+        select(UserDelete).where(
+            (UserDelete.gmail == userAccount.gmail) &
+            (func.lower(UserDelete.account_type) == acc_norm)
+        )
+    )).first()
+
+    if existing_delete:
+        existing_delete.delete_at = now
+        existing_delete.is_active = False
+        existing_delete.google_signin_id = None
+        existing_delete.google_login_id = None
+        db.add(existing_delete)
     else:
         db.add(UserDelete(
-            username=resp_username,
+            username=user_name,
             google_signin_id=None,
             google_login_id=None,
-            account_type=final_query.account_type,
-            gmail=resp_gmail,
+            gmail=user_gmail,
+            account_type=user_type,
             delete_at=now,
             is_active=False,
-            role=resp_role,
+            role=user_role,
         ))
 
-    await db.flush()
-    for item in final_query_fav:   await db.delete(item)
-    for item in final_query_notif: await db.delete(item)
-    if final_query_Login:          await db.delete(final_query_Login)
+    # ✅ 14. លុប UserSignIn ចុងក្រោយ
     await db.delete(final_query)
 
     await db.commit()
-
-    result_response = deleteSchema(
-        id=resp_id, full_name=resp_username, gmail=resp_gmail,
-        delete_at=now, is_active=False, role=resp_role,
-    )
     return deleteSchemaResponse(
         detail="This Google's user delete account successfully! ✅", 
-        user_info=result_response
+        user_info=deleteSchema(
+            id=user_id, full_name=user_name, gmail=user_gmail,
+            account_type=user_type, delete_at=now,
+            is_active=False, role=user_role,
+        ),
     )
 
 
@@ -135,70 +273,207 @@ async def delete_Github_User(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
 ):
     await Check_Valid_Token(credentials)
-    query = await db.scalars(select(GithubSignIn).where(GithubSignIn.gmail == userAccount.gmail))
-    final_query = query.first()
+    acc_norm = (userAccount.account_type or "").strip().lower()
+       
+       # 1. Fetch UserSignIn
+    final_query = (await db.scalars(
+        select(GithubSignIn).where(
+            (GithubSignIn.gmail == userAccount.gmail) &
+            (func.lower(GithubSignIn.account_type) == acc_norm)
+        )
+    )).first()
     if not final_query:
-        raise HTTPException(detail="Cannot find this account in our data! Please try again!", status_code=status.HTTP_400_BAD_REQUEST)
-    
-    query_Login = await db.scalars(select(UserGithubLogin).where((UserGithubLogin.gmail == userAccount.gmail) & (UserGithubLogin.account_type == userAccount.account_type.capitalize())))
-    final_query_Login = query_Login.first()
-    final_query.is_active = False
-    db.add(final_query)
-    
-    if final_query_Login:
-        final_query_Login.is_active = False
-        db.add(final_query_Login)
-    query_fav = await db.scalars(select(FavoriteCity).where((FavoriteCity.gmail == userAccount.gmail) & (FavoriteCity.account_type == userAccount.account_type.capitalize())))
-    final_query_fav= query_fav.all()
-    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
-    for item in final_query_notif_mgs: await db.delete(item)
-    await db.flush()
-    query_notif = await db.scalars(select(NotificationUser).where((NotificationUser.gmail == userAccount.gmail) & (NotificationUser.account_type == userAccount.account_type.capitalize())))
-    final_query_notif = query_notif.all()
-    query_delete = await db.scalars(select(UserDelete).where((UserDelete.gmail == userAccount.gmail) & (UserDelete.account_type == userAccount.account_type.capitalize())))
-    final_query_delete = query_delete.first()
-  
-    resp_id       = final_query.id
-    resp_username = final_query.username
-    resp_gmail    = final_query.gmail
-    resp_role     = final_query.role
+        raise HTTPException(
+            detail="Cannot find this account in our data! Please try again!",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user_id    = final_query.id
+    user_name  = final_query.username
+    user_gmail = final_query.gmail
+    user_type  = final_query.account_type
+    user_role  = final_query.role
     now = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
-    if final_query_delete:
-        final_query_delete.delete_at = now
-        final_query_delete.is_active = False
-        final_query_delete.github_signin_id = None
-        final_query_delete.github_login_id  = None
-        db.add(final_query_delete)
+    # 2. Fetch related records
+    final_query_added = (await db.scalars(
+        select(ChatAddedUser).where(
+            (ChatAddedUser.gmail == userAccount.gmail) &
+            (func.lower(ChatAddedUser.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_song = (await db.scalars(
+        select(PersonalSong).where(
+            (PersonalSong.gmail == userAccount.gmail) &
+            (func.lower(PersonalSong.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_online = (await db.scalars(
+        select(ChatOnlineUser).where(
+            (ChatOnlineUser.gmail == userAccount.gmail) &
+            (func.lower(ChatOnlineUser.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (PersonalInfo.gmail == userAccount.gmail) &
+            (func.lower(PersonalInfo.account_type) == acc_norm)
+        )
+    )).first()
+
+    final_query_fav = (await db.scalars(
+        select(FavoriteCity).where(
+            (FavoriteCity.gmail == userAccount.gmail) &
+            (func.lower(FavoriteCity.account_type) == acc_norm)
+        )
+    )).all()
+
+    final_query_notif = (await db.scalars(
+        select(NotificationUser).where(
+            (NotificationUser.gmail == userAccount.gmail) &
+            (func.lower(NotificationUser.account_type) == acc_norm)
+        )
+    )).all()
+
+    final_query_notif_mgs = (await db.scalars(
+        select(NotificationMessage).where(
+            (NotificationMessage.gmail == userAccount.gmail) &
+            (func.lower(NotificationMessage.account_type) == acc_norm)
+        )
+    )).all()
+
+    final_query_Login = (await db.scalars(
+        select(UserGithubLogin).where(
+            (UserGithubLogin.gmail == userAccount.gmail) &
+            (func.lower(UserGithubLogin.account_type) == acc_norm)
+        )
+    )).first()
+
+    # ✅ 3. លុប Private Messages ទាំងអស់ (ទាំងផ្ញើ និងទទួល)
+    user_id_str = str(user_id)
+    await db.execute(
+        delete(ChatMessage).where(
+            ChatMessage.message_type == "private",
+            or_(
+                and_(
+                    ChatMessage.sender_id == user_id_str,
+                    func.lower(ChatMessage.sender_account_type) == acc_norm,
+                ),
+                and_(
+                    ChatMessage.receiver_id == user_id_str,
+                    func.lower(ChatMessage.receiver_account_type) == acc_norm,
+                ),
+            ),
+        )
+    )
+
+    # ✅ 4. លុប PublicMessageRead របស់ user (public read tracking)
+    await db.execute(
+        delete(PublicMessageRead).where(
+            PublicMessageRead.reader_id == user_id_str,
+            func.lower(PublicMessageRead.reader_account_type) == acc_norm,
+        )
+    )
+    # ✅ 5. លុប ChatUserFriends ទាំងអស់ (owner + friend)
+    await db.execute(
+        delete(ChatUserFriends).where(
+            or_(
+                and_(
+                    ChatUserFriends.owner_id == user_id_str,
+                    func.lower(ChatUserFriends.owner_account_type) == acc_norm,
+                ),
+                and_(
+                    ChatUserFriends.friend_id == user_id_str,
+                    func.lower(ChatUserFriends.friend_account_type) == acc_norm,
+                ),
+            )
+        )
+    )
+
+    # ✅ 6. លុប ChatPrivateThread ដែលពាក់ព័ន្ធ
+    await db.execute(
+        delete(ChatPrivateThread).where(
+            or_(
+                and_(
+                    ChatPrivateThread.user_a_id == user_id_str,
+                    func.lower(ChatPrivateThread.user_a_account_type) == acc_norm,
+                ),
+                and_(
+                    ChatPrivateThread.user_b_id == user_id_str,
+                    func.lower(ChatPrivateThread.user_b_account_type) == acc_norm,
+                ),
+            )
+        )
+    )
+
+    # ✅ 7. លុប ChatOnlineUser
+    if final_query_online:
+        await db.delete(final_query_online)
+
+    # ✅ 8. លុប PersonalSong
+    if final_query_song:
+        await db.delete(final_query_song)
+
+    # ✅ 9. លុប PersonalInfo
+    if final_query_personal:
+        await db.delete(final_query_personal)
+
+    # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
+    for item in final_query_notif_mgs:
+        await db.delete(item)
+    for item in final_query_notif:
+        await db.delete(item)
+    for item in final_query_fav:
+        await db.delete(item)
+
+    # ✅ 11. លុប ChatAddedUser
+    if final_query_added:
+        await db.delete(final_query_added)
+
+    # ✅ 12. លុប UserLogin
+    if final_query_Login:
+        await db.delete(final_query_Login)
+
+    # ✅ 13. បង្កើត UserDelete record (archive)
+    existing_delete = (await db.scalars(
+        select(UserDelete).where(
+            (UserDelete.gmail == userAccount.gmail) &
+            (func.lower(UserDelete.account_type) == acc_norm)
+        )
+    )).first()
+
+    if existing_delete:
+        existing_delete.delete_at = now
+        existing_delete.is_active = False
+        existing_delete.github_signin_id = None
+        existing_delete.github_login_id = None
+        db.add(existing_delete)
     else:
         db.add(UserDelete(
-            username=resp_username,
+            username=user_name,
             github_signin_id=None,
             github_login_id=None,
-            account_type=final_query.account_type,
-            gmail=resp_gmail,
+            gmail=user_gmail,
+            account_type=user_type,
             delete_at=now,
             is_active=False,
-            role=resp_role,
+            role=user_role,
         ))
 
-    await db.flush()
-    for item in final_query_fav:   await db.delete(item)
-    for item in final_query_notif: await db.delete(item)
-    if final_query_Login:          await db.delete(final_query_Login)
     await db.delete(final_query)
 
     await db.commit()
-
-    result_response = deleteSchema(
-        id=resp_id, full_name=resp_username, gmail=resp_gmail,
-        delete_at=now, is_active=False, role=resp_role,
-    )
     return deleteSchemaResponse(
-            detail="This Github's user delete account successfully! ✅", 
-            user_info=result_response
-        )
-    
+        detail="This Github's user delete account successfully! ✅", 
+        user_info=deleteSchema(
+            id=user_id, full_name=user_name, gmail=user_gmail,
+            account_type=user_type, delete_at=now,
+            is_active=False, role=user_role,
+        ),
+    )   
 
 
 @router.delete("/delete_facebook", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
@@ -206,71 +481,207 @@ async def delete_Facebook_User(
     userAccount: deleteUserRequest, db: Annotated[AsyncSession, Depends(get_session)],
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
 ):
-    await Check_Valid_Token(credentials)
-    query = await db.scalars(select(FacebookSignIn).where(FacebookSignIn.gmail == userAccount.gmail))
-    final_query = query.first()
-    if not final_query:
-        raise HTTPException(detail="Cannot find this account in our data! Please try again!", status_code=status.HTTP_400_BAD_REQUEST)
+        await Check_Valid_Token(credentials)
+        acc_norm = (userAccount.account_type or "").strip().lower()
+           
+           # 1. Fetch UserSignIn
+        final_query = (await db.scalars(
+            select(FacebookSignIn).where(
+                (FacebookSignIn.gmail == userAccount.gmail) &
+                (func.lower(FacebookSignIn.account_type) == acc_norm)
+            )
+        )).first()
+        if not final_query:
+            raise HTTPException(
+                detail="Cannot find this account in our data! Please try again!",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
     
-    query_Login = await db.scalars(select(UserFacebookLogin).where((UserFacebookLogin.gmail == userAccount.gmail) & (UserFacebookLogin.account_type == userAccount.account_type.capitalize())))
-    final_query_Login = query_Login.first()
-
-    final_query.is_active = False
-    db.add(final_query)
+        user_id    = final_query.id
+        user_name  = final_query.username
+        user_gmail = final_query.gmail
+        user_type  = final_query.account_type
+        user_role  = final_query.role
+        now = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
     
-    if final_query_Login:
-        final_query_Login.is_active = False
-        db.add(final_query_Login)
-        
-    query_fav = await db.scalars(select(FavoriteCity).where((FavoriteCity.gmail == userAccount.gmail) & (FavoriteCity.account_type == userAccount.account_type.capitalize())))
-    final_query_fav= query_fav.all()
+        # 2. Fetch related records
+        final_query_added = (await db.scalars(
+            select(ChatAddedUser).where(
+                (ChatAddedUser.gmail == userAccount.gmail) &
+                (func.lower(ChatAddedUser.account_type) == acc_norm)
+            )
+        )).first()
     
-    query_notif = await db.scalars(select(NotificationUser).where((NotificationUser.gmail == userAccount.gmail) & (NotificationUser.account_type == userAccount.account_type.capitalize())))
-    final_query_notif = query_notif.all()
+        final_query_song = (await db.scalars(
+            select(PersonalSong).where(
+                (PersonalSong.gmail == userAccount.gmail) &
+                (func.lower(PersonalSong.account_type) == acc_norm)
+            )
+        )).first()
     
-    query_delete = await db.scalars(select(UserDelete).where((UserDelete.gmail == userAccount.gmail) & (UserDelete.account_type == userAccount.account_type)))
-    final_query_delete = query_delete.first()
-    final_query_notif_mgs = (await db.scalars(select(NotificationMessage).where((NotificationMessage.gmail == userAccount.gmail) & (NotificationMessage.account_type == userAccount.account_type)))).all()
-    for item in final_query_notif_mgs: await db.delete(item)
-    await db.flush()
-    resp_id       = final_query.id
-    resp_username = final_query.username
-    resp_gmail    = final_query.gmail
-    resp_role     = final_query.role
-    now = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
-
-    if final_query_delete:
-        final_query_delete.delete_at = now
-        final_query_delete.is_active = False
-        final_query_delete.facebook_signin_id = None
-        final_query_delete.facebook_login_id  = None
-        db.add(final_query_delete)
-    else:
-        db.add(UserDelete(
-            username=resp_username,
-            facebook_signin_id=None,
-            facebook_login_id=None,
-            account_type=final_query.account_type,
-            gmail=resp_gmail,
-            delete_at=now,
-            is_active=False,
-            role=resp_role,
-        ))
-
-    await db.flush()
-    for item in final_query_fav:   await db.delete(item)
-    for item in final_query_notif: await db.delete(item)
-    if final_query_Login:          await db.delete(final_query_Login)
-    await db.delete(final_query)
-
-    await db.commit()
-
-    result_response = deleteSchema(
-        id=resp_id, full_name=resp_username, gmail=resp_gmail,
-        delete_at=now, is_active=False, role=resp_role,
-    )
-    return deleteSchemaResponse(
-            detail="This Facebook's user delete account successfully! ✅", 
-            user_info=result_response
+        final_query_online = (await db.scalars(
+            select(ChatOnlineUser).where(
+                (ChatOnlineUser.gmail == userAccount.gmail) &
+                (func.lower(ChatOnlineUser.account_type) == acc_norm)
+            )
+        )).first()
+    
+        final_query_personal = (await db.scalars(
+            select(PersonalInfo).where(
+                (PersonalInfo.gmail == userAccount.gmail) &
+                (func.lower(PersonalInfo.account_type) == acc_norm)
+            )
+        )).first()
+    
+        final_query_fav = (await db.scalars(
+            select(FavoriteCity).where(
+                (FavoriteCity.gmail == userAccount.gmail) &
+                (func.lower(FavoriteCity.account_type) == acc_norm)
+            )
+        )).all()
+    
+        final_query_notif = (await db.scalars(
+            select(NotificationUser).where(
+                (NotificationUser.gmail == userAccount.gmail) &
+                (func.lower(NotificationUser.account_type) == acc_norm)
+            )
+        )).all()
+    
+        final_query_notif_mgs = (await db.scalars(
+            select(NotificationMessage).where(
+                (NotificationMessage.gmail == userAccount.gmail) &
+                (func.lower(NotificationMessage.account_type) == acc_norm)
+            )
+        )).all()
+    
+        final_query_Login = (await db.scalars(
+            select(UserFacebookLogin).where(
+                (UserFacebookLogin.gmail == userAccount.gmail) &
+                (func.lower(UserFacebookLogin.account_type) == acc_norm)
+            )
+        )).first()
+    
+        # ✅ 3. លុប Private Messages ទាំងអស់ (ទាំងផ្ញើ និងទទួល)
+        user_id_str = str(user_id)
+        await db.execute(
+            delete(ChatMessage).where(
+                ChatMessage.message_type == "private",
+                or_(
+                    and_(
+                        ChatMessage.sender_id == user_id_str,
+                        func.lower(ChatMessage.sender_account_type) == acc_norm,
+                    ),
+                    and_(
+                        ChatMessage.receiver_id == user_id_str,
+                        func.lower(ChatMessage.receiver_account_type) == acc_norm,
+                    ),
+                ),
+            )
         )
-      
+    
+        # ✅ 4. លុប PublicMessageRead របស់ user (public read tracking)
+        await db.execute(
+        delete(PublicMessageRead).where(
+            PublicMessageRead.reader_id == user_id_str,
+            func.lower(PublicMessageRead.reader_account_type) == acc_norm,
+        )
+    )
+    
+        # ✅ 5. លុប ChatUserFriends ទាំងអស់ (owner + friend)
+        await db.execute(
+            delete(ChatUserFriends).where(
+                or_(
+                    and_(
+                        ChatUserFriends.owner_id == user_id_str,
+                        func.lower(ChatUserFriends.owner_account_type) == acc_norm,
+                    ),
+                    and_(
+                        ChatUserFriends.friend_id == user_id_str,
+                        func.lower(ChatUserFriends.friend_account_type) == acc_norm,
+                    ),
+                )
+            )
+        )
+    
+        # ✅ 6. លុប ChatPrivateThread ដែលពាក់ព័ន្ធ
+        await db.execute(
+            delete(ChatPrivateThread).where(
+                or_(
+                    and_(
+                        ChatPrivateThread.user_a_id == user_id_str,
+                        func.lower(ChatPrivateThread.user_a_account_type) == acc_norm,
+                    ),
+                    and_(
+                        ChatPrivateThread.user_b_id == user_id_str,
+                        func.lower(ChatPrivateThread.user_b_account_type) == acc_norm,
+                    ),
+                )
+            )
+        )
+    
+        # ✅ 7. លុប ChatOnlineUser
+        if final_query_online:
+            await db.delete(final_query_online)
+    
+        # ✅ 8. លុប PersonalSong
+        if final_query_song:
+            await db.delete(final_query_song)
+    
+        # ✅ 9. លុប PersonalInfo
+        if final_query_personal:
+            await db.delete(final_query_personal)
+    
+        # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
+        for item in final_query_notif_mgs:
+            await db.delete(item)
+        for item in final_query_notif:
+            await db.delete(item)
+        for item in final_query_fav:
+            await db.delete(item)
+    
+        # ✅ 11. លុប ChatAddedUser
+        if final_query_added:
+            await db.delete(final_query_added)
+    
+        # ✅ 12. លុប UserLogin
+        if final_query_Login:
+            await db.delete(final_query_Login)
+    
+        # ✅ 13. បង្កើត UserDelete record (archive)
+        existing_delete = (await db.scalars(
+            select(UserDelete).where(
+                (UserDelete.gmail == userAccount.gmail) &
+                (func.lower(UserDelete.account_type) == acc_norm)
+            )
+        )).first()
+    
+        if existing_delete:
+            existing_delete.delete_at = now
+            existing_delete.is_active = False
+            existing_delete.facebook_signin_id = None
+            existing_delete.facebook_login_id = None
+            db.add(existing_delete)
+        else:
+            db.add(UserDelete(
+                username=user_name,
+                facebook_signin_id=None,
+                facebook_login_id=None,
+                gmail=user_gmail,
+                account_type=user_type,
+                delete_at=now,
+                is_active=False,
+                role=user_role,
+            ))
+    
+        await db.delete(final_query)
+    
+        await db.commit()
+        return deleteSchemaResponse(
+            detail="This Facebook's user delete account successfully! ✅", 
+            user_info=deleteSchema(
+                id=user_id, full_name=user_name, gmail=user_gmail,
+                account_type=user_type, delete_at=now,
+                is_active=False, role=user_role,
+            ),
+        )   
+    

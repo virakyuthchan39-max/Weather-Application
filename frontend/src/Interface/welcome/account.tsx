@@ -206,7 +206,7 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
       {/* Inner card container: only this swaps + animates */}
       {showContent && (
         <div
-          className={`relative z-10 flex w-full items-center justify-center ${animClass}`}
+          className={`relative flex w-full items-center justify-center ${animClass}`}
           style={{ pointerEvents: isTransitioning ? 'none' : 'auto' }}
         >
           {/* ---------- WELCOME VIEW ---------- */}
@@ -230,13 +230,11 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
                 </ul>
 
                 <img
-                      src={animeImg}
-                   
+                      src={animeImg}            
                       onClick={handleAnimeClick}
                       className={`absolute top-20 left-70 h-auto opacity-90 drop-shadow-red-900/90 drop-shadow-lg/100  cursor-pointer active:scale-99
                         max-[800px]:top-20 m-2
                         max-[500px]:relative max-[500px]:top-0 max-[500px]:left-10
-
                         ${
                           animeImg === AnimeShock
                             ? "w-30 scale-98 max-[3000px]:w-45  max-[3000px]:left-80  max-[3000px]:top-23   \
@@ -267,7 +265,7 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
                   <ul className="pl-5 space-y-1">
                     <li><strong><a className={reuse_color_hover} href="https://t.me/virakyuthchan" target="_blank" rel="noreferrer" onClick={playButtonSound}>✫ Telegram</a></strong></li>
                     <li><strong><a className={reuse_color_hover} href="https://github.com/virakyuthchan39-max" target="_blank" rel="noreferrer" onClick={playButtonSound}>✫ Github</a></strong></li>
-                    <li><strong><a className={reuse_color_hover} href="mailto:virakyutchan39@gmail.com" onClick={playButtonSound}>✫ Google (Gmail)</a></strong></li>
+                    <li><strong><a className={reuse_color_hover} href="mailto:virakyuthchan39@gmail.com" onClick={playButtonSound}>✫ Google (Gmail)</a></strong></li>
                   </ul>
 
                   <ul className="mt-3 space-y-1">

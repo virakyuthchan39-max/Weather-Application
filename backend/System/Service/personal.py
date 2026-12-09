@@ -1,8 +1,8 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
 from pydantic import BaseModel, Field, EmailStr
 from typing import Annotated
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone,timedelta
+import httpx
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import ( UserSignIn,UserLogin)
@@ -15,8 +15,6 @@ from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import (
     get_current_user,
     decode_token,
-    create_refresh_token,
-    refresh_access_token,
     bearer_scheme,
 )
 from .favorite_list import verify_user
@@ -38,6 +36,12 @@ class PersonalSchema(BaseModel):
     bio: Annotated[str, Field(default="",max_length=255)]
     profile: Annotated[str, Field(default="")]
     region: Annotated[str,Field(default="")]
+    country_code: Annotated[str,Field(default="")]
+    utc: Annotated[str,Field(default="")]
+    offset: Annotated[int,Field(default=0)]
+    local_time: Annotated[str,Field(default="")]
+    created_at: Annotated[str,Field(default="")]
+    profile_ok: Annotated[bool,Field(default=False)]
 
 class PersonalSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default="This user Personal account successfully! ✅")]
@@ -57,19 +61,34 @@ async def Personal_User(
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
     token = credentials.credentials           
-
-
     try:
         await decode_token(token, expected_type="access")
     except HTTPException:
         raise
+    profile_url = (userAccount.profile or "").strip()
+    profile_ok = False
 
-
-    final_query = await verify_user(db,userAccount.id,userAccount.gmail,userAccount.account_type)
-
-    query_Personal = await db.scalars(select(PersonalInfo).where(PersonalInfo.gmail == userAccount.gmail))
+    if profile_url.startswith("data:image/"):
+        # រូបភាពជា Base64 data URL មានស្រាប់ មិនបាច់ HTTP GET
+        profile_ok = ";base64," in profile_url
+    elif profile_url.startswith(("http://", "https://")):
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                resp = await client.get(profile_url)
+                profile_ok = resp.status_code == status.HTTP_200_OK
+        except httpx.HTTPError:
+            profile_ok = False
+    else:
+        profile_ok = False
+        
+    final_query = await verify_user(db, userAccount.id, userAccount.gmail, userAccount.account_type)
+    query_Personal = await db.scalars(select(PersonalInfo).where((PersonalInfo.gmail == userAccount.gmail) & (PersonalInfo.account_type == userAccount.account_type)))
     final_query_Personal = query_Personal.first()
     
+    tz = timezone(timedelta(seconds=final_query_Personal.offset))
+    now = datetime.now(tz).strftime("%d %b %Y (%I:%M %p)")
+    final_query = await verify_user(db,userAccount.id,userAccount.gmail,userAccount.account_type)
+
     if final_query_Personal:
         final_query_Personal.change_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         final_query_Personal.bio = userAccount.bio
@@ -84,7 +103,8 @@ async def Personal_User(
             account_type=final_query.account_type,
             change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             profile=userAccount.profile,
-            region=""
+            region=final_query_Personal.region,
+            country_code=final_query_Personal.country_code
         )
         db.add(add_user_Personal)
 
@@ -93,12 +113,18 @@ async def Personal_User(
     result_response = PersonalSchema(
         id=final_query.id,
         full_name=userAccount.full_name,
-        gmail=final_query.gmail,
-        account_type=final_query.account_type,
+        gmail=final_query_Personal.gmail,
+        account_type=final_query_Personal.account_type,
         bio=userAccount.bio,
         change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
         profile=userAccount.profile,
-        region= ""
+        region= final_query_Personal.region,
+        country_code=final_query_Personal.country_code,
+        utc=final_query_Personal.utc,
+        offset=final_query_Personal.offset,
+        local_time=now,
+        created_at= final_query.create_at,
+        profile_ok=profile_ok
     )
     return PersonalSchemaResponse(
         detail="This user Personal account successfully! ✅",
@@ -114,9 +140,9 @@ async def Get_Personal_User(
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
    
-
+    
     final_query = await verify_user(db, user_id, gmail, account_type)
-
+    
     query_Personal = await db.scalars(
         select(PersonalInfo).where(
             (PersonalInfo.gmail == gmail) &
@@ -130,7 +156,23 @@ async def Get_Personal_User(
             detail="No personal info yet.",
             status_code=status.HTTP_404_NOT_FOUND,
         )
+    tz = timezone(timedelta(seconds=final_query_Personal.offset))
+    now = datetime.now(tz).strftime("%d %b %Y (%I:%M %p)")
+    profile_url = (final_query_Personal.profile or "").strip()
+    profile_ok = False
 
+    if profile_url.startswith("data:image/"):
+        profile_ok = ";base64," in profile_url
+    elif profile_url.startswith(("http://", "https://")):
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                resp = await client.get(profile_url)
+                profile_ok = resp.status_code == status.HTTP_200_OK
+        except httpx.HTTPError:
+            profile_ok = False
+    else:
+        profile_ok = False
+        
     result_response = PersonalSchema(
         id=final_query.id,
         full_name=final_query_Personal.full_name,
@@ -138,9 +180,17 @@ async def Get_Personal_User(
         account_type=final_query_Personal.account_type,
         bio=final_query_Personal.bio,
         change_at=final_query_Personal.change_at,
+        created_at= final_query.create_at,
         profile=final_query_Personal.profile,
-        region= final_query_Personal.region
+        region= final_query_Personal.region,
+        country_code = final_query_Personal.country_code,
+        utc= final_query_Personal.utc,
+        offset= final_query_Personal.offset,
+        local_time=now,
+        profile_ok=profile_ok
+    
     )
+    
     return PersonalSchemaResponse(
         detail="Personal info fetched! ✅",
         user_info=result_response,
