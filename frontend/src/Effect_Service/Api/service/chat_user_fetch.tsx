@@ -1,4 +1,4 @@
-import { fetchWithAuth} from "./fetch";
+import { fetchWithAuth,SessionExpiredError} from "./fetch";
 
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
@@ -99,6 +99,10 @@ export async function deletePrivateChat(userId: string, targetId: string,account
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: userId, target_id: targetId,account_type_a:account_type_a,account_type_b:account_type_b }),
   });
+  if (res.status === 401) {
+
+          throw new SessionExpiredError();
+        }
   if (!res.ok) throw new Error("Failed to delete private chat");
   return res.json();
 }

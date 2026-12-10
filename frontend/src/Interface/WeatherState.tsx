@@ -236,7 +236,6 @@ useEffect(() => {
           {windySpeedPeriod}
         </span>
       </div>
-
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Pressure
                 <img src="/Icon/weather icon/feature/darkmode/pressure_white.svg" 
@@ -254,14 +253,12 @@ useEffect(() => {
         </span>
         <span className="font-bold text-sm">{visibility}</span>
       </div>
-
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Feels Like
             <img src={feelLikeIcon} alt="Feels Like icon" className="ml-2 w-5.5 h-5.5"/>
         </span>
         <span className="font-bold text-sm">{feelLike}</span>
       </div>
-
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Humidity
             <img src="/Icon/weather icon/feature/darkmode/humidity_white.svg"
@@ -269,13 +266,11 @@ useEffect(() => {
         </span>
         <span className="font-bold text-sm">{weather.temperature.humidity}%</span>
       </div>
-
        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Update Weather Time 
                <img src="/Icon/weather icon/feature/darkmode/time_white.svg"
                 alt="visibility icon" className={`ml-2 w-5.5 h-5.5 ${isDarkMode ? "invert":""}`}/>
         </span>
-
         <span className="font-bold flex  text-sm"> 
           <span className="mx-10 relative flex -right-8
           max-[500px]:-right-4 h-0">
@@ -289,7 +284,6 @@ useEffect(() => {
           {formatWeatherDataTime(weather.datetime.dt, weather.datetime.offset)}
         </span>
       </div>
-
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">UV Rate
             <img src="/Icon/weather icon/feature/darkmode/uv_white.svg"
@@ -297,10 +291,9 @@ useEffect(() => {
         </span>
         <span className="font-bold text-sm">
           <span className = "mr-2">({weather.weather.extra_info.check_uv_rate})</span>
-           {weather.weather.extra_info.uv_rate}
+             {weather.weather.extra_info.uv_rate}
         </span>
       </div>
-
        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Chance Of Rain
             <img src="/Icon/weather icon/weather/chance_of_rain.svg"
@@ -308,7 +301,6 @@ useEffect(() => {
         </span>
         <span className="font-bold text-sm">{weather.weather.extra_info.chance_of_rain}%</span>
       </div>
-
        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Clouds Cover
             <img src="/Icon/weather icon/feature/cloud.svg"
@@ -319,7 +311,6 @@ useEffect(() => {
             {weather.forecast.hourly[0].clouds_cover}%
             </span>
       </div>
-
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm"> Air Quality
             <img src="/Icon/weather icon/feature/air_quality.svg"
@@ -340,7 +331,6 @@ useEffect(() => {
           {weather.forecast.daily[0].moon_phase}%
           </span>
       </div>
-
      <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Dew Point
             <img src="/Icon/weather icon/feature/daymode/temperature_black.svg"
@@ -361,7 +351,6 @@ useEffect(() => {
            {landscape}
         </span>
       </div>
-      
        {((weather.weather.rain_hour && weather.weather.rain_hour !== 0) || (weather.forecast.hourly[0].rain_hour !== 0 && weather.forecast.hourly[0].rain_hour)) && 
         <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Rain
@@ -383,7 +372,6 @@ useEffect(() => {
         </span>
       </div>
       }
-
       <div className="flex flex-col mb-5 relative top-5">
         <span className="font-semibold flex text-sm mb-3">
           Forecast
@@ -412,7 +400,6 @@ useEffect(() => {
             isWindySecond={isWindySecond}
           />
       </div>
-
       <div className={`flex justify-between border-b border-t ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <div className="flex gap-2 absolute bottom-75 z-20 max-[400px]:scale-85">
           <span className="font-bold text-sm text-nowrap relative">{formatWeatherDataTime(weather.datetime.sunrise_dt,weather.datetime.offset)}</span>
@@ -428,7 +415,6 @@ useEffect(() => {
                   <img src="/Icon/weather icon/feature/sunrise.svg"
                       alt="Sunrise icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 relative bottom-1.5 pb-0.5`}/>
               </span>
-           
         </div>
         <div className="flex gap-2 absolute bottom-95 right-0 z-20 max-[900px]:bottom-85 max-[400px]:scale-80 max-[900px]:right-5">
               <span className="font-bold text-sm text-nowrap relative">{formatWeatherDataTime(weather.forecast.daily[0].moonrise_dt,weather.datetime.offset)}</span>

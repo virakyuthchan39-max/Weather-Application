@@ -160,7 +160,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
           max-[500px]:top-1 max-[500px]:w-25
           `}>Updated</p>
           :
-          (error && count !== 0) && (
+          (error && count !== 0 ) && (
         <p className="text-center p-4 font-bold text-red-500 max-[600px]:text-xs max-[500px]:scale-90 relative max-[500px]:right-4">
           {error.toLowerCase().includes("weather service unreachable:") && favList.length === 0
             ? "Failed the connection! Please check your network" 

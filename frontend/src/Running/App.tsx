@@ -1,5 +1,5 @@
 import React, { useState ,lazy,Suspense,useEffect} from 'react';
-
+import "leaflet/dist/leaflet.css";
 import { saveToken, saveUserInfo ,clearUserInfo,clearToken, saveRefreshToken} from '../Effect_Service/Api/service/fetch';
 const Weather = lazy(() => import('../Interface/Weather.tsx'));
 import Account from '../Interface/welcome/account.tsx';

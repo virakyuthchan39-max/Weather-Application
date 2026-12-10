@@ -1,5 +1,5 @@
 
-import { getToken,fetchWithAuth } from "./fetch";
+import { getToken,fetchWithAuth,SessionExpiredError } from "./fetch";
 
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 export interface PersonalRequest {
@@ -45,6 +45,9 @@ export async function savePersonalAccount(data: PersonalRequest): Promise<Person
     },
     body: JSON.stringify(data),
   });
+if (res.status === 401) {
+        throw new SessionExpiredError();
+      }
   if (!res.ok) throw new Error("Failed to save personal account");
   return res.json();
 }

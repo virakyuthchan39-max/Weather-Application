@@ -216,7 +216,6 @@ class ChatAddedUser(SQLModel, table=True):
     gmail: Annotated[str, Field(default="",index=True)]
     account_type: Annotated[str, Field(default="",index=True)]
     is_active: Annotated[bool,Field(default=None,index=True)]
-
     added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
    
     

@@ -99,7 +99,10 @@ export async function logoutAccount(payload: LogoutUserRequest): Promise<LogoutR
       },
       body: JSON.stringify(payload),
     });
-
+    if (res.status === 401) {
+        // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+        throw new SessionExpiredError();
+      }
     const data = await res.json();
 
     if (!res.ok) {
@@ -131,6 +134,10 @@ export async function logoutGoogle(payload: LogoutUserRequest): Promise<LogoutRe
       },
       body: JSON.stringify(payload),
     });
+    if (res.status === 401) {
+        // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+        throw new SessionExpiredError();
+      }    
     const data = await res.json();
     if (!res.ok) throw new Error(data?.detail ?? `Request failed (${res.status})`);
     return data as LogoutResponse;
@@ -151,6 +158,10 @@ export async function logoutGithub(payload: LogoutUserRequest): Promise<LogoutRe
       },
       body: JSON.stringify(payload),
     });
+    if (res.status === 401) {
+        // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+        throw new SessionExpiredError();
+      }    
     const data = await res.json();
     if (!res.ok) throw new Error(data?.detail ?? `Request failed (${res.status})`);
     return data as LogoutResponse;
@@ -171,6 +182,10 @@ export async function logoutFacebook(payload: LogoutUserRequest): Promise<Logout
       },
       body: JSON.stringify(payload),
     });
+  if (res.status === 401) {
+      // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+      throw new SessionExpiredError();
+    }    
     const data = await res.json();
     if (!res.ok) throw new Error(data?.detail ?? `Request failed (${res.status})`);
     return data as LogoutResponse;
@@ -202,84 +217,129 @@ export async function deleteAccount(data: DeleteAccountRequest): Promise<any> {
     },
     body: JSON.stringify(data),
   });
+  if (res.status === 401) {
+      // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+      throw new SessionExpiredError();
+    }  
   if (!res.ok) throw new Error("Failed to delete account");
   return res.json();
 }
 
-// auto refresh token
-// fetch.tsx
+export class SessionExpiredError extends Error {
+  constructor() {
+    super("Session expired. Please login again.");
+    this.name = "SessionExpiredError";
+  }
+}
+
 let isRefreshing = false;
-let refreshSubscribers: ((token: string) => void)[] = [];
+let refreshSubscribers: {
+  resolve: (token: string) => void;
+  reject: (err: unknown) => void;
+}[] = [];
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
+function subscribeRefresh(
+  resolve: (token: string) => void,
+  reject: (err: unknown) => void
+) {
+  refreshSubscribers.push({ resolve, reject });
 }
 
-function onRefreshed(token: string) {
-  refreshSubscribers.forEach((cb) => cb(token));
+function resolveAll(token: string) {
+  const subs = refreshSubscribers;
   refreshSubscribers = [];
+  subs.forEach(({ resolve }) => {
+    try { resolve(token); } catch {}
+  });
 }
 
-export async function fetchWithAuth(url: string, options: RequestInit = {}) {
-  const token = getToken();
-  const headers = {
-    ...options.headers,
+function rejectAll(err: unknown) {
+  const subs = refreshSubscribers;
+  refreshSubscribers = [];
+  subs.forEach(({ reject }) => {
+    try { reject(err); } catch {}
+  });
+}
+
+function hardLogout() {
+  clearToken();
+  clearRefreshToken();
+  clearUserInfo();
+  localStorage.removeItem("weather_user");
+}
+
+function buildHeaders(token: string | null, extra?: HeadersInit): HeadersInit {
+  const base: Record<string, string> = {
     "Content-Type": "application/json",
-    "Authorization": `Bearer ${token}`,
+    ...(extra as Record<string, string> | undefined),
   };
+  if (token) base["Authorization"] = `Bearer ${token}`;
+  return base;
+}
 
-  let res = await fetch(url, { ...options, headers });
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) throw new SessionExpiredError();
 
-  if (res.status === 401) {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) {
-      // គ្មាន Refresh Token → គ្រាន់តែ Clear ហើយប្រាប់ឱ្យ Logout (មិន Reload)
-      clearToken();
-      clearRefreshToken();
-      clearUserInfo();
-      localStorage.removeItem("weather_user");
-      throw new Error("Session expired. Please login again.");
-    }
+  const res = await fetch(`${BASE_URL}/refreshToken`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
 
-    if (!isRefreshing) {
+  if (!res.ok) throw new SessionExpiredError();
+
+  const data = await res.json();
+  saveToken(data.access_token);
+  if (data.refresh_token) saveRefreshToken(data.refresh_token);
+  return data.access_token as string;
+}
+
+export async function fetchWithAuth(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  // ── first attempt ──
+  let token = getToken();
+  let res = await fetch(url, { ...options, headers: buildHeaders(token, options.headers) });
+  if (res.status !== 401) return res;
+  try {
+    if (isRefreshing) {
+      // another request is already refreshing — wait for its result
+      token = await new Promise<string>((resolve, reject) =>
+        subscribeRefresh(resolve, reject)
+      );
+    } else {
       isRefreshing = true;
       try {
-        const refreshRes = await fetch(`${BASE_URL}/refreshToken`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-        });
-
-        if (refreshRes.ok) {
-          const data = await refreshRes.json();
-          saveToken(data.access_token);
-          saveRefreshToken(data.refresh_token);
-          onRefreshed(data.access_token);
-        } else {
-          // Refresh បរាជ័យ → Clear ហើយប្រាប់ឱ្យ Logout (មិន Reload)
-          clearToken();
-          clearRefreshToken();
-          clearUserInfo();
-          localStorage.removeItem("weather_user");
-          throw new Error("Session expired. Please login again.");
-        }
+        token = await refreshAccessToken();
+        resolveAll(token);
+      } catch (err) {
+        rejectAll(err);
+        hardLogout();
+        throw err;
       } finally {
         isRefreshing = false;
       }
     }
-
-    await new Promise<string>((resolve) => subscribeTokenRefresh(resolve));
-
-    const newToken = getToken();
-    res = await fetch(url, {
-      ...options,
-      headers: { ...headers, "Authorization": `Bearer ${newToken}` },
-    });
+  } catch (err) {
+    hardLogout();
+    throw err instanceof SessionExpiredError ? err : new SessionExpiredError();
   }
 
-  return res;
-}
+  // ── retry the SAME request with the new token ──
+  const retried = await fetch(url, {
+    ...options,
+    headers: buildHeaders(token, options.headers),
+  });
 
+  if (retried.status === 401) {
+    hardLogout();
+    throw new SessionExpiredError();
+  }
+
+  return retried;
+}
 // save refresh token
 export function saveRefreshToken(token: string) {
   localStorage.setItem("refresh_token", token);

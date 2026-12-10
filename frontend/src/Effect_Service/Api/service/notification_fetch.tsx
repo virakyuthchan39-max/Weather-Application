@@ -1,5 +1,5 @@
 import { WeatherResponse } from "./open_weather";
-import { fetchWithAuth } from "./fetch";
+import { fetchWithAuth,SessionExpiredError } from "./fetch";
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 export interface NotificationData {
@@ -46,6 +46,10 @@ export async function deleteNotificationById(notification_id: string, user_id: n
       "Authorization": `Bearer ${token}`
     },
   });
+if (res.status === 401) {
+        // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+        throw new SessionExpiredError();
+      }
   if (!res.ok) throw new Error("Failed to delete notification");
   return res.json();
 }
@@ -58,6 +62,10 @@ export async function deleteAllNotifications(user_id: number, gmail: string, acc
       "Authorization": `Bearer ${token}`
     },
   });
+  if (res.status === 401) {
+          // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+          throw new SessionExpiredError();
+        }
   if (!res.ok) throw new Error("Failed to delete all notifications");
   return res.json();
 }

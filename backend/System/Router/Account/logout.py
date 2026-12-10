@@ -98,6 +98,7 @@ async def Logout_User(
             gmail=final_query.gmail,
             logout_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             is_active=False,
+            account_type = final_query.account_type,
             role=final_query.role,
         )
         db.add(add_user_logout)

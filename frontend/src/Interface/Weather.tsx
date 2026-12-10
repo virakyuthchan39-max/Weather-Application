@@ -645,7 +645,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         }
       if (error.includes("429"))  return
       setRefresh(true);
-
       const currentCity = weather?.location.city.split(",")[0].trim() || "";
       
       // ✅ រក country_code ពី favList ជំនួសឱ្យ weather
@@ -886,7 +885,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
 },[weather?.weather.climate,weather?.weather.daytime])
   return (
-<div className={`relative font-weather overflow-y-auto min-h-screen w-full font-welcome transition-colors duration-500
+<div className={`relative font-weather overflow-y-auto overflow-x-none min-h-screen w-full font-welcome transition-colors duration-500
    ${!isDarkMode ? "bg-black":"bg-white"} ${isDeleting ? "anim-fade-page" : ""}`}>
       <Background climate={weather?.weather.climate || "clear_sky"} daytime={daytime} isEffectOn={isEffectOn} />
        <div className={`fixed inset-0   ${!isDarkMode ? "bg-black/15":"bg-white/20"}`} />
@@ -1110,16 +1109,13 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
                         className = {`pl-1 relative bottom-0.5 left-1 w-8 h-8 drop-shadow-lg/20 ${isDarkMode ? "invert":""}`}
                         />       
                      </span>      
-                   <div className = "mt-5  font-bold gap-4 mb-70 ml-10 relative block justify-around max-[400px]:text-sm">
+                   <div className = "mt-5 font-bold gap-4 mb-70  relative left-10 block justify-around max-[400px]:text-sm max-[400px]:left-7">
                     <button 
                         onClick={() => { playButtonSound(); setShowFeedback(true); }}
-                        className = {`transition-all duration-400 block text-center  px-10 py-3 rounded-[10px] border-b-8 \
-                      
-                          max-[800px]:px-10
-                          
-                          ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
+                        className = {`transition-all duration-400 block text-center px-10 py-3 rounded-[10px] border-b-8 \            
+                        ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
                         hover:border-b-7 hover:translate-y-1  \
-                        active:border-b-0 active:text-blue-200 active:translate-y-2`}>FeedBack</button>
+                        active:border-b-0 active:text-blue-200 active:translate-y-2`}>Feedback</button>
                   </div>     
         </div>
         {/* User Profile & Settings Container */}
@@ -1199,7 +1195,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
     <main className="relative z-10 font-welcome flex min-h-screen items-center justify-center p-8">
         <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
-        max-[800px]:w-1200
+        max-[800px]:w-120
         max-[700px]:w-100
         max-[650px]:w-85
         max-[600px]:right-20 max-[600px]:w-80

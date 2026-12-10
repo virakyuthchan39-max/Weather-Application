@@ -90,13 +90,11 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                       <div className = "mb-3 ">
                           <span className="text-sm block font-bold h-full overflow-y-auto custom-scrollbar-right opacity-70">Bio</span>
                         <p className="text-md w-85 mt-5 text-wrap wrap-break-word">{user.bio}</p>
-                      
-                        
                       </div>
                       <div className = "mb-3">
                           <span className="text-sm font-bold opacity-70">Joined at:</span>
                            <span className="text-md italic opacity-90 block">
-                          - {user.create_at || "???"}
+                          - {user.create_at ? `Local Time: ${user.create_at}`: "???"}
                               <span className="text-md italic opacity-90 flex">
                              - {user.utc ? `GMT${user.utc}`:"???"}
                               {(user.country_code && user.country_code != "" ) &&                         

@@ -533,22 +533,34 @@ const sendMessage = async (e: React.SubmitEvent) => {
 
     // unread show up
     const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+    const countedIdsRef = useRef<Set<string>>(new Set());
     useEffect(() => {
-    if (socketMessages.length === 0) return;
-    const last = socketMessages[socketMessages.length - 1];
-    if (!last) return;
-    const lastSenderId = String(last.sender_id);
-    const lastReceiverId = last.receiver_id != null ? String(last.receiver_id) : null;
-    const currentIdStr = String(currentUserId);
+  if (socketMessages.length === 0) return;
+  const last = socketMessages[socketMessages.length - 1];
+  if (!last) return;
 
-   // ✅ isMine ប្រៀបធៀប string
+  const lastSenderId = String(last.sender_id);
+  const lastReceiverId = last.receiver_id != null ? String(last.receiver_id) : null;
+  const currentIdStr = String(currentUserId);
+
+  // ✅ isMine — មិនរាប់សារខ្លួនឯង
   const isMine =
     lastSenderId === currentIdStr &&
     (last.sender_account_type || "").toLowerCase() === (userAccountType || "").toLowerCase();
   if (isMine) return;
 
-    // Private → key = mutedKey(sender_id, sender_account_type)
-     if (lastReceiverId !== null && lastReceiverId === currentIdStr) {
+  // ✅ បង្កើត unique key សម្រាប់សារ
+  const uniqueId =
+    last.id && last.id !== ""
+      ? last.id
+      : `${lastSenderId}|${last.sender_account_type ?? ""}|${lastReceiverId ?? "null"}|${last.receiver_account_type ?? ""}|${last.content}|${last.created_at_iso ?? ""}`;
+
+  // ✅ បើធ្លាប់រាប់រួច → មិនរាប់ម្តងទៀត
+  if (countedIdsRef.current.has(uniqueId)) return;
+  countedIdsRef.current.add(uniqueId);
+
+  // Private
+  if (lastReceiverId !== null && lastReceiverId === currentIdStr) {
     const key = mutedKey(lastSenderId, last.sender_account_type || "");
     const isCurrentChat =
       isOpen &&
@@ -558,33 +570,35 @@ const sendMessage = async (e: React.SubmitEvent) => {
     if (isCurrentChat) return;
 
     setUnreadCounts((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }));
+    return;
   }
 
-     if (lastReceiverId === null && !(isOpen && chatType === 'public')) {
-        setUnreadCounts((prev) => ({ ...prev, public: (prev.public ?? 0) + 1 }));
-      }
-  }, [socketMessages, currentUserId, userAccountType, isOpen, chatType, receiverId, receiverAccountType]);
+  // Public
+  if (lastReceiverId === null && !(isOpen && chatType === 'public')) {
+    setUnreadCounts((prev) => ({ ...prev, public: (prev.public ?? 0) + 1 }));
+  }
+}, [socketMessages, currentUserId, userAccountType, isOpen, chatType, receiverId, receiverAccountType]);
 
     // play ping animation decorator
-    const hasUnread = useMemo(() => {
-    if (publicMuted) {
-      // public muted → មិនបង្ហាញ public ping
-    }
-    return Object.entries(unreadCounts).some(([key, count]) => {
-      if (count <= 0) return false;
-      if (key === "public") return !publicMuted;
-      return !mutedFriends[key];   // private muted → មិនបង្ហាញ
-    });
-  }, [unreadCounts, mutedFriends, publicMuted]);
-  useEffect(() => {
-    onUnreadChange?.(hasUnread);
-  }, [hasUnread, onUnreadChange]);
+      const hasUnread = useMemo(() => {
+      if (publicMuted) {
+        // public muted → មិនបង្ហាញ public ping
+      }
+      return Object.entries(unreadCounts).some(([key, count]) => {
+        if (count <= 0) return false;
+        if (key === "public") return !publicMuted;
+        return !mutedFriends[key];   // private muted → មិនបង្ហាញ
+      });
+    }, [unreadCounts, mutedFriends, publicMuted]);
+    useEffect(() => {
+      onUnreadChange?.(hasUnread);
+    }, [hasUnread, onUnreadChange]);
 
   //clear unread chat
   useEffect(() => {
     if (!isOpen) return;
     if (chatType === 'private' && receiverId) {
-      const key = mutedKey(receiverId, receiverAccountType);
+      const key = mutedKey(receiverId, receiverAccountType.toLowerCase());
       setUnreadCounts((prev) => {
         if (!prev[key]) return prev;
         const copy = { ...prev };
@@ -606,7 +620,6 @@ const sendMessage = async (e: React.SubmitEvent) => {
   //auto read mark update
   useEffect(() => {
   if (!isOpen || chatType !== 'private' || !receiverId) return;
-
   const id = setInterval(async () => {
     try {
       const otherUser = chatUsers.find(
@@ -910,7 +923,7 @@ const [isClear,setIsClear] = useState<boolean>(false)
 const [showClear,setShowClear] = useState<boolean>(false)
 const justClearedRef = useRef(false);
 const handleClearHistory = async () => {
-  playAnimeClick();
+  playButtonSound();
   
   if (!receiverId) return;
   setShowOptions(false);
@@ -946,7 +959,7 @@ const handleClearHistory = async () => {
       const [isDelete,setIsDelete] = useState<boolean>(false);
       const [showDelete,setShowDelete] = useState<boolean>(false);
       const handleDeletePrivate = async () => {
-          playAnimeClick();
+          playButtonSound();
           if (!receiverId) return;
           setShowOptions(false);
 
@@ -1090,7 +1103,7 @@ const handleClearHistory = async () => {
                       </p>
 
                       <p className="text-xs opacity-60">Everyone can join</p>
-                      <p className="text-xs opacity-60 relative left-[80%] -top-9.5 max-[700px]:left-[85%]">{formatSenderTime(PublicSendAt,PublicSendOffset)}</p>
+                      <p className="text-xs opacity-60 relative left-[80%] -top-7.5">{formatSenderTime(PublicSendAt,PublicSendOffset)}</p>
                       <p className="text-xs opacity-80 relative top-3 truncate">
                         {lastPublicSenderName
                           ? `${lastPublicSenderName.length > 10
@@ -1102,7 +1115,7 @@ const handleClearHistory = async () => {
                           : lastPublicContent || "No messages yet"}
                       </p>
 
-                      <p className="flex text-xs relative left-[85%]  max-[700px]:left-[90%] bottom-1 opacity-80 mt-1">
+                      <p className="flex text-xs relative left-[85%]   bottom-1 opacity-80 mt-1">
                         {lastPublicIsMine ? (
                           <>
                             <img
@@ -1194,7 +1207,7 @@ const handleClearHistory = async () => {
                     </div>
                   )}
                   {user.is_online && (
-                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-all duration-400" />
+                    <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${user.is_online ? "scale-0":"scale-100"}`} />
                   )}
                 </div>
                  
@@ -1273,9 +1286,13 @@ const handleClearHistory = async () => {
             </div>
           )}
           {currentChatUser.is_online && (
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-all duration-400" />
+            <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${!currentChatUser.is_online ? "scale-0":"scale-100"}` }/>
           )}
+         
+          <span className={`absolute top-8 left-12  rounded ${currentChatUser.is_online ? "text-emerald-400 bg-emerald-500/50":"text-gray-400 bg-gray-500/50"} px-3 py-0 border-2 text-sm border-black transition-transform duration-500 scale-90 ` }>{currentChatUser.is_online ? "◉ Online":"◯ Offline"}</span>
+       
         </div>
+        
       )}
       
       <span>

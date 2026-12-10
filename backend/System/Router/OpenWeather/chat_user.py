@@ -891,7 +891,7 @@ async def get_public_mute(user_id: str,account_type:str, db: AsyncSession = Depe
 @router.patch("/public_mute")
 async def set_public_mute(data: PublicMuteRequest, db: AsyncSession = Depends(get_session)):
     row = (await db.scalars(
-        select(ChatUserPublic).where((ChatUserPublic.owner_id == data.user_id) & (ChatUserPublic.owner_account_type == data.account_type))
+        select(ChatUserPublic).where((ChatUserPublic.owner_id == data.user_id) & (func.lower(ChatUserPublic.owner_account_type) == data.account_type.lower()))
     )).first()
 
     if not row:

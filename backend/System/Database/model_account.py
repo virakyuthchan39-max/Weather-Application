@@ -134,7 +134,7 @@ class UserLogout(SQLModel, table=True, ):
     logout_at: str = Field(default_factory=lambda: str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")))
     is_active: bool = Field(default=False)
     role: str = Field(default="user")
-    
+    account_type: Annotated[str,Field(default="",index=True)] 
    
     login_id: Annotated[Optional[int], Field(default=None, foreign_key="user_login.id")]
     user_login: Optional["UserLogin"] = Relationship(back_populates="logouts") 

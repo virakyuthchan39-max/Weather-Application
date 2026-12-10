@@ -132,28 +132,99 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                 alt="Music Icon in"
           />
           </h3>
-          <p className="text-md leading-relaxed opacity-90">
+          <p className="text-mdleading-relaxed opacity-90">
             All music tracks used in this application are for demonstration and
             non-commercial purposes only. Credits belong to their respective artists
             and copyright holders. If you are the owner of any track and would like
             it removed, please contact the developer through the feedback form.
           </p>
+          <nav className = ""> 
+            <label  className = "mb-5 text-cyan-400 block w-35 border-b-2 pb-0.5">☀ Credit Music to:</label>
+            <label className ="pl-2 text-cyan-400 border-b-2 pb-0.5">★ Pop Music:</label>
+            <ul className="mt-2 ">
+             <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+              <a href="https://www.justinbiebermusic.com/" target="_blank" rel="noopener noreferrer">
+                Justin Bieber
+              </a>
+            </li>
+             <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+              <a href="https://porterrobinson.com/" target="_blank" rel="noopener noreferrer">
+                Porter Robinson
+              </a>
+            </li>
+            <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                <a href="https://alanwalker.com/" target="_blank" rel="noopener noreferrer">
+                  Alan Walker
+                </a>
+              </li>
+            <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                <a href="https://hstyles.co.uk/" target="_blank" rel="noopener noreferrer">
+                  Harry Styles
+                </a>
+              </li>
+             <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                <a href="https://wizkhalifa.com/" target="_blank" rel="noopener noreferrer">
+                  Wiz Khalifa
+                </a>
+                /
+                <a href="https://www.charlieputh.com/" target="_blank" rel="noopener noreferrer">
+                  Charlie Puth
+                </a>
+              </li>
+              <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                <a href="https://calvinharris.com/" target="_blank" rel="noopener noreferrer">
+                  Calvin Harris
+                </a>
+              </li>
+              <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                <a href="https://www.vanessacarlton.com/" target="_blank" rel="noopener noreferrer">
+                  Vanessa Carlton
+                </a>
+              </li>
+            </ul>
+            <label className = "pl-2 text-cyan-400 border-b-2 pb-0.5">★ Japanese Music:</label>
+            <ul className="mt-2">
+                <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                    <a href="https://imase.jp/" target="_blank" rel="noopener noreferrer">
+                      Imase
+                    </a>
+                  </li>
+                  <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                    <a href="https://fujiikaze.com/" target="_blank" rel="noopener noreferrer">
+                      Fujii Kaze
+                    </a>
+                  </li>
+                 <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                    <a href="https://radwimps.jp/" target="_blank" rel="noopener noreferrer">
+                      RADWIMPS (Soundtrack)
+                    </a>
+                  </li>
+                  
+              </ul>
+              <label className ="pl-2 text-cyan-400 border-b-2 pb-0.5">★ Another Music:</label>
+               <ul className="mt-2">
+                <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                    <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">
+                      Pixabay (Soundtrack)
+                    </a>
+                  </li>
+              </ul>
+          </nav>
         </section>
 
         {/* Goal */}
         <section className="mb-4">
           <h3 className="text-xl font-bold flex text-nowrap mb-2 w-18 border-b-2 pb-2">
-            Goal  <img src="/Icon/weather icon/feature/goal.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
+            Goal <img src="/Icon/weather icon/feature/goal.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
           </h3>
           <p className="text-md leading-relaxed opacity-90">
-            The main goal is to demonstrate my ability to build a complete,
-            production-style full-stack application — covering authentication,
-            REST APIs, database modeling, caching, async backend, and a rich,
-            animated frontend. This project is my portfolio piece and will keep
-            evolving with new features as I grow as a developer.
+              The main goal is to demonstrate my ability to build a complete,
+              production-style full-stack application — covering authentication,
+              REST APIs, database modeling, caching, async backend, and a rich,
+              animated frontend. This project is my portfolio piece and will keep
+              evolving with new features as I grow as a developer.
           </p>
         </section>
-       
         <section className="mb-4">
           <h3 className="text-xl font-bold flex text-nowrap mb-2 w-35 border-b-2 pb-2">
             Learn More  <img src="/Icon/weather icon/feature/daymode/detail_black.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
@@ -167,7 +238,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
           </nav>
         </section>
        
-        <p className="text-center text-sm z-50 mb-50 italic flex-1 flex justify-center items-center mt-25 max-[600px]:scale-80 max-[500px]:block max-[500px]:left-5 relative ">
+        <p className="text-center text-sm z-50 mb-50 italic flex-1 flex justify-center items-center mt-25 max-[600px]:scale-80 max-[500px]:block max-[500px]:left-15 max-[400px]:left-5 relative ">
             <picture>
                 <source srcSet="/Background/feature/weather/avif/thank_you.avif" type="image/avif" />
                 <source srcSet="/Background/feature/weather/webp/thank_you.webp" type="image/webp" />
@@ -178,7 +249,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                   `}
               />
               </picture>
-              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:left-0">Thank you for visiting ❤️</span>
+              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:-left-15 max-[400px]:-left-5">Thank you for visiting ❤️</span>
         </p>     
         </div>
       </div> 

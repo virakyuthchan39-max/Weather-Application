@@ -1,5 +1,5 @@
 import { Temperature } from "./open_weather";
-import { fetchWithAuth, getToken } from "./fetch";
+import { fetchWithAuth, getToken,SessionExpiredError } from "./fetch";
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 /* ---------- Types ---------- */
@@ -124,7 +124,10 @@ export async function deleteAllFavorites(
       },
       body: JSON.stringify(payload),
     });
+    if (res.status === 401) {
 
+        throw new SessionExpiredError();
+      }
     const data = await res.json();
 
     if (!res.ok) {
@@ -157,7 +160,10 @@ export async function deleteFavoriteById(
       },
       body: JSON.stringify(payload),
     });
-
+    if (res.status === 401) {
+            // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+            throw new SessionExpiredError();
+          }
     const data = await res.json();
 
     if (!res.ok) {

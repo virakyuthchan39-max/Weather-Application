@@ -244,7 +244,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   <div className = "mb-3">
                       <span className="text-sm font-bold opacity-70">Joined at:</span>
                       <p className="text-md italic opacity-90">
-                      - {user.created_at ? `${user.created_at} Local Time`: "???"} 
+                      - {user.created_at ? `Local Time: ${user.created_at}`: "???"} 
                        <span className="text-md italic flex opacity-90">      
                            - {user.utc ? `GMT${user.utc}`:"???"}       
                             {(user.country_code && user.country_code !== "" ) &&                         

@@ -115,33 +115,26 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
         ctx.rect(0, 0, canvas.width, centerY);
         ctx.clip();
       }
-
       ctx.lineCap = "round";
       ctx.shadowBlur = 12;
       ctx.strokeStyle = !currentIsDark ? "cyan" : "blue";
-
       for (let i = 0; i < bufferLength; i++) {
         let value = dataArray[i];
         if (i < 6) value = value * 1.3;
-
         let barHeight = (value / 255) * canvas.height;
         if (barHeight < 4) barHeight = 4;
-
         const x = i * (barWidth + gap) + barWidth / 2 + gap;
-
         ctx.beginPath();
         ctx.lineWidth = barWidth;    
         ctx.moveTo(x, centerY);
         ctx.lineTo(x, centerY - barHeight);
         ctx.stroke();
       }
-
       if (!currentIsHide) {
         ctx.restore();
       }
     };
     renderFrame();
-
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       try { analyser.disconnect(); } catch {}
@@ -496,7 +489,6 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                     className = "flex-1 mr-2 ml-5 relative top-0.5 cursor-pointer focus:outline-none accent-blue-400 max-[400px]:left-0"/>
                   <span className = "text-cyan-400 text-md relative top-1 font-welcome font-bold max-[400px]:absolute max-[450px]:right-10 max-[450px]:-top-3 max-[400px]:right-0">{volume}%</span>
                 </div>  
-
                 <div className = " mb-10 w-sm  mt-10 flex relative left-15 \
                   max-[650px]:mb-20 max-[550px]:mb-25 \
                   max-[500px]:left-5 \

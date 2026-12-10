@@ -5,12 +5,13 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, or_, and_ ,select, func   
 
 from sqlmodel.ext.asyncio.session import AsyncSession
-from Database.model_account import (UserDelete, UserSignIn, UserLogin)
+from Database.model_account import (UserDelete, UserSignIn, UserLogin,UserLogout)
 from Database.model_application import (
     NotificationUser, NotificationMessage, ChatAddedUser, FavoriteCity,
     ChatUserFriends, PersonalInfo, PersonalSong, ChatOnlineUser,
-    ChatMessage, ChatPrivateThread, PublicMessageRead,   
+    ChatMessage, ChatPrivateThread, PublicMessageRead,ChatUserPublic
 )
+
 from Database.database import get_session
 
 from fastapi.security import HTTPAuthorizationCredentials
@@ -97,7 +98,23 @@ async def Delete_User(
             (func.lower(PersonalSong.account_type) == acc_norm)
         )
     )).first()
-
+    final_query_public = (await db.scalars(
+            select(ChatUserPublic).where(
+                (ChatUserPublic.owner_id ==  user_id) &
+                (func.lower(ChatUserPublic.owner_account_type) == acc_norm)
+            )
+        )).first()
+    final_query_logout = (await db.scalars(
+            select(UserLogout).where(
+                (UserLogout.gmail == user_gmail) &
+                (func.lower(UserLogout.account_type) == acc_norm)
+            )
+        )).first()  
+    if final_query_logout:
+        final_query_logout.signin_id = None
+        final_query_logout.login_id = None
+        await db.add(final_query_logout)
+        await db.commit()
     final_query_online = (await db.scalars(
         select(ChatOnlineUser).where(
             (ChatOnlineUser.gmail == userAccount.gmail) &
@@ -162,9 +179,9 @@ async def Delete_User(
     await db.execute(
         delete(PublicMessageRead).where(
             PublicMessageRead.reader_id == user_id_str,
+            func.lower(PublicMessageRead.reader_account_type) ==  user_gmail.lower()
         )
     )
-
     # ✅ 5. លុប ChatUserFriends ទាំងអស់ (owner + friend)
     await db.execute(
         delete(ChatUserFriends).where(
@@ -200,7 +217,7 @@ async def Delete_User(
     # ✅ 7. លុប ChatOnlineUser
     if final_query_online:
         await db.delete(final_query_online)
-
+    if final_query_public: await db.delete(final_query_public)
     # ✅ 8. លុប PersonalSong
     if final_query_song:
         await db.delete(final_query_song)
@@ -208,7 +225,7 @@ async def Delete_User(
     # ✅ 9. លុប PersonalInfo
     if final_query_personal:
         await db.delete(final_query_personal)
-
+    if final_query_logout: await db.delete(final_query_logout)
     # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
     for item in final_query_notif_mgs:
         await db.delete(item)
