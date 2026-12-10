@@ -2,7 +2,7 @@ import React, { useEffect ,useState} from 'react';
 import { WeatherResponse } from '../../Effect_Service/Api/service/open_weather';
 import WeatherStats from '../WeatherState';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { OPEN_WEATHER_API_KEY} from './secret';
+// import { OPEN_WEATHER_API_KEY} from './secret';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { playAnimeClick } from '../../Effect_Service/sound_effect';
@@ -73,7 +73,9 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
     setIsSnow(false);
   }
 };
-  const API_KEY = OPEN_WEATHER_API_KEY || import.meta.env.OPEN_WEATHER_API_KEY;
+  
+
+  const API_KEY = import.meta.env.OPEN_WEATHER_API_KEY;
   const baseMapUrl =  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
   // ✅ Overlay — precipitation + clouds តែប៉ុណ្ណោះ
  
