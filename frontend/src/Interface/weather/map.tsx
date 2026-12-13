@@ -56,7 +56,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
 }) => {
   const [isRain,setIsRain] = useState<boolean>(false)
   const [isSnow,setIsSnow] = useState<boolean>(false)
-  const [isAll,setIsAll] = useState<boolean>(false)
+  const [isAll,setIsAll] = useState<boolean>(true)
   const handleSwitchWeather = () => {
   playAnimeClick();
   if (isAll) {
@@ -78,6 +78,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
   const API_KEY = import.meta.env.VITE_OPEN_WEATHER_API_KEY ; 
    const rainUrl = `https://tile.openweathermap.org/map/rain_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
    const snowUrl = `https://tile.openweathermap.org/map/snow_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
+   console.log(API_KEY)
   return (
     <>
       {(weather?.location.city !== undefined) ? (

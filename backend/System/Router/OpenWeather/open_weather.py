@@ -29,6 +29,7 @@ OPEN_WEATHER_BASE_URL = os.getenv(
 )
 WEATHER_CACHE_TTL = int(os.getenv("WEATHER_CACHE_TTL", 288))
 
+
 class WindySchemes(BaseModel):
     gust: float
     speed: float
@@ -328,7 +329,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     current_wind_gust = 0.0
     current_wind_deg = 0
     current_climate = "N/A"
-    landscape_result = 0.0
+
    
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
@@ -364,32 +365,6 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         if "weather" in data and len(data["weather"]) > 0:
             current_climate = data["weather"][0].get("description", "N/A").title()
 
-    async def get_elevation(lat: float, lon: float) -> float:
-    # បង្គត់ត្រឹម ២ ខ្ទង់ក្រោយក្បៀស (ប្រហែល 1.1km) ដើម្បីឲ្យប្រើ Cache រួមគ្នាបានច្រើន
-        elev_cache_key = f"elevation:{round(lat, 2)}:{round(lon, 2)}"
-        
-        cached_elev = await cache_get(elev_cache_key)
-        if cached_elev is not None:
-            return float(cached_elev)
-
-        # ដាក់ User-Agent ដើម្បីកុំឲ្យ Cloudflare/Open-Meteo ប្លុកថាជា Bot
-        headers = {"User-Agent": "WeatherApplication/1.0 (contact@weather-application-backend-5fb0.onrender.com)"}
-        url = f"https://api.open-meteo.com/v1/elevation?latitude={lat}&longitude={lon}"
-
-        try:
-            async with httpx.AsyncClient(timeout=5.0, headers=headers) as client:
-                res = await client.get(url)
-                if res.status_code == 200:
-                    data = res.json()
-                    elev_list = data.get("elevation")
-                    if isinstance(elev_list, list) and len(elev_list) > 0 and elev_list[0] is not None:
-                        val = float(elev_list[0])
-                        # Save ទុកក្នុង Cache រយៈពេល ៣០ ថ្ងៃ (ព្រោះកម្ពស់ដីមិនប្រែប្រួលទេ)
-                        await cache_set(elev_cache_key, val, ttl=2592000)
-                        return val
-        except Exception as e:
-            print(f"Open-Meteo failed: {e}")
-        return 0.0
     sys_data = data.get("sys", {})
     tz_offset = data.get("timezone", 0)
     dt_time = data.get("dt", 0)
@@ -421,7 +396,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
         lat=actual_lat,
         country_code=country_codes,
         territory=state_name,
-        landscape= await get_elevation(actual_lat,actual_lon)
+   
     )
     
     dt = format_datetime(tz_offset, offset=tz_offset, dt=dt_time, sunset=sunset, sunrise=sunrise)

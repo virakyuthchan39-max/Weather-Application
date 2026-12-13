@@ -154,3 +154,16 @@ export async function fetchWeather(city: string,country_code:string,lat:number,l
 }
 
 
+export async function fetchElevation(lat: number, lon: number): Promise<number> {
+  try {
+    const res = await fetch(
+      `https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`
+    );
+    if (!res.ok) throw new Error(`Elevation HTTP ${res.status}`);
+    const data = await res.json();
+    return data.elevation?.[0] ?? 0;
+  } catch (err) {
+    console.warn("Elevation fetch failed, defaulting to 0", err);
+    return 0;
+  }
+}

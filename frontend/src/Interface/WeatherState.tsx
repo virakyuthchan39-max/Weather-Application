@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { WeatherResponse } from '../Effect_Service/Api/service/open_weather';
 import Forecast from './weather/forecast'; // Adjust path if needed
 import { playAnimeClick } from '../Effect_Service/sound_effect';
-
+import { fetchElevation } from '../Effect_Service/Api/service/open_weather';
 interface SunArcGraphProps {
   dt: number;        // ម៉ោងបច្ចុប្បន្ន (Unix Timestamp)
   sunrise: number;   // ម៉ោងថ្ងៃរះ (Unix Timestamp)
@@ -113,7 +113,13 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
 }) => {
   // ១. ត្រូវដាក់ Hooks ទាំងអស់នៅខាងលើគេ (មុនពេល return)
   const [feelLikeIcon, setFeelLike] = useState("");
-  
+  const [elevation, setElevation] = useState(0);
+
+  useEffect(() => {
+    if (!weather?.location.lat || !weather?.location.lon) return;
+    fetchElevation(weather.location.lat, weather.location.lon)
+      .then(setElevation);
+  }, [weather?.location.lat, weather?.location.lon]);
   useEffect(() => {
     if (!weather) return;
     // ចំណាំ៖ ត្រូវប្រាកដថា weather.temperature.feel_like_level មានពិត
@@ -160,10 +166,16 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
 
   // city landscape
   let landscape = "";
-  if(isMile){ landscape = `${(weather.location.landscape/1609.344).toFixed(2)} mile`; }
-  else if (isKm){ landscape = `${(weather.location.landscape/1000)} km`; }
-  else { landscape = `${weather.location.landscape} m`; }
+  if(isMile){ landscape = `${(elevation/1609.344).toFixed(2)} mile`; }
+  else if (isKm){ landscape = `${(elevation/1000)} km`; }
+  else { landscape = `${elevation} m`; }
 
+  let landscape_level= ""
+  if(elevation <= 50){ landscape_level = "City"}
+  else if (250 >= elevation && elevation > 50){ landscape_level = "Rolling"}
+  else if( 250 < elevation && elevation <= 600){ landscape_level = "Hill"}
+  else if( 600 < elevation && elevation <= 1500){ landscape_level = "Plateau"}
+  else{ landscape_level = "Mountain"}
   let windySpeedPeriod = "";
   if (!isWindySecond && isKm){ windySpeedPeriod = `${((weather.weather.wind.speed * 3600)/1000).toFixed(2)} km/h`; }
   else if (!isWindySecond && isMile){ windySpeedPeriod = `${((weather.weather.wind.speed * 3600)/1609.344).toFixed(2)} mph`; }
@@ -347,7 +359,7 @@ useEffect(() => {
                 alt="Dew point icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 scale-95 pb-1`}/>
         </span>
         <span className="font-bold text-sm">
-          <span className = "mr-2">({weather.location.landscape_level})</span>
+          <span className = "mr-2">({landscape_level})</span>
            {landscape}
         </span>
       </div>

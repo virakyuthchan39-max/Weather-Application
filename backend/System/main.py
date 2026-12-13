@@ -24,7 +24,7 @@ from Router.OpenWeather.chat_user import router as chat_user_router
 from Security.ThirdParty.google.google_route import router as Google_Router
 from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
 from Security.ThirdParty.github.github_route import router as Github_Router
-
+import os
 # Service routers
 from Service.service_route import router as Service_Router
 
@@ -40,11 +40,16 @@ async def lifespan(app: FastAPI):
     finally:
         await engine.dispose()
 
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+IS_PROD = APP_ENV in ("production", "prod")
+
 app = FastAPI(
     title="Weather Application ~ Organization/Operation",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url=None if IS_PROD else "/docs",
+    redoc_url=None if IS_PROD else "/redoc",
+    openapi_url=None if IS_PROD else "/openapi.json",
 )
-
 # កំណត់ Domain ដែលត្រូវបានអនុញ្ញាតឱ្យហៅ API (CORS)
 origins = [
     "http://localhost:5173",
