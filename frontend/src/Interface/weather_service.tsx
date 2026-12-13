@@ -83,23 +83,39 @@ export const useWeatherService = (user_id:number, email:string,account_type:stri
   };
 
   useEffect(() => {
-    const loadDefault = async () => {
-      try {
-        const res = await fetchDefaultLocation(email,account_type);
-        setCity(res.location.city);
-        setCoord({lat:res.location.lat,lon:res.location.lon})
-        SetUserLocation({city:res.location.city,country:res.location.country})
-        fetchCityWeather(res.location.city, res.location.country || "",res.location.lat,res.location.lon);
-    
-        
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Failed to load default location"
-        );
-      }
-    };
-    loadDefault();
-  }, [email]);
+  if (!email || !account_type) return; 
+
+  let cancelled = false;
+  const loadDefault = async () => {
+    try {
+      const res = await fetchDefaultLocation(email, account_type);
+      if (cancelled) return;
+
+      setCity(res.location.city);
+      setCoord({ lat: res.location.lat, lon: res.location.lon });
+      SetUserLocation({
+        city: res.location.city,
+        country: res.location.country,
+      });
+      fetchCityWeather(
+        res.location.city,
+        res.location.country || "",
+        res.location.lat,
+        res.location.lon
+      );
+    } catch (err) {
+      if (cancelled) return;
+      setError(
+        err instanceof Error ? err.message : "Failed to load default location"
+      );
+    }
+  };
+  loadDefault();
+
+  return () => {
+    cancelled = true;
+  };
+}, [email, account_type]);
 
 
   const handleSearch = (e: React.SubmitEvent,lat:number =0,lon:number =0) => {
