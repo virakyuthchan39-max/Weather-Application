@@ -75,26 +75,21 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
 };
   
 
-  const API_KEY = import.meta.env.OPEN_WEATHER_API_KEY;
-  const baseMapUrl =  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-  // ✅ Overlay — precipitation + clouds តែប៉ុណ្ណោះ
- 
-  const rainUrl = `https://tile.openweathermap.org/map/rain_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
+  const API_KEY = import.meta.env.VITE_OPEN_WEATHER_API_KEY ; 
+   const rainUrl = `https://tile.openweathermap.org/map/rain_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
    const snowUrl = `https://tile.openweathermap.org/map/snow_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
-
-
-
   return (
     <>
       {(weather?.location.city !== undefined) ? (
         <div className="text-nowrap grid grid-cols-auto  justify-items-end max-[700px]:justify-around max-[700px]:items-start">
-          <span className={`relative  block justify-start right-90 top-20  items-start text-xl w-22 h-full text-shadow-lg/20
+          <span className={`relative  block justify-start  right-90 top-20  items-start text-xl w-22 h-full text-shadow-lg/20
             max-[900px]:right-75 max-[800px]:right-100 max-[700px]:right-80 max-[600px]:right-85
             max-[500px]:right-75 max-[400px]:right-35
             ${!isDarkMode ? "text-white" : "text-black"}`}>
             Location:
             
-             <div  onClick = {handleSwitchWeather} className="relative text-md  right-6 top-2 flex py-3 cursor-pointer w-50 scale-80  items-center justify-between  rounded-full bg-gray-600 shadow-inner">
+             <div  onClick = {handleSwitchWeather} className="relative text-md  right-6 top-2 flex py-3 cursor-pointer w-50 scale-80  items-center justify-between  rounded-full bg-gray-600 shadow-inner
+             max-[400px]:right-13">
                 <div className={`absolute h-9 w-16 rounded-full from-cyan-400 to-blue-500 drop-shadow-lg/90 shadow-md transition-transform duration-500 ease-in-out 
                   ${isAll ? "translate-x-2 bg-linear-to-r" : isRain ? "translate-x-16 bg-linear-to-r" : "translate-x-32 bg-linear-to-r"}`} />
                 <div className={`relative z-10 left-4 w-10 text-center font-bold transition-colors ${isAll ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>All</div>            
@@ -118,22 +113,16 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
               scrollWheelZoom={true}
               attributionControl={false}
             >
-              {/* ✅ Base map — light / dark តាម isDarkMode */}
-              <TileLayer
-   
-                url={baseMapUrl}
-                 crossOrigin={true} 
-                attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+           
+         <TileLayer   
+               attribution='&copy; <a href="https://server.arcgisonline.com/">ARCGISONLINE</a>'
+                url= "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
               />
-
-              {/* ✅ Clouds overlay (ក្រោម precipitation) */}
               {isRain && <TileLayer
     
                 url={rainUrl}
                 attribution='&copy; <a href="https://openweathermap.org/">OpenWeatherMap</a>'
               />}
-
-              {/* ✅ Precipitation overlay (លើ clouds) */}
               {isAll && 
                   <>
                   <TileLayer

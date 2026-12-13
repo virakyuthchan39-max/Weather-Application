@@ -56,7 +56,6 @@ async def Check_Valid_Token(credentials:str):
         raise
     await blacklist_token(token)
 
-
 @router.delete("/delete_google", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
 async def delete_Google_User(
     userAccount: deleteUserRequest, 
@@ -109,7 +108,7 @@ async def delete_Google_User(
     if final_query_logout:
         final_query_logout.google_signin_id = None
         final_query_logout.google_login_id = None
-        await db.add(final_query_logout)
+        db.add(final_query_logout)
         await db.commit()   
     final_query_song = (await db.scalars(
         select(PersonalSong).where(
@@ -313,7 +312,7 @@ async def delete_Github_User(
     if final_query_logout:
         final_query_logout.github_signin_id = None
         final_query_logout.github_login_id = None
-        await db.add(final_query_logout)
+        db.add(final_query_logout)
         await db.commit()
     user_id    = final_query.id
     user_name  = final_query.username
@@ -553,7 +552,7 @@ async def delete_Facebook_User(
         )).first()
         final_query_public = (await db.scalars(
             select(ChatUserPublic).where(
-                (ChatUserPublic.owner_id ==  user_id) &
+                (ChatUserPublic.owner_id ==  str(user_id)) &
                 (func.lower(ChatUserPublic.owner_account_type) == acc_norm)
             )
         )).first()
@@ -563,11 +562,13 @@ async def delete_Facebook_User(
                         (func.lower(UserLogout.account_type) == acc_norm)
                     )
                 )).first()  
-        if final_query_logout:
-            final_query_logout.signin_id = None
-            final_query_logout.login_id = None
-            await db.add(final_query_logout)
+        if final_query_logout is not None:
+            final_query_logout.facebook_signin_id = None
+            final_query_logout.facebook_login_id = None
+            db.add(final_query_logout)
+            await db.delete(final_query_logout)   
             await db.commit()      
+ 
         final_query_online = (await db.scalars(
             select(ChatOnlineUser).where(
                 (ChatOnlineUser.gmail == userAccount.gmail) &
@@ -675,7 +676,7 @@ async def delete_Facebook_User(
         # ✅ 8. លុប PersonalSong
         if final_query_song:
             await db.delete(final_query_song)
-        if final_query_logout: await db.delete(final_query_logout)    
+ 
         # ✅ 9. លុប PersonalInfo
         if final_query_personal:
             await db.delete(final_query_personal)

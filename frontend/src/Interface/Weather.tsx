@@ -6,17 +6,14 @@ import Background,{getWeatherIcon} from "./Background";
 import Notification from './Notification.tsx';
 import { fetchWeather } from '../Effect_Service/Api/service/open_weather.tsx';
 import { useWeatherService} from "./weather_service";
-import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound,} from '../Effect_Service/sound_effect';
-import { WeatherMusicPlay } from '../Effect_Service/background_music';
-import MusicList,{ALL_TRACKS} from '../Interface/weather/music_list';
+import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound} from '../Effect_Service/sound_effect';
+import MusicList from '../Interface/weather/music_list';
 // favorite_list called
 import FavoriteHistory from '../Effect_Service/favorite_history.tsx';
 import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorites, getFavoriteAdd } from '../Effect_Service/Api/service/favorite.tsx';
 // called the similar city API
 import FetchSimilarCity, {SimilarSchemes} from '../Effect_Service/Api/service/similar_city_fetch';
-import SimilarCity from './weather/similar_city.tsx';
-// called google map
-import WeatherMap from './weather/map.tsx';
+
 // logout called
 import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken } from '../Effect_Service/Api/service/fetch';
 import { ChatSocketProvider } from './weather/chatSocketProvider.tsx';
@@ -31,7 +28,10 @@ import Feedback from './weather/feedback';
 // summary
 import Summary from './weather/summary';
 import ChatRoom from './weather/chat.tsx';
-
+// sidebar
+import SideBarElement from './weather/sidebar.tsx';
+// text weather
+import TextWeather from './weather/texture.tsx';
 interface WeatherProps {
   ttl: number;
   hasUnread: boolean;
@@ -116,13 +116,13 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
   }, [settingClick]);
 
  
+ 
   const [isCelsius,setIsCelsius] = useState(true);
   const [isKevin,setIsKevin] = useState(false);
   const [isfarh,setIsfarh] = useState(false);
   const [islocalHour,setIsLocalHours]  = useState(false);
   const [isForecastOn, setIsForecastOn] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(false);
-
   const [isMusicStart, setMusicStart] = useState(false);
   const [isEffectOn, setEffectOn] = useState(true);
   const [isKm,setKm] = useState(false)
@@ -203,87 +203,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
     }
   },[weather,isDarkMode])
   
-  const handleWindySpeedClick = () => {
-  
-    if(isWindySecond)   playSlideOn()
-      setWindySecond(!isWindySecond)
-     playSlideOff()
-  }
-
-  const handleForecastClick =()=>{
-       if(isForecastOn) playSlideOn();
-  
-       setIsForecastOn(!isForecastOn)
-       playSlideOff()
-  }
-
-  const handleMusicClick = () =>{
-    if(isMusicStart) playSlideOn()
-    setMusicStart(!isMusicStart);
-  }
-
-  const handleTemperatureClick = () => {
-    playSlideOn();
-    if (isCelsius) {
-      setIsCelsius(false);
-      setIsfarh(true);
-      setIsKevin(false);
-    } else if (isfarh) {
-      setIsCelsius(false);
-      setIsfarh(false);
-      setIsKevin(true);
-    } else if (isKevin) {
-      setIsCelsius(true);
-      setIsfarh(false);
-      setIsKevin(false);
-    }
-  };
-  const handleMeassureClick = () =>{
-      playSlideOn();
-    if (isKm) {
-      setKm(false);
-      setMeter(true);
-      setMile(false);
-    } else if (isMeter) {
-      setKm(false);
-      setMeter(false);
-      setMile(true);
-    } else if (isMile) {
-      setKm(true);
-      setMeter(false);
-      setMile(false);
-    }
-  }
-  const handleEffectClick = () => {
-  const next = !isEffectOn;
-  setEffectOn(next);
-
-  if (next) {
-    // turning ON → resume
-    setSoundEffectsEnabled(true);
-    playSlideOn();               // feedback tone
-  } else {
-    // turning OFF → pause immediately
-    playSlideOff();              // short "off" click
-    setSoundEffectsEnabled(false);
-    stopCurrentSfx();            // kill the slide-off sound right away
-    stopWeatherSound();          // also stop background weather SFX if any
-  }
-};
-  const handleModeClick = () =>{
-    if(isDarkMode) playSlideOn()
-    setIsDarkMode(!isDarkMode);
-    playSlideOff()
-  }
-  const handleHourClick = () =>{
-    if(islocalHour) playSlideOn()
-    setIsLocalHours(!islocalHour);
-    playSlideOff()
-  }
-
-  useEffect(() => {
-    fetchFavorites();
-  }, []);
+ 
 
   // ២. គណនា isStarred ដោយផ្ទាល់
   const isStarred = favList.some(
@@ -292,6 +212,87 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
 
   );
+ const handleWindySpeedClick = () => {
+    
+      if(isWindySecond)   playSlideOn()
+        setWindySecond(!isWindySecond)
+       playSlideOff()
+    }
+  
+    const handleForecastClick =()=>{
+         if(isForecastOn) playSlideOn();
+    
+         setIsForecastOn(!isForecastOn)
+         playSlideOff()
+    }
+  
+    const handleMusicClick = () =>{
+      if(isMusicStart) playSlideOn()
+      setMusicStart(!isMusicStart);
+    }
+  
+    const handleTemperatureClick = () => {
+      playSlideOn();
+      if (isCelsius) {
+        setIsCelsius(false);
+        setIsfarh(true);
+        setIsKevin(false);
+      } else if (isfarh) {
+        setIsCelsius(false);
+        setIsfarh(false);
+        setIsKevin(true);
+      } else if (isKevin) {
+        setIsCelsius(true);
+        setIsfarh(false);
+        setIsKevin(false);
+      }
+    };
+    const handleMeassureClick = () =>{
+        playSlideOn();
+      if (isKm) {
+        setKm(false);
+        setMeter(true);
+        setMile(false);
+      } else if (isMeter) {
+        setKm(false);
+        setMeter(false);
+        setMile(true);
+      } else if (isMile) {
+        setKm(true);
+        setMeter(false);
+        setMile(false);
+      }
+    }
+    const handleEffectClick = () => {
+    const next = !isEffectOn;
+    setEffectOn(next);
+  
+    if (next) {
+      // turning ON → resume
+      setSoundEffectsEnabled(true);
+      playSlideOn();               // feedback tone
+    } else {
+      // turning OFF → pause immediately
+      playSlideOff();              // short "off" click
+      setSoundEffectsEnabled(false);
+      stopCurrentSfx();            // kill the slide-off sound right away
+      stopWeatherSound();          // also stop background weather SFX if any
+    }
+  };
+    const handleModeClick = () =>{
+      if(isDarkMode) playSlideOn()
+      setIsDarkMode(!isDarkMode);
+      playSlideOff()
+    }
+    const handleHourClick = () =>{
+      if(islocalHour) playSlideOn()
+      setIsLocalHours(!islocalHour);
+      playSlideOff()
+    }
+  
+    useEffect(() => {
+      fetchFavorites();
+    }, []);
 
  const handleStarClick = async () => {
    playAnimeClick();
@@ -791,8 +792,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
   const handleNotifUpdate = useCallback((hasUnread: boolean, color: string) => {
     setHasUnreadNotif(hasUnread);
-    if (color) setNotifPingColor(color);
-  }, []);
+    if (color) setNotifPingColor(color)}, []);
 
     const [volume,setVolume] = useState<number>(50)
     const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>)=>{
@@ -890,586 +890,93 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       <Background climate={weather?.weather.climate || "clear_sky"} daytime={daytime} isEffectOn={isEffectOn} />
        <div className={`fixed inset-0   ${!isDarkMode ? "bg-black/15":"bg-white/20"}`} />
 
-      <button
-        type="button"
-        onClick={toggleSidebar}
-        className={`fixed top-5 left-5 z-50 flex h-12 w-12 cursor-pointer flex-col items-center justify-center rounded-lg  
-          max-[400px]:h-10 max-[400px]:w-10 max-[400px]:top-4
-           ${!isDarkMode ? "bg-white hover:bg-gray-400":"bg-black hover:bg-gray-500"} backdrop-blur-md shadow-lg`}
-        aria-label="Toggle menu"
-      >
-          <span className={`bar  ${isDarkMode ? "darkmode":""} ${open ? "open-1": ""}`} />
-          <span className={`bar  ${isDarkMode ? "darkmode":""} ${open ? "open-2" : ""}`} />
-          <span className={`bar  ${isDarkMode ? "darkmode":""} ${open ? "open-3" : ""}`} />
-      </button>
-
-      {/* ---------- Backdrop ---------- */}
-      <button
-        type="button"
-
-        onClick={closeSidebar}
-        className={`fixed inset-0 z-30 transition-opacity duration-350 ${
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-      />
-    
-      <aside
-        className={`sidebar fixed top-0 left-0 z-40  h-full -backdrop-blur-[1px] w-72 ${!isDarkMode ? "bg-black/50 drop-shadow-lg/20 drop-shadow-gray-500":"bg-white/50 backdrop-blur-[2px]  font-bold text-black  drop-shadow-lg/90"}  p-6  rounded-tr-[5%] rounded-br-[5%] ${
-          open ? "translate-x-0" : "-translate-x-full"} 
-          max-[400px]:w-60 max-[400px]:text-[0.8rem] max-[400px]:border
-        `}
-      >
-        <div className= {`flex mb-10 mt-20 text-[1.4em]  font-extrabold text-nowrap ${!isDarkMode ? "text-white":"text-black"} max-[400px]:mt-15 max-[400px]:text-[1.1rem] relative max-[400px]:right-2 `}>
-          <span className="animate-[spin_2s_linear_infinite] -left-1  transition-all duration-400 absolute">☀</span>
-          <h2 className="ml-6 border-b-2  border-dashed text-linear-to-r from-cyan-400 to-blue-600">
-            Weather Application
-          </h2>
-        </div>
-        <div className="flex flex-col gap-1 text-lg overflow-y-auto  no-scrollbar h-full">
-          <span className = {` flex text-xl border-dashed  font-bold mb-5 border-b-5 pb-2 justify-center ${!isDarkMode ? "text-white":"text-black "} `}>Preference
-             <img 
-               alt = "preference settings"
-                src = "/Icon/weather icon/feature/darkmode/preference_white.svg"
-                className = {`ml-1.5 w-7 h-7 animate-[spin_2s_linear_infinite] transition-all duration-800 ${isDarkMode ? "invert":""}`}
-             />
-          </span>
-          <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Forecast <span className={`${isDarkMode ? "text-slate-900":"text-slate-400"} text-3xl relative -top-0.5`}>/</span>Map
-               <img 
-               alt = "forecast icon"
-               src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/forecast_white.svg":"/Icon/weather icon/feature/daymode/forecast_black.svg"}
-              className = {`${isDarkMode ? "w-10 h-10 pb-2.5 ml-0.5":"w-7 h-7 ml-2"}  `}/>
-          </span> 
-          <div onClick={handleForecastClick} className= "relative flex  cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
-                  <div className = {`absolute h-9 w-17 rounded-full  from-cyan-400 to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${isForecastOn ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
-                  <div className = {`relative left-3 z-10 flex w-0.5items-center justify-center py-2 font-bold transition-colors  ${isForecastOn ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>ON</div>
-                  <div className={`relative left-3 z-10 flex w-1/2 items-center ml-5 justify-center py-2 font-bold transition-colors  ${!isForecastOn ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>OFF</div>
-          </div>  
-          <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Temperature 
-               <img 
-               alt= "temperature icon"
-               src = "/Icon/weather icon/feature/darkmode/temperature_white.svg"
-              className = {`${isDarkMode ? "invert":""} w-10 h-10 pb-3 ml-1.5`}/>
-          </span>
-         <div onClick={handleTemperatureClick} className="relative flex py-3 cursor-pointer w-40 my-5 items-center justify-between px-2 rounded-full bg-gray-600 shadow-inner">
-              <div className={`absolute h-9 w-11 rounded-full from-cyan-400 to-blue-500 drop-shadow-lg/90 shadow-md transition-transform duration-500 ease-in-out 
-                ${isCelsius ? "translate-x-0 bg-linear-to-r" : isfarh ? "translate-x-12 bg-linear-to-r" : "translate-x-25 bg-linear-to-r"}`} />
-              {/* អក្សរ C° */}
-              <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isCelsius ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>°C</div>            
-              {/* អក្សរ F° */}
-              <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isfarh ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>°F</div>
-              {/* អក្សរ K */}
-              <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isKevin ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>°K</div>
-            </div>
-              <span className={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Meassure
-                  <img src = "/Icon/weather icon/feature/darkmode/meassure_white.svg"
-                  className = {`${isDarkMode ? "invert":"" } w-10 h-10 pb-3 ml-1.5`} 
-                  alt = "Meassure Icon"/>
-              </span>
-         <button onClick={handleMeassureClick} className="relative flex py-3 cursor-pointer w-40 my-5 items-center justify-between px-2 rounded-full bg-gray-600 shadow-inner">
-              <div className={`absolute h-9 w-11 rounded-full from-cyan-400 to-blue-500 drop-shadow-lg/90 shadow-md transition-transform duration-500 ease-in-out 
-                ${isKm ? "translate-x-0 bg-linear-to-r" : isMeter ? "translate-x-12 bg-linear-to-r" : "translate-x-25 bg-linear-to-r"}`} 
-              />    
-              {/* អក្សរ C° */}
-              <div className={`relative z-10 w-10 text-center font-bold transition-colors ml-0.5 ${isKm ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>Km</div>
-              
-              {/* អក្សរ F° */}
-              <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isMeter ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>M</div>
-              
-              {/* អក្សរ K */}
-              <div className={`relative z-10 w-10 text-center font-bold transition-colors ${isMile ? "text-white" : "text-gray-400 text-shadow-lg/80"}`}>Mi</div>
-          </button>
-             <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Windy Speed
-              <img src = "/Icon/weather icon/feature/darkmode/wind_white.svg"
-              className = {` ${isDarkMode ? "invert":""} w-8 h-8 ml-2 pb-1`}
-              alt = "Windy Icon"/>
-            </span>
-
-             <button  onClick={handleWindySpeedClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
-                  <div className = {`absolute h-9 w-17 rounded-full  from-cyan-400
-                    to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${isWindySecond ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
-                  <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2 font-bold transition-colors  ${isWindySecond ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>Second</div>
-                  <div className={`relative left-6 z-10 flex w-1/2 items-center ml-5 justify-center py-2 font-bold transition-colors  ${!isWindySecond ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>Hour</div>
-             </button>
-          
-            <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Hours
-              <img src = "/Icon/weather icon/feature/darkmode/time_white.svg"
-              className = {`${isDarkMode ? "invert":""} w-8 h-8 ml-2 pb-1`}
-              alt = "Clock Icon"/>
-            </span>
-
-             <div onClick={handleHourClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
-                  <div className = {`absolute h-9 w-17 rounded-full  from-cyan-400
-                    to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${islocalHour ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
-                  <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2 font-bold transition-colors  ${islocalHour ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>24H</div>
-                  <div className={`relative left-6 z-10 flex w-1/2 items-center ml-5 justify-center py-2 font-bold transition-colors  ${!islocalHour ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>12H</div>
-             </div>    
-          <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Mode
-               <img
-               alt = "Sunlight icon"
-               src =  "/Icon/weather icon/feature/darkmode/light_white.svg"
-              className = {`${isDarkMode ? "invert":""} w-10 h-10 pb-3 ml-1`}/>
-          </span>     
-           <div onClick={handleModeClick} className= "relative flex cursor-pointer w-35 my-5 p-3 items-center justify-center rounded-full bg-gray-600  shadow-inner">
-                  <div className = {`absolute h-9 w-17 rounded-full  
-                     shadow-md drop-shadow-lg/90 p-5 transition-transform duration-500 ease-in-out 
-                     ${isDarkMode ? "-translate-x-8 bg-linear-to-r  from-cyan-400 to-blue-600":"translate-x-8 bg-linear-to-l  from-black/80 via-white/5 to-black/90"}`}
-                     />           
-                    <img src ="/Icon/weather icon/feature/darkmode/light_white.svg" className = {`${!isDarkMode ? "invert":""} w-7 h-7 z-20 mr-8`} alt= "Daymode Icon"/>
-                    <img src ="/Icon/weather icon/feature/daymode/darkmoon.svg" className = {`w-7 h-7 z-20 ${!isDarkMode ? "invert":""}`} alt= "Darkmode Icon" />
-            </div>
-          <span className ={` font-bold flex  my-10 ${!isDarkMode ? "text-white":"text-black"} `}>Favorite
-               <img
-               alt= "Yellow Star"
-               src = "/Icon/weather icon/feature/add_favorite.svg"
-              className = "w-10 h-10 pb-3 ml-1" />
-               <button  className = "cursor-pointer transition-all duration-300" onClick={handleOpenHistory}  type = "button">
-                    <img src = "/Icon/weather icon/feature/darkmode/history_white.svg"
-                    alt= "History Icon"
-                    className = {`w-8 h-8 pb-0  relative left-25 -top-0.5 
-                    ${isDarkMode ? "invert":""}
-                    active:scale-90 hover:scale-95
-                    max-[400px]:left-10`}/>
-                </button>
-          </span>   
-             <span className ={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Music
-                  <img
-                  alt = "Music icon"
-                   src ="/Icon/weather icon/feature/darkmode/music_white.svg"
-                  className = {` ${isDarkMode ? "invert":""} w-8 h-8 ml-2  pb-1`}/>
-            
-                  <button  className = "cursor-pointer transition-all duration-300" onClick={handleChangeMusic} type = "button">
-                    <img 
-                    alt = "Switch icon"
-                    src = "/Icon/weather icon/feature/darkmode/change_music_white.svg"
-                    className = {`w-8 h-8 pb-0  relative left-30 -top-0.5
-                      ${isDarkMode ? "invert":""}
-                    active:scale-90 hover:scale-95
-                    max-[400px]:left-16`}/>
-                  </button>
-             </span>     
-                  <div onClick={handleMusicClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600 shadow-inner">
-                    <div className = {`absolute h-9 w-17 rounded-full  from-cyan-400 to-blue-500 drop-shadow-lg/90 shadow-md transition-transform duration-500 ease-in-out ${isMusicStart ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
-                    <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center text-[0.95rem] py-2.5 font-bold transition-colors ${isMusicStart? "text-white":"text-gray-400 text-shadow-lg/80"}`}>ON</div>
-                    <div className={`relative left-6 z-10 flex w-1/2  items-center ml-5 text-[0.95rem] justify-center py-2 font-bold transition-colors  ${!isMusicStart ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80 '}`}>OFF</div>
-                    <WeatherMusicPlay
-                      volume={volume}
-                      play={isMusicStart}
-                      random={random}
-                      track={currentMusic}
-                      loop={Loop}
-                      tracks={ALL_TRACKS.map((t) => t.path)
-                      }
-                       onNext={setCurrentMusic} 
-                       audioRef = {audioRef}
-                       />
-                </div>
-            <span className = {` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Sound Effects
-                    <img 
-                    alt = "Volume icon"
-                    src = {isEffectOn ? 
-                      "/Icon/weather icon/feature/darkmode/muted_white.svg"
-                      :
-                     "/Icon/weather icon/feature/darkmode/unmuted_white.svg"
-                    }
-                    className = {` 
-                     ${!isEffectOn && isDarkMode  ? "invert":""} 
-                     ${isEffectOn && isDarkMode ? "invert":""}
-                     -top-0.5 relative pl-1 ml-1 w-9 pb-1.5 h-9`}
-                    />              
-            </span>
-             <div onClick={handleEffectClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
-                  <div className = {`absolute h-9 w-17 rounded-full  from-cyan-400
-                    to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${isEffectOn ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
-                  <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2 font-bold transition-colors  ${isEffectOn ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>ON</div>
-                  <div className={`relative left-6 z-10 flex w-1/2 items-center ml-5 justify-center py-2 font-bold transition-colors  ${!isEffectOn ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>OFF</div>
-             </div>   
-         
-
-              <span className={`flex  justify-center border-t-5 border-dashed pt-5 font-bold text-xl text-center  ${!isDarkMode ? "text-white":"text-black"} `}>About
-                    <img 
-                    alt = "Book icon"
-                    src = "/Icon/weather icon/feature/darkmode/about_white.svg"
-                    className = {`${isDarkMode ? "invert":""} pl-1 w-7 h-7`}
-                    />              
-              </span>
-                <div className = "mt-5 font-bold gap-4 flex justify-around max-[400px]:text-sm">
-                
-                        <button 
-                         onClick={() => { playButtonSound(); setShowSummary(true); }}
-                        className = {`transition-all cursor-pointer duration-400 block text-center px-9 py-3 rounded-[10px] border-b-8 \
-                          ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
-                        hover:border-b-7 hover:translate-y-1  \
-                        active:border-b-0 active:text-blue-200 active:translate-y-2`}>Summary</button>
-                      
-                  </div>
-                   <span className={`flex justify-center  border-t-5 border-dashed pt-5 font-bold text-xl text-center mt-10  ${!isDarkMode ? "text-white":"text-black"} `}>Contact
-                        <img 
-                        alt = "Book icon"
-                        src = "/Icon/weather icon/feature/darkmode/contact_white.svg"
-                        className = {`pl-1 relative bottom-0.5 left-1 w-8 h-8 drop-shadow-lg/20 ${isDarkMode ? "invert":""}`}
-                        />       
-                     </span>      
-                   <div className = "mt-5 font-bold gap-4 mb-70  relative left-10 block justify-around max-[400px]:text-sm max-[400px]:left-7">
-                    <button 
-                        onClick={() => { playButtonSound(); setShowFeedback(true); }}
-                        className = {`transition-all duration-400 block text-center px-10 py-3 rounded-[10px] border-b-8 \            
-                        ${!isDarkMode ? " bg-linear-to-tl from-blue-400 via-cyan-300 border-blue-900 to-blue-600  shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 text-black":" shadow-lg/50 hover:shadow-blue-600 active:shadow-blue-600 bg-linear-to-tl from-black/90 via-gray-600 to-black border-gray-900 text-white"} \
-                        hover:border-b-7 hover:translate-y-1  \
-                        active:border-b-0 active:text-blue-200 active:translate-y-2`}>Feedback</button>
-                  </div>     
-        </div>
-        {/* User Profile & Settings Container */}
-        <div ref={settingsRef} className={`absolute drop-shadow-lg/60 z-100 block px-4 py-4  rounded-[15px] bottom-0 w-65 right-4 text-md ${isDarkMode ? "text-black bg-white":"text-white bg-gray-900"}
-        max-[400px]:w-[90%] `}>
-          <div className="flex items-center">
-            <img
-              src={        
-             !profile_user ?
-            (!isDarkMode  ? "/Icon/weather icon/feature/darkmode/profile_white.svg":"/Icon/weather icon/feature/daymode/profile_black.svg")
-            :
-            profile_user
-          }  
-            className= {`  relative rounded-full border-3  drop-shadow-lg/20 top-0 object-contain w-12 border-solid border-cyan-400/80 h-12 mr-3 mb-1 `}
-            alt="User profile" /> 
-          <p ref={textContainerRef} className="w-full overflow-hidden whitespace-nowrap">
-
-              <span
-                ref={textRef}
-                className="font-bold inline-block"
-                style={
-                  scrollDistance > 0
-                    ? {
-                        animation: `scroll-marquee 10s linear infinite`,
-                        ['--scroll-amount' as any]: `${scrollDistance + 40}px`, // បន្ថែមចន្លោះ
-                      }
-                    : {}
-                }
-              >
-                {username}
-              </span>
-              {scrollDistance > 0 && (
-                <span
-                  className="font-bold inline-block ml-8"
-                  style={{
-                    animation: `scroll-marquee 10s linear infinite`,
-                    ['--scroll-amount' as any]: `${scrollDistance + 40}px`,
-                  }}
-                >
-                  {username}
-                </span>
-              )}
-
-            </p>
-            <img 
-              onClick={handleSettingClick}
-              src= "/Icon/weather icon/feature/darkmode/setting_white.svg"
-              className= {`${isDarkMode ? "invert":""} w-6 h-6 relative top-0.1 left-1 ml-auto transition-all duration-500 animate-[spin_2s_linear_infinite]  cursor-pointer hover:scale-90 active:scale-80`}
-              alt="settings"
+         <TextWeather
+                  handleFormSubmit={handleFormSubmit}
+                  setShowNotification={setShowNotification}
+                  handleInputChange={handleInputChange}
+                  setSuggestions={setSuggestions}
+                  handleSelectSuggestion={handleSelectSuggestion}
+                  setShowChat={setShowChat}
+                  getWeatherIcon={getWeatherIcon}
+                  handleStarClick={handleStarClick}
+                  colorText={colorText}
+                  searchCoord={searchCoord}
+                  weather={weather}
+                  city={city}
+                  Iscounting={Iscounting}
+                  count={count}
+                  error={error}
+                  isDarkMode={isDarkMode}
+                  suggestions={suggestions}
+                  islocalHour={islocalHour}
+                  isForecastOn={isForecastOn}
+                  isStarred={isStarred}
+                  isfarh={isfarh}
+                  isKevin={isKevin}
+                  isCelsius={isCelsius}
+                  hasUnreadNotif={hasUnreadNotif}
+                  isMile={isMile}
+                  isKm={isKm}
+                  notifPingColor={notifPingColor}
+                  isWindySecond={isWindySecond}
+                  hasUnread={hasUnread}
+                  favCoord={favCoord}
+                  mapCoord={mapCoord}
+                  Coord={Coord}
+                  liveClock={liveClock}
+                  LevelIcon={LevelIcon}
+         />   
+      
+         <SideBarElement
+              open={open}
+              isMeter={isMeter}
+              isKm={isKm}
+              isMile={isMile}
+              isWindySecond={isWindySecond}
+              isDarkMode={isDarkMode}
+              isfarh={isfarh}
+              isKevin={isKevin}
+              isCelsius={isCelsius}
+              islocalHour={islocalHour}
+              isForecastOn={isForecastOn}
+              isEffectOn={isEffectOn}
+              isMusicStart={isMusicStart}
+              random={random}
+              volume={volume}
+              showLogoutModal={showLogoutModal}
+              Loop={Loop}
+              username={username || ""}
+              settingsRef={settingsRef}
+              profile_user={profile_user}
+              settingClick={settingClick}
+              currentMusic={currentMusic}
+              audioRef={audioRef}
+              scrollDistance={scrollDistance}
+              textRef={textRef}
+              textContainerRef={textContainerRef}
+              logouting={logouting}
+              toggleSidebar={toggleSidebar}
+              closeSidebar={closeSidebar}
+              handleMeassureClick={handleMeassureClick}
+              handleForecastClick={handleForecastClick}
+              handleTemperatureClick={handleTemperatureClick}
+              handleWindySpeedClick={handleWindySpeedClick}
+              handleHourClick={handleHourClick}
+              handleModeClick={handleModeClick}
+              handleOpenHistory={handleOpenHistory}
+              handleMusicClick={handleMusicClick}
+              handleChangeMusic={handleChangeMusic}
+              handleSettingClick={handleSettingClick}
+              handleEffectClick={handleEffectClick}
+              setShowFeedback={setShowFeedback}
+              setShowSummary={setShowSummary}
+              setSettingClick={setSettingClick}
+              setShowLogoutModal={setShowLogoutModal}
+              setShowPersonalInfo={setShowPersonalInfo}
+              setCurrentMusic={setCurrentMusic}
+              handleDeclineButton={handleDeclineButton}
+              handleConfirmLogout={handleConfirmLogout}
             />
-          </div>
-
-          {/* ---------- Settings Popup Menu ---------- */}
-          <div className={`settings-popup absolute bottom-11 left-55 z-45 ${!isDarkMode ? "bg-black text-white border-gray-800":"bg-white text-black border-gray-200"} w-52 text-left p-3 text-lg font-bold rounded-[15px] border-2 drop-shadow-lg/10 ${settingClick ? "open" : ""}
-          max-[400px]:left-45 max-[400px]:w-40  max-[500px]:text-[0.8rem]`}>
-            <ul className="space-y-1">
-              <div 
-                onClick={(e) => { e.stopPropagation(); setSettingClick(false); setShowLogoutModal(true); }} 
-                className= {`flex items-center px-3 py-2 rounded-[10px] ${isDarkMode ? "hover:bg-gray-400 active:bg-gray-400 ":"hover:bg-gray-700 active:bg-gray-700" } cursor-pointer`}
-              >
-                <img src="/Icon/weather icon/feature/logout.svg" className="w-5 h-5 mr-2" alt="logout" />
-                <li className="text-red-500 list-none">Logout</li>
-              </div>  
-              <div 
-                onClick={(e) => { e.stopPropagation(); setSettingClick(false); setShowPersonalInfo(true); }}
-                className={`flex items-center text-nowrap px-3 py-2 rounded-[10px] ${isDarkMode ? "hover:bg-gray-400 active:bg-gray-400 ":"hover:bg-gray-700 active:bg-gray-700" } cursor-pointer
-                max-[500px]:text-[0.8rem]`}
-              >
-                <img 
-                src= "/Icon/weather icon/feature/darkmode/detail_white.svg" className= {` ${isDarkMode ? "invert":""} w-5 h-5 mr-2 `} alt="detail" />
-                <li className="list-none">Personal Info</li>
-              </div> 
-            </ul>
-          </div>
-        </div>
-      </aside>
-
-    <main className="relative z-10 font-welcome flex min-h-screen items-center justify-center p-8">
-        <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
-        max-[800px]:w-120
-        max-[700px]:w-100
-        max-[650px]:w-85
-        max-[600px]:right-20 max-[600px]:w-80
-        max-[500px]:w-70 max-[500px]:right-10
-        max-[400px]:w-50">
-          <input
-            type="text"
-            name="search"
-            disabled={Iscounting}
-            value={city}
-            onChange={handleInputChange}
-            placeholder="Search location..."
-            className={`w-full py-2.5 pl-4.5 pr-14 rounded-full drop-shadow-lg/50 bg-linear-to-r shadow-lg text-lg focus:outline-none
-              
-              ${!isDarkMode 
-                ? "text-white from-black/40 to-black/10 backdrop-blur-md font-bold placeholder-white" 
-                : "text-black bg-white/30 backdrop-blur-md placeholder-gray-800 font-bold"
-              }
-              max-[600px]:text-sm`}
-          />
-          <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center z-10">
-                <img
-                  onClick={playAnimeClick}
-                  src="/Icon/weather icon/feature/darkmode/search_white.svg"
-                  alt="search icon"
-                  className={`h-11 w-11 p-1.5 rounded-full drop-shadow-lg/60 bg-linear-to-bl ${isDarkMode ? "invert":""}`}
-            />
-           </div>
-           <SimilarCity 
-             count={count}
-            error={error}
-            onClose={() => setSuggestions([])}
-            results={suggestions} 
-            isDarkMode={isDarkMode} 
-            onSelect={handleSelectSuggestion} 
-          />
-        </form>
-        <button 
-             onClick = {() => { playAnimeClick(); setShowNotification(true); }}
-             className = "transition-transform duration-200 fixed drop-shadow-lg/20  top-20 right-4 cursor-pointer hover:scale-95 active:scale-90 \
-             max-[600px]:right-5.5 \
-             max-[500px]:right-0 \
-             max-[400px]:right-1">
-             <img src = "/Icon/weather icon/feature/darkmode/notification_white.svg"
-             alt = "Notification button"
-             className = {` ${isDarkMode ? "invert":""} w-13 h-13 scale-110 max-[600px]:w-11 max-[600px]:h-11 max-[400px]:w-9 max-[400px]:h-9`}/>
-             {hasUnreadNotif && (
-               <>
-                 <div className={`animate-ping ${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-200'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2`}></div>
-                 <div className={`${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-400'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2 max-[400px]:w-2.5 max-[400px]:h-2.5`}></div>
-               </>
-             )}
-        </button>
-
-        <button 
-        className = " cursor-pointer \
-        hover:scale-105 active:scale-100 z-100 fixed top-5 drop-shadow-lg/30  left-25 \
-        max-[600px]:left-[88%] max-[600px]:top-35 max-[600px]:scale-95 \
-        max-[500px]:left-[90%] \
-        max-[400px]:left-[90%] max-[400px]:top-33 max-[400px]:scale-95"
-        onClick={()=>{playAnimeClick(); setShowChat(true)}}>
-              <img src = "/Icon/weather icon/feature/chat.svg"
-              alt = "Chatting button"
-             className = {` ${isDarkMode ? "":"invert"} w-13 h-13 scale-110 drop-shadow-lg/20
-               max-[600px]:w-11 max-[600px]:scale-115 max-[600px]:h-11 
-               max-[400px]:w-9 max-[400px]:h-9 max-[400px]:scale-95`}/>
-      </button>
-       {hasUnread && (
-        <>
-          <div className="animate-ping bg-emerald-400 z-101 w-4 h-4 rounded-full fixed left-35 drop-shadow-lg/50 top-14 max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[96.5%] max-[400px]:top-39.5"></div>
-          <div className="bg-emerald-400 w-4 h-4 z-102 rounded-full fixed left-35 drop-shadow-lg/50 top-14 max-[400px]:w-2.5 max-[400px]:h-2.5 max-[600px]:top-42 max-[600px]:left-[94%] max-[500px]:left-[97%] max-[400px]:top-40"></div>
-        </>
-      )}
-
-
-        <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
-            max-[1100px]:left-5
-            [@media(max-height:1000px)]:top-55
-            [@media(max-height:900px)]:top-30  [@media(max-height:900px)]:scale-90  [@media(max-height:900px)]:left-5  
-            max-[800px]:absolute max-[800px]:top-30 
-            max-[500px]:left-10`}>
-          <h1 className={`text-4xl relative flex ${isDarkMode ? "text-black" : "text-white"}
-          max-[1200px]:scale-80 max-[1200px]:right-15
-          max-[900px]:right-10
-          max-[500px]:text-2xl 
-          max-[600px]:text-3xl max-[600px]:right-10
-          max-[500px]:text-[1.4rem]  max-[500px]:scale-90 max-[500px]:right-8`}>
-             <img 
-             alt = "Location icon"
-             src ="/Icon/weather icon/feature/darkmode/location_white.svg"
-              className={`relative ${ isDarkMode ? "invert": ""} w-13 h-13 mr-3
-              max-[800px]:-top-2
-              max-[500px]:w-6 max-[500px]:h-6 max-[500px]:scale-150 max-[500px]:top-1.5
-              `}/>
-            <span className = "relative top-3 ">
-               {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-all max-[500px]:px-30`} ></span>}
-                    <span className = {` text-4xl relative py-4.5 scale-90 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
-                max-[900px]:text-[1.8rem] 
-                max-[800px]:py-2.5 max-[800px]:text-[1.6rem]
-                max-[600px]:-mx-1`}>
-                  {(weather?.location.country.toLocaleUpperCase() === "N/A"? "": (weather?.location.country_code === "" ? "ANTARCTICA":weather?.location.country.toLocaleUpperCase()))
-                   ||
-                    <span className = {`px-20 mx-4.5  my-2 relative bottom-2.5 right-3 max-[600px]:right-6 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
-                    { weather?.location.country !== undefined ?
-                      <img src={weather?.location.country_code !== "" ? `https://flagcdn.com/w80/${weather?.location.country_code.toLowerCase()}.png`:"/Icon/weather icon/feature/antartica_flag.svg"}
-                     alt="Country Flag" 
-                     className="w-14 h-14 ml-5 relative -top-2.5 object-contain rounded-[15px] \
-                        max-[900px]:-top-3
-                        max-[800px]:-top-4
-                        max-[600px]:w-12 max-[600px]:h-12 max-[600px]:-top-3
-                        max-[500px]:w-10 max-[500px]:h-10 max-[500px]:-top-2.5" 
-                      /> 
-                      :
-                       <span className = {`px-8 py-5 mb-5 relative max-[500px]:right-4 rounded-sm animate-pulse durataion-400 transition-all  ${!isDarkMode ? "bg-white":"bg-black"}`}></span>
-                    }
-                  </span>
-            </span>
-          </h1>
-              <p className={`text-3xl pl-15.5 flex ${isDarkMode  ? "text-slate-900" : "text-gray-50"}
-              max-[900px]:text-[1.4rem]
-              max-[800px]:text-[1.6rem]
-            max-[500px]:text-xl max-[500px]:-mb-5 max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20  max-[500px]:pl-9.5`}>
-                It's <span className = {`drop-shadow-lg/50 text-shadow-none font-bold ml-3 flex bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.weather.climate || <span className = {`px-15 py-1 max-[500px]:px-15 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
-                 {weather?.weather.climate !==  undefined ?
-                  <img 
-                  src = {getWeatherIcon(weather?.weather.climate || "",weather?.weather.daytime || "")} 
-                  className = "w-8 h-8 ml-3 relative drop-shadow-lg/20 max-[500px]:bottom-1"
-                   alt = "Weather Icon"/> 
-                 :
-                  <span className = {`px-10 mx-3 py-2 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"} `}></span>}
-                  </span>
-              </p>  
-              <span className = {`text-3xl pl-15.5  font-bold flex py-5 ${isDarkMode ? "text-slate-300":"text-slate-300 "}
-              max-[900px]:text-[1.5rem] 
-              max-[800px]:text-[1.6rem]
-               max-[500px]:text-xl  max-[500px]:relative max-[500px]:right-5.5 text-shadow-lg/20 max-[500px]:top-2 max-[500px]:pl-9.5`}>
-                  <span className ={` mr-2  ${isDarkMode ? "text-black":"text-white"}`}>Level: </span>
-                  { weather?.level ?
-                    <span className={`drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.level}</span>
-                    :
-                    <span className = {`px-20 py-1  rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
-                {LevelIcon &&  (<img src={LevelIcon}  alt = "level status icon" className = "ml-2.5  w-8 h-8 drop-shadow-lg/40 max-[500px]:pb-1 "/>)}
-                
-                </span>
-          <h1 className={`text-[9rem] px-5 relative -top-15 mx-7 mb-15 mt-10 flex text-nowrap drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText}  bg-clip-text text-transparent 
-                  max-[1100px]:text-[7rem]
-                  max-[1000px]:text-[6rem]
-                  max-[900px]:text-[4.5rem] max-[900px]:ml-9
-                  max-[800px]:text-[5rem]
-                  max-[500px]:text-[4.2rem] max-[500px]:m-2 max-[500px]:-top-8 max-[500px]:right-5`}>
-                    {isCelsius ? (weather?.temperature.celsius === undefined ? (<span className = {`px-30 py-15 m-5 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`} />):weather?.temperature.celsius.toFixed(1) + " " + "°C")
-                    :
-                    weather?.temperature.fahrenheit === undefined ? (<span className = {`px-30 py-15 m-5 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`} />)
-                    :
-                    (isfarh ? weather?.temperature.fahrenheit.toFixed(1) + " " + "°F"
-                    :
-                    weather?.temperature.kelvin.toFixed(1) + " °K")}
-          </h1>
-         <div className= "block px-15 text-nowrap relative text-3xl -top-30 \
-         max-[500px]:px-0 max-[500px]:-top-10">
-              <h1 className={`text-4 mb-3 text-nowrap ${isDarkMode ? "text-black" : "text-white"}\
-              max-[1000px]:text-[1.2rem]
-              max-[450px]:text-xl`}>
-                {weather?.datetime.full_date}
-              </h1>
-              <h1 className={`text-3xl flex  ${isDarkMode ? "text-black" : "text-white"}
-              max-[1000px]:text-[1.2rem]
-              max-[500px]:text-xl`}>
-                {liveClock || <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 ${!isDarkMode ? "bg-white":"bg-black"} transition-all `}></span>}
-                <p className = {`text-3xl ml-8 ${isDarkMode  ? "text-black" : "text-gray-50"}
-              max-[1000px]:text-[1.2rem]
-               max-[500px]:mb-3 max-[500px]:text-xl max-[500px]:ml-5  text-shadow-lg/20  max-[500px]:pl-1.5`}>{weather?.weather.daytime}
-                </p>
-                {
-               weather?.weather.daytime !== undefined ?
-              <img
-               src = {(weather?.weather.daytime.toLowerCase().includes("night") ? "/Icon/weather icon/feature/darkmode/whitemoon.svg":"/Icon/weather icon/feature/darkmode/light_white.svg")}
-                className = {`w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
-                max-[500px]:bottom-1.5 max-[400px]:bottom-0.5 ${isDarkMode ? "invert":""}`}
-                alt = "Mode icon"/>
-                : 
-                <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-10 py-4 rounded-sm animate-pulse durataion-400 transition-all`}/>
-               }
-              </h1>
-          </div>  
-        </div>
-
-      <button disabled={count !== 0} type = "button" onClick={handleStarClick}>
-          <img 
-          alt = "Favorite Star icon"
-            src={(isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/daymode/daymode_favorite.svg")} 
-            className={`fixed top-4 right-5  cursor-pointer ${!isDarkMode && !isStarred ? "invert":""} ? w-12 h-12 \
-            max-[500px]:w-10 max-[500px]:h-10 max-[500px]:top-5.5 max-[500px]:right-1`}
-        
-          />
-        </button>
-       <div className ={`fixed top-40 right-2 cursor-move rounded-2xl bottom-20  -z-20 w-120 h-115 ${!isDarkMode ? "bg-black/20":"bg-white/20"}  backdrop-blur-sm
-        max-[1200px]:w-120
-        max-[900px]:w-100
-        max-[800px]:h-70 max-[800px]:w-130 max-[800px]:relative  max-[800px]:top-130 max-[800px]:mb-140
-        max-[600px]:top-115
-        max-[500px]:left-0 max-[500px]:top-120
-        max-[400px]:top-100 max-[400px]:scale-85 max-[400px]:-left-3 ${!weather?.location.city ? " max-[400px]:top-120 ":""}
-        ${!isForecastOn ? "showForecast":"hideForecast "}
-      `}>
-            <div className = "relative no-scrollbar overflow-y-auto left-2   top-0  pl-5 h-full">
-                <WeatherMap 
-                    isLocalHour = {islocalHour}
-                    isWindySecond={isWindySecond}
-                    isCelsius = {isCelsius}
-                    isKelvin={isKevin}
-                    isfarh= {isfarh} 
-                    isKm={isKm}
-                    isMile={isMile}
-                    weather={weather}
-                    isDarkMode={isDarkMode}
-                    lat={ searchCoord.lat || favCoord.lat || mapCoord.lat || Coord.lat}
-                    lon={ searchCoord.lon || favCoord.lon || mapCoord.lon || Coord.lon}
-                    cityName={city}
-                    />         
-          </div>
-        </div>
-      </main>
-
-        {/* ---------- Logout Modal ---------- */}
-        {showLogoutModal && (
-          <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
-            <div className={`p-8 rounded-2xl shadow-2xl max-w-lg w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>
-              <h3 className="text-xl block font-bold mb-6 text-center
-              max-[700px]:text-lg">
-                Are you sure you want to logout your own account?
-                <picture>
-                    <source srcSet="/Background/feature/weather/avif/suprise_girl.avif" type="image/avif" />
-                    <source srcSet="/Background/feature/weather/webp/suprise_girl.webp" type="image/webp" />
-                    <img 
-                      src="/Background/feature/weather/webp/not_found.webp" 
-                      alt="anime girl question mark" 
-                      className="w-30  opacity-80 relative drop-shadow-lg/20  drop-shadow-blue-400 top-5 scale-120 left-[35%] h-30 object-contain 
-                      max-[500px]:left-[30%]" 
-                    />
-              </picture>
-                <span className = "block text-red-500 my-2 text-sm">
-                Your data still contain in our database so it cannot be vanishing!
-                </span>
-              </h3>
-              
-              <div className="flex justify-center cursor-pointer gap-20">
-                <button 
-                  disabled={logouting}
-                  onClick={handleConfirmLogout}
-                  className=" px-8 py-2 rounded-xl bg-red-600 border-b-8 border-red-900   text-white font-bold transition-all duration-300 active:scale-95
-                  hover:bg-red-500 hover:border-b-7 hover:translate-y-1
-                  active:border-b-0 active:text-blue-500 active:translate-y-2
-                  disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {logouting ? "Working...":"Yes"}
-                </button>
-                <button 
-                  onClick={handleDeclineButton}
-                  className={`px-8 py-2 rounded-xl font-bold transition-all duration-200 active:scale-95
-                    ${isDarkMode ? "bg-gray-900 border-b-8 border-black  hover:bg-gray-600 text-white \
-                      hover:border-b-7 hover:translate-y-1 \
-                      active:border-b-0 active:text-blue-500 active:translate-y-2" 
-                      : 
-                      "bg-gray-50 border-b-8 border-gray-500 hover:bg-gray-400 text-black  \
-                      hover:border-b-7 hover:translate-y-1 \
-                      active:border-b-0 active:text-blue-500 active:translate-y-2"}`}
-                >
-                  No
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
             <MusicList 
             volume={volume}
             volumeSlide={(e) => handleVolumeChange(e)}

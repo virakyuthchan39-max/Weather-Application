@@ -78,25 +78,26 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             <img src="/Icon/weather icon/feature/weather_logo.svg" className ="w-5 h-5 scale-200 relative -right-5 pt-1" alt= "Weather Icon"/>
           </h3>
           <ul className="list-disc list-inside text-md leading-relaxed opacity-90 space-y-1">
-            <li>Real-time weather data using OpenWeather API.</li>
-            <li>Secure authentication (Regular + Google / GitHub / Facebook OAuth).</li>
-            <li>Personal dashboard with favorites, notifications, music, and map forecast.</li>
-            <li>Backend with FastAPI, SQLModel, async PostgreSQL, and Redis caching.</li>
-            <li>Containerized with Docker for reproducible deployments.</li>
-            <li>it sometimes demonstrate the misinformation about the real time weather so please verify and check more in the real weather app/application like ACCUWeather</li>
+              <li>Real-time weather data using OpenWeather API.</li>
+              <li>Secure authentication (Regular + Google / GitHub / Facebook OAuth).</li>
+              <li>Personal dashboard with favorites, notifications, music, and map forecast.</li>
+              <li>Backend with FastAPI, SQLModel, async PostgreSQL, and Redis caching.</li>
+              <li>Containerized with Docker for reproducible deployments.</li>
+              <li>it sometimes demonstrate the misinformation about the real time weather so please verify and check more in the real weather app/application like ACCUWeather</li>
           </ul>
         </section>
         <section className="mb-4">
               <h3 className="text-xl font-bold flex text-nowrap mb-2 w-35 border-b-2 pb-2">
                 Online Chat  <img src="/Icon/weather icon/feature/chat.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-180 relative -right-3 pt-1`}  alt= "Goal Icon"/>
               </h3>
-              <p className="text-md leading-relaxed opacity-90">
+              <ul className="text-md list-disc list-inside leading-relaxed opacity-90">
+
                   <li>In ths function, we create the demo online chat for fun time. it had the public and private chat. and you can enjoy to making friend in over here.</li>
                   <li>However we try our best to make the security and protection from stealing the data or getting bug.</li>
                   <li>Your Chatting data will save it in our database we never touch it unless it become emergency mode</li>
                   <li>Chatting data will remove if your account getting remove or delete (Only private mode).</li>
                   <li>By this time. we follow reference by imagine and telegram panel</li>
-              </p>
+              </ul>
         </section>
      
         <section className="mb-6">
@@ -138,33 +139,37 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             and copyright holders. If you are the owner of any track and would like
             it removed, please contact the developer through the feedback form.
           </p>
-          <nav className = ""> 
-            <label  className = "mb-5 text-cyan-400 block w-35 border-b-2 pb-0.5">☀ Credit Music to:</label>
-            <label className ="pl-2 text-cyan-400 border-b-2 pb-0.5">★ Pop Music:</label>
+          <nav className = "pl-1"> 
+            <label  className = "mb-5 text-cyan-400  w-35 border-b-2 pb-0.5 flex">
+             <span className = "animate-[spin_1.5s_linear_infinite] mr-2">☀</span> 
+               Credit Music to:</label>
+            <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 flex w-25 ">
+              <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
+              Pop Music:</label>
             <ul className="mt-2 ">
              <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
               <a href="https://www.justinbiebermusic.com/" target="_blank" rel="noopener noreferrer">
-                Justin Bieber
+                ● Justin Bieber
               </a>
             </li>
              <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
               <a href="https://porterrobinson.com/" target="_blank" rel="noopener noreferrer">
-                Porter Robinson
+               ● Porter Robinson
               </a>
             </li>
             <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                 <a href="https://alanwalker.com/" target="_blank" rel="noopener noreferrer">
-                  Alan Walker
+                  ● Alan Walker
                 </a>
               </li>
             <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                 <a href="https://hstyles.co.uk/" target="_blank" rel="noopener noreferrer">
-                  Harry Styles
+                  ● Harry Styles
                 </a>
               </li>
              <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                 <a href="https://wizkhalifa.com/" target="_blank" rel="noopener noreferrer">
-                  Wiz Khalifa
+                  ● Wiz Khalifa
                 </a>
                 /
                 <a href="https://www.charlieputh.com/" target="_blank" rel="noopener noreferrer">
@@ -173,39 +178,43 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               </li>
               <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                 <a href="https://calvinharris.com/" target="_blank" rel="noopener noreferrer">
-                  Calvin Harris
+                  ● Calvin Harris
                 </a>
               </li>
               <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                 <a href="https://www.vanessacarlton.com/" target="_blank" rel="noopener noreferrer">
-                  Vanessa Carlton
+                  ● Vanessa Carlton
                 </a>
               </li>
             </ul>
-            <label className = "pl-2 text-cyan-400 border-b-2 pb-0.5">★ Japanese Music:</label>
+            <label className = "relative left-3 text-cyan-400 border-b-2 pb-0.5 flex w-35">
+              <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
+               Japanese Music:</label>
             <ul className="mt-2">
                 <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                     <a href="https://imase.jp/" target="_blank" rel="noopener noreferrer">
-                      Imase
+                      ● Imase
                     </a>
                   </li>
                   <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                     <a href="https://fujiikaze.com/" target="_blank" rel="noopener noreferrer">
-                      Fujii Kaze
+                      ● Fujii Kaze
                     </a>
                   </li>
-                 <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
+                 <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80 hover:underline">
                     <a href="https://radwimps.jp/" target="_blank" rel="noopener noreferrer">
-                      RADWIMPS (Soundtrack)
+                      ● RADWIMPS (Soundtrack)
                     </a>
                   </li>
                   
               </ul>
-              <label className ="pl-2 text-cyan-400 border-b-2 pb-0.5">★ Another Music:</label>
+              <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 flex w-33">
+                 <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
+                 Another Music:</label>
                <ul className="mt-2">
                 <li className=" hover:text-blue-400 active:text-blue-700 pl-10 active:pl-0 active:scale-80  hover:underline">
                     <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">
-                      Pixabay (Soundtrack)
+                      ● Pixabay (Soundtrack)
                     </a>
                   </li>
               </ul>
@@ -225,6 +234,28 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               evolving with new features as I grow as a developer.
           </p>
         </section>
+
+        <section className="mb-6">
+          <h3 className="text-xl flex font-bold mb-2 w-38 text-nowrap border-b-2 pb-2">Support Me
+                 <img src="/Icon/weather icon/feature/donate.svg" className ={` w-5 h-5 scale-210 relative left-5 pt-1`}  alt= "Security Icon"/>
+          </h3>
+          <ul className="text-md leading-relaxed opacity-90 space-y-1 block justify-center items-center">
+            <li className ="mb-30 ">If you want to help. you can support me by scanning this ABA QR code!. GoodLuck :)</li>
+               <picture>
+                <source srcSet="/Background/feature/weather/avif/QR_CODE.avif" type="image/avif" />
+                <source srcSet="/Background/feature/weather/webp/OR_CODE.webp" type="image/webp" />
+                <img 
+                  src="/Background/feature/weather/webp/OR_CODE.webp" 
+                  alt="ABA QR Code" 
+                  className= {`w-50 relative left-[35%]  border-2 border-white/20 scale-200 drop-shadow-lg/20  mb-50 h-50 mt-50 rounded-md object-contain 
+                max-[600px]:left-[30%] 
+                max-[500px]:mb-30 max-[500px]:scale-120 max-[500px]:mt-10 
+                max-[450px]:left-[25%] max-[400px]:left-[15%] max-[400px]:scale-100`} 
+              />
+              </picture>
+          </ul>
+        </section>
+
         <section className="mb-4">
           <h3 className="text-xl font-bold flex text-nowrap mb-2 w-35 border-b-2 pb-2">
             Learn More  <img src="/Icon/weather icon/feature/daymode/detail_black.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
@@ -250,7 +281,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               />
               </picture>
               <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:-left-15 max-[400px]:-left-5">Thank you for visiting ❤️</span>
-        </p>     
+          </p>     
         </div>
       </div> 
     </div>

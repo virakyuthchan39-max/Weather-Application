@@ -130,7 +130,7 @@ async def _register_online(db: AsyncSession, user_id: str, user_name: str,
                 (func.lower(ChatOnlineUser.account_type) == acc_norm)
             )
         )).first()
-        print(f"{user_id}-{gmail}-{account_type}")
+      
         if not online:
             db.add(ChatOnlineUser(
                 user_id=user_id,

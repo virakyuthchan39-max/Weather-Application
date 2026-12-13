@@ -13,6 +13,7 @@ services:
         environment:
             - FRONTEND_URL=http://localhost:${FRONTEND_PORT}
             - VITE_BACKEND_URL=http://backend:${BACKEND_PORT}
+            - VITE_OPEN_WEATHER_API_KEY=${OPEN_WEATHER_API_KEY}
         depends_on:
             backend:
                 condition: service_started

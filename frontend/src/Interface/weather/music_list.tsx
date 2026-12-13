@@ -172,7 +172,7 @@ interface MusicListProps {
   isPlaying: boolean;
   currentTrack: string;
   onSelect: (path: string) => void;
-   audioRef: React.MutableRefObject<HTMLAudioElement | null>; 
+  audioRef: React.MutableRefObject<HTMLAudioElement | null>; 
 }
 
 const MusicList: React.FC<MusicListProps> = ({handleMusicStart, isPlaying,isOpen,isDarkMode,volume,volumeSlide,user, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {

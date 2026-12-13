@@ -5,6 +5,8 @@ import  ChatPersonal  from './chat_personal';
 import { ChatSocketContext } from './chatSocketProvider';
 import {
   MuteChat,
+  fetchPublicUnread,
+  fetchPrivateUnread,
   fetchChatUsers,
   fetchChatUserInfo,
   ChatUserInfo,
@@ -458,10 +460,11 @@ const sendMessage = async (e: React.SubmitEvent) => {
 
     // ✅ optimistic add ទៅ messages
     const nowIso = new Date().toISOString();
+    const currentUser = chatUsers.find((u) => (u.gmail.toLowerCase() === userGmail.toLowerCase()) && u.account_type.toLowerCase() === userAccountType.toLowerCase())
     const tempMsg: ChatMessage = {
       id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       sender_id: currentUserId.toString(),
-      sender_name: userProfile || currentUserId,
+      sender_name: currentUser?.user_name || "",
       receiver_id: null,
       receiver_account_type: null,
       content: trimmed,
@@ -532,90 +535,92 @@ const sendMessage = async (e: React.SubmitEvent) => {
 };
 
     // unread show up
-    const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
-    const countedIdsRef = useRef<Set<string>>(new Set());
-    useEffect(() => {
-  if (socketMessages.length === 0) return;
-  const last = socketMessages[socketMessages.length - 1];
-  if (!last) return;
+    const [publicUnread, setPublicUnread] = useState(0);
+const [privateUnread, setPrivateUnread] = useState<Record<string, number>>({});
 
-  const lastSenderId = String(last.sender_id);
-  const lastReceiverId = last.receiver_id != null ? String(last.receiver_id) : null;
-  const currentIdStr = String(currentUserId);
+// ✅ Poll រៀងរាល់ 2 វិនាទី (បើ isOpen)
+useEffect(() => {
+  if (!isOpen) return;
 
-  // ✅ isMine — មិនរាប់សារខ្លួនឯង
-  const isMine =
-    lastSenderId === currentIdStr &&
-    (last.sender_account_type || "").toLowerCase() === (userAccountType || "").toLowerCase();
-  if (isMine) return;
+  let cancelled = false;
 
-  // ✅ បង្កើត unique key សម្រាប់សារ
-  const uniqueId =
-    last.id && last.id !== ""
-      ? last.id
-      : `${lastSenderId}|${last.sender_account_type ?? ""}|${lastReceiverId ?? "null"}|${last.receiver_account_type ?? ""}|${last.content}|${last.created_at_iso ?? ""}`;
+  const loadUnread = async () => {
+    try {
+      const [pub, priv] = await Promise.all([
+        fetchPublicUnread(currentUserId, userAccountType),
+        fetchPrivateUnread(currentUserId, userAccountType),
+      ]);
+      if (cancelled) return;
+      setPublicUnread(pub.count || 0);
+      setPrivateUnread(priv.counts || {});
+    } catch (err) {
+      if (!cancelled) console.error("Failed to load unread:", err);
+    }
+  };
 
-  // ✅ បើធ្លាប់រាប់រួច → មិនរាប់ម្តងទៀត
-  if (countedIdsRef.current.has(uniqueId)) return;
-  countedIdsRef.current.add(uniqueId);
+  loadUnread();
+  const intervalId = setInterval(loadUnread, 2000);
+  return () => {
+    cancelled = true;
+    clearInterval(intervalId);
+  };
+}, [isOpen, currentUserId, userAccountType]);
 
-  // Private
-  if (lastReceiverId !== null && lastReceiverId === currentIdStr) {
-    const key = mutedKey(lastSenderId, last.sender_account_type || "");
-    const isCurrentChat =
-      isOpen &&
-      chatType === 'private' &&
-      String(receiverId) === lastSenderId &&
-      (receiverAccountType || "").toLowerCase() === (last.sender_account_type || "").toLowerCase();
-    if (isCurrentChat) return;
+useEffect(() => {
+  if (!isOpen || socketMessages.length === 0) return;
 
-    setUnreadCounts((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }));
-    return;
-  }
+  // ហៅ API refresh
+  const refresh = async () => {
+    try {
+      const [pub, priv] = await Promise.all([
+        fetchPublicUnread(currentUserId, userAccountType),
+        fetchPrivateUnread(currentUserId, userAccountType),
+      ]);
+      setPublicUnread(pub.count || 0);
+      setPrivateUnread(priv.counts || {});
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
-  // Public
-  if (lastReceiverId === null && !(isOpen && chatType === 'public')) {
-    setUnreadCounts((prev) => ({ ...prev, public: (prev.public ?? 0) + 1 }));
-  }
-}, [socketMessages, currentUserId, userAccountType, isOpen, chatType, receiverId, receiverAccountType]);
+  const timer = setTimeout(refresh, 500);   // debounce 500ms
+  return () => clearTimeout(timer);
+}, [socketMessages, isOpen, currentUserId, userAccountType]);
 
     // play ping animation decorator
-      const hasUnread = useMemo(() => {
-      if (publicMuted) {
-        // public muted → មិនបង្ហាញ public ping
-      }
-      return Object.entries(unreadCounts).some(([key, count]) => {
-        if (count <= 0) return false;
-        if (key === "public") return !publicMuted;
-        return !mutedFriends[key];   // private muted → មិនបង្ហាញ
-      });
-    }, [unreadCounts, mutedFriends, publicMuted]);
-    useEffect(() => {
-      onUnreadChange?.(hasUnread);
-    }, [hasUnread, onUnreadChange]);
+     const hasUnread = useMemo(() => {
+  // Public unread → បង្ហាញ ping តែពេលអ្នកមិន mute public
+  if (publicUnread > 0 && !publicMuted) return true;
 
-  //clear unread chat
-  useEffect(() => {
-    if (!isOpen) return;
-    if (chatType === 'private' && receiverId) {
-      const key = mutedKey(receiverId, receiverAccountType.toLowerCase());
-      setUnreadCounts((prev) => {
-        if (!prev[key]) return prev;
-        const copy = { ...prev };
-        delete copy[key];
-        return copy;
-      });
-    }
-    if (chatType === 'public') {
-      setUnreadCounts((prev) => {
-        if (!prev.public) return prev;
-        const copy = { ...prev };
-        delete copy.public;
-        return copy;
-      });
-    }
-  }, [isOpen, chatType, receiverId, receiverAccountType]);
+  // Private unread → បង្ហាញ ping តែពេលអ្នកមិន mute អ្នកផ្ញើនោះ
+  for (const [key, count] of Object.entries(privateUnread)) {
+    if (count <= 0) continue;
+    if (!mutedFriends[key]) return true;   // unmuted → បង្ហាញ ping
+  }
 
+  return false;
+}, [publicUnread, privateUnread, publicMuted, mutedFriends]);
+
+useEffect(() => {
+  onUnreadChange?.(hasUnread);
+}, [hasUnread, onUnreadChange]);
+
+    //cleared unread chat when open chat user
+useEffect(() => {
+  if (!isOpen) return;
+  if (chatType === 'private' && receiverId) {
+    const key = mutedKey(receiverId, receiverAccountType);
+    setPrivateUnread((prev) => {
+      if (!prev[key]) return prev;
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+  }
+  if (chatType === 'public') {
+    setPublicUnread(0);
+  }
+}, [isOpen, chatType, receiverId, receiverAccountType]);
   
   //auto read mark update
   useEffect(() => {
@@ -780,36 +785,42 @@ useEffect(() => {
     }
 };
 
- const [onlineCount, setOnlineCount] = useState<number>(0);
+ const [onlineCount, setOnlineCount] = useState(0);
 
-  useEffect(() => {
-  if (!isOpen) return;   // ✅ បើ chat មិនបើក មិនត្រូវ polling ទេ
+const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());   // ✅
 
+useEffect(() => {
+  if (!isOpen) return;
   let isMounted = true;
 
   const handleOnlineUser = async () => {
     try {
       const res = await onlineUser(userGmail, userAccountType);
-      if (isMounted && res?.online_counted !== undefined) {
-        setOnlineCount(res.online_counted);
+      if (!isMounted) return;
+
+      setOnlineCount(res.online_counted || 0);
+
+      // ✅ បង្កើត Set keyed by "user_id|account_type"
+      const set = new Set<string>();
+      for (const u of res.online_users || []) {
+        if (u.is_online) {
+          set.add(`${u.user_id}|${(u.account_type || "").toLowerCase()}`);
+        }
       }
+      setOnlineUsers(set);
     } catch (error) {
       console.error("Failed to fetch online users:", error);
     }
   };
 
   handleOnlineUser();
-
-  const intervalId = setInterval(() => {
-    handleOnlineUser();
-  }, 2000);
+  const intervalId = setInterval(handleOnlineUser, 2000);
 
   return () => {
     isMounted = false;
     clearInterval(intervalId);
   };
-}, [isOpen, userGmail, userAccountType]);   // ✅ បន្ថែម isOpen
-
+}, [isOpen, userGmail, userAccountType]);
  // set datetime format in chat
  // utils/formatChatTime.ts
 const [, setTick] = useState(0);
@@ -1024,6 +1035,13 @@ const handleClearHistory = async () => {
       localStorage.setItem('last_receiver_id', receiverId);
       localStorage.setItem("last_receiver_account_type",receiverAccountType)
     }, [chatType, receiverId,receiverAccountType]);
+
+  const isCurrentChatUserOnline = currentChatUser
+  ? onlineUsers.has(`${currentChatUser.user_id}|${(currentChatUser.account_type || "").toLowerCase()}`)
+  : false;
+
+
+
   if(!isOpen) return null
   return (
     <div onClick={() => {
@@ -1048,7 +1066,7 @@ const handleClearHistory = async () => {
           {/* Header */}
           <div className={` p-4 border-b ${isDarkMode ? "border-white/10":"border-black/10"} max-[700px]:mt-15`}>
             <div className="flex items-center justify-between relative -top-2 mb-3">
-              <h3 className="text-lg font-bold">{error.toLowerCase().includes("failed") ? "Connecting...":"Chats"}</h3>
+              <h3 className="text-lg font-bold">{error.toLowerCase().includes("failed") || !connected ? "Connecting...":"Chats"}</h3>
               <button
                 onClick={() => { playAnimeClick(); setShowAddModal(true);}}
                 className="w-8 h-8 rounded-full scale-120 cursor-pointer active:scale-90 hover:scale-95  flex items-center justify-center font-bold text-xl transition-all duration-200"
@@ -1131,11 +1149,11 @@ const handleClearHistory = async () => {
                               />
                             )}
                           </>
-                        ) : (unreadCounts.public > 0 ?
-                          <span className=" left-[5%] absolute -bottom-1">
+                        ) : (publicUnread > 0 ?
+                          <span className=" left-[-2.5%] absolute -bottom-1">
                               <span className={`text-xs rounded-full w-5 h-5 ${publicMuted ? "bg-gray-400" : "bg-emerald-400"}
                                  text-center absolute bottom-1.5 left-[65%] max-[700px]:left-[80%]`}>
-                                    <span className={`${publicMuted ? "text-slate-50":"text-slate-100"} relative top-0.5`}>   {unreadCounts.public >= 99 ? "+99" : unreadCounts.public}</span>
+                                    <span className={`${publicMuted ? "text-slate-50":"text-slate-100"} relative top-0.5`}>   {publicUnread >= 99 ? "+99" : publicUnread}</span>
                                 </span>
                           </span>
                             :""
@@ -1181,6 +1199,7 @@ const handleClearHistory = async () => {
             {/* Search results or user list */}
             {(friendSearchQuery ? friendResults : chatUsers).map((user) => {
               const userKey = mutedKey(user.user_id, user.account_type);
+              const isUserOnline = onlineUsers.has(`${user.user_id}|${(user.account_type || "").toLowerCase()}`);
               return(
                 <div
                 key={`${user.account_type}_${user.user_id}`}
@@ -1206,8 +1225,9 @@ const handleClearHistory = async () => {
                     />
                     </div>
                   )}
-                  {user.is_online && (
-                    <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${user.is_online ? "scale-0":"scale-100"}`} />
+                  {isUserOnline && (
+                    <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${isUserOnline
+                       ? "scale-100":"scale-0"}`} />
                   )}
                 </div>
                  
@@ -1234,14 +1254,14 @@ const handleClearHistory = async () => {
                               />}
                             </span>
                             
-                          ) : (unreadCounts[mutedKey(user.user_id, user.account_type)] > 0  ?
-                          <span className=" relative left-[60%] -bottom-1">
+                          ) : (privateUnread[userKey] > 0  ?
+                          <span className=" absolute left-[82.5%] -bottom-1">
                               <span className={`text-xs rounded-full w-5 h-5 ${!mutedFriends[userKey] ? "bg-gray-400" : "bg-emerald-400"}
                                  text-center absolute  bottom-1.5 `}>
-                                    <span className={`${mutedFriends[userKey] ? "text-slate-50":"text-slate-100"} relative top-0.5`}>  
-                                      {unreadCounts[mutedKey(user.user_id, user.account_type)] >= 99
+                                    <span className={`${mutedFriends[userKey] ? "text-slate-50":"text-slate-100"} absolute right-1.5 top-0.5`}>  
+                                      {privateUnread[userKey] >= 99
                                       ? "+99"
-                                      : unreadCounts[mutedKey(user.user_id, user.account_type)]}
+                                      : privateUnread[userKey]}
                                       </span>
                                 </span>
                           </span>
@@ -1285,11 +1305,11 @@ const handleClearHistory = async () => {
               />
             </div>
           )}
-          {currentChatUser.is_online && (
-            <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${!currentChatUser.is_online ? "scale-0":"scale-100"}` }/>
+          {isCurrentChatUserOnline && (
+            <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${!isCurrentChatUserOnline ? "scale-0":"scale-100"}` }/>
           )}
          
-          <span className={`absolute top-8 left-12  rounded ${currentChatUser.is_online ? "text-emerald-400 bg-emerald-500/50":"text-gray-400 bg-gray-500/50"} px-3 py-0 border-2 text-sm border-black transition-transform duration-500 scale-90 ` }>{currentChatUser.is_online ? "◉ Online":"◯ Offline"}</span>
+          <span className={`absolute top-8 left-12  rounded ${isCurrentChatUserOnline ? "text-emerald-400 bg-emerald-500/50":"text-gray-400 bg-gray-500/50"} px-3 py-0 border-2 text-sm border-black transition-transform duration-500 scale-90 ` }>{isCurrentChatUserOnline ? "◉ Online":"◯ Offline"}</span>
        
         </div>
         
@@ -1442,6 +1462,7 @@ const handleClearHistory = async () => {
                                     ? `${msg.id}`                                         // ✅ ប្រើ id ពី DB/temp
                                     : `${msg.sender_account_type}_${msg.sender_id}_${index}_${toMs(msg.created_at_iso)}`;
               const isMine = msg.sender_gmail.toLowerCase() === userGmail.toLowerCase() && msg.sender_account_type.toLowerCase() === userAccountType.toLowerCase() && !msg.isSystem;
+    
     
     return (
       <div

@@ -113,7 +113,7 @@ async def Delete_User(
     if final_query_logout:
         final_query_logout.signin_id = None
         final_query_logout.login_id = None
-        await db.add(final_query_logout)
+        db.add(final_query_logout)
         await db.commit()
     final_query_online = (await db.scalars(
         select(ChatOnlineUser).where(

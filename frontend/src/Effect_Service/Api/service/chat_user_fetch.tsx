@@ -19,6 +19,8 @@ export interface ChatUser {
 
 }
 
+
+
 // Get list of users you have chatted with (or all online users)
 export async function fetchChatUsers(userId: string,gmail:string,account_type:string): Promise<ChatUser[]> {
   const res = await fetch(`${BASE_URL}/chat/users?user_id=${userId}&gmail=${gmail}&account_type=${account_type}`, {
@@ -28,6 +30,7 @@ export async function fetchChatUsers(userId: string,gmail:string,account_type:st
   if (!res.ok) throw new Error("Failed to fetch chat users");
   
   const data=  res.json();
+  console.log(data)
   return data 
 }
 
@@ -128,6 +131,7 @@ export interface EachUserOnline {
 export interface UserOnline {
   online_counted: number;
   each_user_online: EachUserOnline[];
+    online_users: EachUserOnline[]; 
 }
 
 export async function onlineUser(
@@ -276,5 +280,39 @@ export interface LastPublic {
 export async function fetchLastPublic(userId: string,account_type:string): Promise<LastPublic> {
   const res = await fetch(`${BASE_URL}/chat/last_public?user_id=${encodeURIComponent(userId)}&account_type=${encodeURIComponent(account_type)}`);
   if (!res.ok) throw new Error("Failed to fetch last public");
+  return res.json();
+}
+
+export interface PublicUnread {
+  count: number;
+}
+
+export async function fetchPublicUnread(
+  reader_id: string,
+  reader_account_type: string
+): Promise<PublicUnread> {
+  const params = new URLSearchParams({ reader_id, reader_account_type });
+  const res = await fetch(`${BASE_URL}/chat/public_unread?${params.toString()}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch public unread");
+  return res.json();
+}
+
+export interface PrivateUnread {
+  counts: Record<string, number>;   // key = "sender_id_sender_acc"
+}
+
+export async function fetchPrivateUnread(
+  reader_id: string,
+  reader_account_type: string
+): Promise<PrivateUnread> {
+  const params = new URLSearchParams({ reader_id, reader_account_type });
+  const res = await fetch(`${BASE_URL}/chat/private_unread?${params.toString()}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Failed to fetch private unread");
   return res.json();
 }

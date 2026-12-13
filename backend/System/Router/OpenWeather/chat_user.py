@@ -96,22 +96,24 @@ async def get_chat_users(
             f.friend_name = personal.full_name
             db.add(f)
             dirty = True
-
+        rows = (await db.scalars(
+            select(ChatOnlineUser).where((ChatOnlineUser.gmail == f.friend_gmail) & (func.lower(ChatOnlineUser.account_type) == f.friend_account_type.lower()))
+        )).all()
         result.append({
             "user_id": f.friend_id,
             "user_name": current_name,
             "profile": personal.profile if personal and personal.profile else "",
             "gmail": f.friend_gmail,
+            "is_online": (r.is_online if (r.is_online == True) else False 
+                          for r in rows),
             "account_type": f.friend_account_type,
             "offset": int(personal.offset or 0) if personal else 0,   # ✅
             "utc": personal.utc if personal else ""
-       
         
         })
 
     if dirty:
         await db.commit()
-
     return result
 
 @router.get("/online_user")
@@ -120,15 +122,15 @@ async def online_users(
     account_type: str,
     db: AsyncSession = Depends(get_session),
 ):
-    acc_norm = account_type.strip().lower()
-    gmail_norm = gmail.strip().lower()
+    acc_norm = (account_type or "").strip().lower()
+    gmail_norm = (gmail or "").strip().lower()
 
-    # ✅ online count → រាប់តែ row ដែល is_online = True
+    # ✅ រាល់ row ដែល is_online = True
     rows = (await db.scalars(
         select(ChatOnlineUser).where(ChatOnlineUser.is_online == True)
     )).all()
 
-    # ✅ each user → រកតាម gmail + account_type (prevent duplication)
+    # ✅ each_user = ខ្លួនឯង (សម្រាប់ frontend ដឹងថាខ្លួនឯង online)
     each_user = (await db.scalars(
         select(ChatOnlineUser).where(
             (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
@@ -136,21 +138,24 @@ async def online_users(
         )
     )).first()
 
-    if each_user:
-        each_user_list = [{
+    return {
+        "online_counted": len(rows),
+        "each_user_online": [{
             "user_id": each_user.user_id,
             "gmail": each_user.gmail,
             "account_type": each_user.account_type,
             "is_online": bool(each_user.is_online),
-        }]
-    else:
-        each_user_list = []
-
-    return {
-        "online_counted": len(rows),
-        "each_user_online": each_user_list,
+        }] if each_user else [],
+        "online_users": [
+            {
+                "user_id": r.user_id,
+                "gmail": r.gmail,
+                "account_type": r.account_type,
+                "is_online": bool(r.is_online),
+            }
+            for r in rows
+        ],
     }
-
 
 
 @router.patch("/mute")
@@ -789,16 +794,54 @@ async def _resolve_user_profile(db, sender_id: str,account_type:str) -> str:
     return personal.profile if personal and personal.profile else ""
 
 @router.get("/public_history")
-async def public_history(reader_id: str, reader_account_type:str,db: AsyncSession = Depends(get_session)):
+async def public_history(
+    reader_id: str,
+    reader_account_type: str,
+    db: AsyncSession = Depends(get_session),
+):
     rows = (await db.scalars(
         select(ChatMessage)
         .where(ChatMessage.message_type == "public")
         .order_by(ChatMessage.id)
     )).all()
 
-    if rows:
-        # fetch existing read rows for this reader
-        ids = [r.id for r in rows]
+    # ✅ ប្រកាសអថេរទាំងអស់នៅខាងក្រៅ (default values)
+    already_read: set[int] = set()
+    read_by_others: set[int] = set()
+
+    if not rows:
+        return []   # ✅ គ្មានសារ → return list ទទេ
+
+    ids = [r.id for r in rows]
+
+    # ✅ រកសារដែល reader អានរួច
+    existing = (await db.scalars(
+        select(PublicMessageRead).where(
+            PublicMessageRead.reader_id == reader_id,
+            func.lower(PublicMessageRead.reader_account_type) == reader_account_type.lower(),
+            PublicMessageRead.message_id.in_(ids),
+        )
+    )).all()
+    already_read = {e.message_id for e in existing}
+
+    # ✅ បង្កើត row សម្រាប់សារដែល reader មិនទាន់អាន (មិនរាប់សារខ្លួនឯង)
+    new_rows: list[PublicMessageRead] = []
+    for r in rows:
+        if str(r.sender_id) == str(reader_id):
+            continue
+        if r.id in already_read:
+            continue
+        new_rows.append(PublicMessageRead(
+            message_id=r.id,
+            reader_id=reader_id,
+            reader_account_type=reader_account_type,
+        ))
+
+    if new_rows:
+        db.add_all(new_rows)
+        await db.commit()
+
+        # ✅ re-read after inserts
         existing = (await db.scalars(
             select(PublicMessageRead).where(
                 PublicMessageRead.reader_id == reader_id,
@@ -808,75 +851,63 @@ async def public_history(reader_id: str, reader_account_type:str,db: AsyncSessio
         )).all()
         already_read = {e.message_id for e in existing}
 
-        # insert read rows for messages the reader hasn't seen yet
-        new_rows = []
-        for r in rows:
-            if r.sender_id == reader_id:          # ignore own messages
-                continue
-            if r.id in already_read:
-                continue
-            new_rows.append(PublicMessageRead(message_id=r.id, reader_id=reader_id,reader_account_type= reader_account_type))
-
-        if new_rows:
-            db.add_all(new_rows)
-            await db.commit()
-
-        # re-read the set after inserts
-        existing = (await db.scalars(
-            select(PublicMessageRead).where(
-                PublicMessageRead.reader_id == reader_id,
-                 func.lower(PublicMessageRead.reader_account_type) ==  reader_account_type.lower(),
-                PublicMessageRead.message_id.in_(ids),
-            )
-        )).all()
-        already_read = {e.message_id for e in existing}
-    else:
-        already_read = set()
-    offset_user = await _resolve_offset_user(db, r.sender_id, r.sender_account_type)
-    try:
-        sent_utc = datetime.fromisoformat(r.created_at_iso)
-        if sent_utc.tzinfo is None:
-            sent_utc = sent_utc.replace(tzinfo=timezone.utc)
-        tz = timezone(timedelta(seconds=int(offset_user or 0)))
-        local_time_str = sent_utc.astimezone(tz).strftime("%d %b %Y (%I:%M %p)")
-    except Exception:
-        local_time_str = r.created_at or ""
-        
-    utc_user = await _resolve_utc(db,r.sender_id,r.sender_account_type)
+    # ✅ រកសារខ្លួនឯងដែលមានអ្នកផ្សេងអាន (bulk query)
     own_ids = [r.id for r in rows if str(r.sender_id) == str(reader_id)]
-    read_by_others = set()
     if own_ids:
         other_reads = (await db.scalars(
             select(PublicMessageRead).where(
                 PublicMessageRead.message_id.in_(own_ids),
-                PublicMessageRead.reader_id != str(reader_id),   # ✅ អ្នកផ្សេង
-                func.lower(PublicMessageRead.reader_account_type) != reader_account_type.lower()
+                PublicMessageRead.reader_id != str(reader_id),
+                func.lower(PublicMessageRead.reader_account_type) != reader_account_type.lower(),
             )
         )).all()
         read_by_others = {o.message_id for o in other_reads}
-    return [
-        {
+
+    # ✅ build result — គណនា offset/utc/local_time ក្នុង loop
+    result = []
+    for r in rows:
+        offset_user = await _resolve_offset_user(db, r.sender_id, r.sender_account_type)
+        utc_user = await _resolve_utc(db, r.sender_id, r.sender_account_type)
+
+        try:
+            sent_utc = datetime.fromisoformat(r.created_at_iso) if r.created_at_iso else None
+            if sent_utc is None:
+                local_time_str = r.created_at or ""
+            else:
+                if sent_utc.tzinfo is None:
+                    sent_utc = sent_utc.replace(tzinfo=timezone.utc)
+                tz = timezone(timedelta(seconds=int(offset_user or 0)))
+                local_time_str = sent_utc.astimezone(tz).strftime("%d %b %Y (%I:%M %p)")
+        except Exception:
+            local_time_str = r.created_at or ""
+
+        sender_name = await _resolve_user_name(db, r.sender_id, r.sender_account_type)
+        sender_profile = await _resolve_user_profile(db, r.sender_id, r.sender_account_type)
+
+        # ✅ is_read ត្រឹមត្រូវ
+        if str(r.sender_id) == str(reader_id):
+            is_read_flag = r.id in read_by_others
+        else:
+            is_read_flag = r.id in already_read
+
+        result.append({
             "id": r.id,
             "sender_id": r.sender_id,
-            "sender_name": await _resolve_user_name(db, r.sender_id,r.sender_account_type) if await _resolve_user_name(db, r.sender_id,r.sender_account_type) else r.sender_name,
+            "sender_name": sender_name if sender_name else r.sender_name,
             "content": r.content,
             "created_at": r.created_at,
-            "created_at_iso":r.created_at_iso,
-            "sender_profile": await _resolve_user_profile(db, r.sender_id,r.sender_account_type) if await _resolve_user_profile(db, r.sender_id,r.sender_account_type) else  r.sender_profile,
+            "created_at_iso": r.created_at_iso,
+            "sender_profile": sender_profile if sender_profile else r.sender_profile,
             "sender_account_type": r.sender_account_type,
             "sender_gmail": r.sender_gmail,
-            "local_time":local_time_str,
-            "utc":utc_user,
-            "offset": int(offset_user or 0),   
-            "is_read": (
-                        (r.id in read_by_others) if str(r.sender_id) == str(reader_id)
-                        else (r.id in already_read)
-                    ),
+            "local_time": local_time_str,
+            "utc": utc_user or "",
+            "offset": int(offset_user or 0),
+            "is_read": is_read_flag,
             "message_type": r.message_type,
-        }
-        for r in rows
-        
-    ]
+        })
+
+    return result
 
 # user public muted
 @router.get("/public_mute")
@@ -1131,3 +1162,63 @@ async def toggle_online(
     await db.commit()
 
     return {"ok": True, "is_online": bool(row.is_online)}
+
+@router.get("/public_unread")
+async def public_unread(
+    reader_id: str,
+    reader_account_type: str,
+    db: AsyncSession = Depends(get_session),
+):
+    reader_id_str = str(reader_id)
+    acc_norm = (reader_account_type or "").strip().lower()
+
+    # សារ public ទាំងអស់ (មិនរាប់សារខ្លួនឯង)
+    public_msgs = (await db.scalars(
+        select(ChatMessage.id).where(
+            ChatMessage.message_type == "public",
+            ChatMessage.sender_id != reader_id_str,
+        )
+    )).all()
+
+    if not public_msgs:
+        return {"count": 0}
+
+    # សារដែល reader អានរួច
+    read_rows = (await db.scalars(
+        select(PublicMessageRead.message_id).where(
+            PublicMessageRead.reader_id == reader_id_str,
+            func.lower(PublicMessageRead.reader_account_type) == acc_norm,
+            PublicMessageRead.message_id.in_(public_msgs),
+        )
+    )).all()
+
+    read_set = set(read_rows)
+    unread_count = sum(1 for mid in public_msgs if mid not in read_set)
+
+    return {"count": unread_count}
+
+@router.get("/private_unread")
+async def private_unread(
+    reader_id: str,
+    reader_account_type: str,
+    db: AsyncSession = Depends(get_session),
+):
+    reader_id_str = str(reader_id)
+    acc_norm = (reader_account_type or "").strip().lower()
+
+    rows = (await db.scalars(
+        select(ChatMessage).where(
+            ChatMessage.message_type == "private",
+            ChatMessage.receiver_id == reader_id_str,
+            func.lower(ChatMessage.receiver_account_type) == acc_norm,
+            ChatMessage.is_read.is_(False),
+        )
+    )).all()
+
+    # Group by sender
+    counts: dict[str, int] = {}
+    for r in rows:
+        key = f"{r.sender_id}_{(r.sender_account_type or '').lower()}"
+        counts[key] = counts.get(key, 0) + 1
+
+    return {"counts": counts}

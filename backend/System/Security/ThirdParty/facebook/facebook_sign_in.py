@@ -1,4 +1,4 @@
-import os
+import os,random,string
 from fastapi import APIRouter, Depends, HTTPException, status
 from datetime import datetime, timezone
 from pydantic import BaseModel, EmailStr
@@ -49,6 +49,14 @@ class FacebookSchemaResponse(BaseModel):
     token_type: str = "Bearer"
 
     user_info: FacebookSchema
+# generate gmail if it's empty
+def generate_random_email(name_length=4):
+    # Pick random letters and capitalize the first one -> e.g., "Yuth"
+    name = ''.join(random.choices(string.ascii_lowercase, k=name_length)).capitalize()
+    
+    number = random.randint(10, 99)
+    
+    return f"{name}{number}@gmail.com"
 
 @router.post("/Facebook_signin", response_model=FacebookSchemaResponse)
 async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
@@ -65,7 +73,7 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
                 )
             
             fb_data = response.json()
-            email = fb_data.get("email") or "example@gmail.com"
+            email = fb_data.get("email") or generate_random_email(4)
             name = fb_data.get("name", "Facebook User")
             profile = fb_data["picture"].get("url","")
 
