@@ -143,7 +143,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             <label  className = "mb-5 text-cyan-400  w-35 border-b-2 pb-0.5 flex">
              <span className = "animate-[spin_1.5s_linear_infinite] mr-2">☀</span> 
                Credit Music to:</label>
-            <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 flex w-25 ">
+            <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 text-nowrap flex w-25 ">
               <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
               Pop Music:</label>
             <ul className="mt-2 ">
@@ -187,7 +187,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                 </a>
               </li>
             </ul>
-            <label className = "relative left-3 text-cyan-400 border-b-2 pb-0.5 flex w-35">
+            <label className = "relative left-3 text-cyan-400  text-nowrap border-b-2 pb-0.5 flex w-35">
               <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
                Japanese Music:</label>
             <ul className="mt-2">
@@ -208,7 +208,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                   </li>
                   
               </ul>
-              <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 flex w-33">
+              <label className ="relative left-3 text-cyan-400 border-b-2   text-nowrap pb-0.5 flex w-33">
                  <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
                  Another Music:</label>
                <ul className="mt-2">

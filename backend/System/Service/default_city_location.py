@@ -18,6 +18,11 @@ class LocationSchema(BaseModel):
 class DefaultLocationResponse(BaseModel):
     location: LocationSchema
 
+
+from fastapi import Request
+
+
+    
 @router.get("/default_location", response_model=DefaultLocationResponse)
 async def get_default_location(request: Request,db: Annotated[AsyncSession,Depends(get_session)],gmail:str,account_type:str):
     #   for open weather 
@@ -32,6 +37,7 @@ async def get_default_location(request: Request,db: Annotated[AsyncSession,Depen
     offset_user = 0
     utc_user= ""
     forwarded_for = request.headers.get("X-Forwarded-For")
+    print("Network:",forwarded_for)
     if forwarded_for:
         user_ip = forwarded_for.split(",")[0].strip()
     else:
@@ -48,7 +54,7 @@ async def get_default_location(request: Request,db: Annotated[AsyncSession,Depen
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 res = await client.get(f"https://ipwho.is/")
-                
+                print("Network of response:",res)
                 if res.status_code == status.HTTP_200_OK:
                     data = res.json()
                     if data.get("success"):
@@ -67,7 +73,6 @@ async def get_default_location(request: Request,db: Annotated[AsyncSession,Depen
         try:
             async with httpx.AsyncClient() as client:
                 res = await client.get(f"https://ipwho.is/{user_ip}")
-                
                 if res.status_code == status.HTTP_200_OK:
                     data = res.json()
                     if data.get("success"):

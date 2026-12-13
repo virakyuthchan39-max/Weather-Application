@@ -46,9 +46,9 @@ IS_PROD = APP_ENV in ("production", "prod")
 app = FastAPI(
     title="Weather Application ~ Organization/Operation",
     lifespan=lifespan,
-    docs_url=None if IS_PROD else "/docs",
-    redoc_url=None if IS_PROD else "/redoc",
-    openapi_url=None if IS_PROD else "/openapi.json",
+    # docs_url=None if IS_PROD else "/docs",
+    # redoc_url=None if IS_PROD else "/redoc",
+    # openapi_url=None if IS_PROD else "/openapi.json",
 )
 # កំណត់ Domain ដែលត្រូវបានអនុញ្ញាតឱ្យហៅ API (CORS)
 origins = [
@@ -94,5 +94,19 @@ async def health_check():
         "message": "Server is awake and running smoothly!"
     }
     
+from fastapi import Request
+
+@app.get("/debug-headers")
+async def debug_headers(request: Request):
+    
+    xff = request.headers.get("x-forwarded-for")
+    cf_ip = request.headers.get("cf-connecting-ip")
+    client_ip = (xff.split(",")[0].strip() if xff else None) or cf_ip or (request.client.host if request.client else None)
+    return {
+        "client_ip": client_ip,
+        "x_forwarded_for": xff,
+        "cf_connecting_ip": cf_ip,
+    }
+        
 if __name__ == "__main__":
     run(app, host="0.0.0.0", port=8000)
