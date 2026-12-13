@@ -75,10 +75,11 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
 };
   
 
-  const API_KEY = import.meta.env.VITE_OPEN_WEATHER_API_KEY ; 
-   const rainUrl = `https://tile.openweathermap.org/map/rain_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
-   const snowUrl = `https://tile.openweathermap.org/map/snow_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
-   console.log(API_KEY)
+  // const API_KEY = import.meta.env.VITE_OPEN_WEATHER_API_KEY ; 
+  const API_KEY = "2f30b8a7d434265c1ddae4776d42d967"
+  const rainUrl = `https://tile.openweathermap.org/map/rain_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
+  const snowUrl = `https://tile.openweathermap.org/map/snow_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
+
   return (
     <>
       {(weather?.location.city !== undefined) ? (

@@ -100,7 +100,7 @@ async def Delete_User(
     )).first()
     final_query_public = (await db.scalars(
             select(ChatUserPublic).where(
-                (ChatUserPublic.owner_id ==  user_id) &
+                (ChatUserPublic.owner_id ==  str(user_id)) &
                 (func.lower(ChatUserPublic.owner_account_type) == acc_norm)
             )
         )).first()
