@@ -63,7 +63,7 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
     try:
     
         async with httpx.AsyncClient() as client:
-            graph_url = f"https://graph.facebook.com/v21.0/me?fields=id,name,email,picture.type(large)&access_token={payload.token}"
+            graph_url = f"https://graph.facebook.com/v26.0/me?fields=id,name,email,picture&access_token={payload.token}"
             response = await client.get(graph_url)
             
             if response.status_code != status.HTTP_200_OK:
@@ -94,7 +94,7 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
             # បើមិនទាន់មាន ធ្វើការ Register ใหม่อัตโนมัติ
             user = FacebookSignIn(
                 username=str(name).title(),
-                gmail=email,
+                gmail=email.lower(),
                 is_active=True,
                 role="user",
                 profile=profile,

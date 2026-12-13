@@ -300,6 +300,8 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
       };
 
       load();
+      const intervalLastPublic = setInterval(load,2000)
+      return (clearInterval(intervalLastPublic))
     }, [isOpen, currentUserId,userAccountType]);
   // Auto-scroll
   useEffect(() => {
@@ -812,13 +814,36 @@ useEffect(() => {
       console.error("Failed to fetch online users:", error);
     }
   };
-
   handleOnlineUser();
+  const handleLastChat = async () =>{
+    try{
+      const otherUser = chatUsers.find(
+      (u) => u.user_id === receiverId && u.account_type === receiverAccountType
+    );
+      const res = await fetchLastChatUser(currentUserId, otherUser?.user_id ?? "", userAccountType, otherUser?.account_type ?? "")
+      setLastChatMap((prev) => ({
+        ...prev,
+        [mutedKey(otherUser?.user_id ?? "",otherUser?.account_type ?? "")]: {
+          message: res.last_message || "",
+          at: res.last_message_at || "",
+          created_at_iso: res.last_message_at || "",
+          offset: otherUser?.offset ?? 0,                        
+          sender_id: res.last_sender_id || "",
+          is_read: res.is_read === true,
+        },
+      }));
+    }catch(err){
+    console.error("Cannot auto fetch last chat user!",err)
+  }
+  }
+  handleLastChat()
   const intervalId = setInterval(handleOnlineUser, 2000);
+  const intervalLastChat = setInterval(handleLastChat,2000)
 
   return () => {
     isMounted = false;
     clearInterval(intervalId);
+     clearInterval(intervalLastChat)
   };
 }, [isOpen, userGmail, userAccountType]);
  // set datetime format in chat

@@ -122,9 +122,6 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             <li><span className = "text-red-600 font-extrabold">Warning: </span>Your Data will vanish during the deleting execution</li>
           </ul>
         </section>
-
-
-      
         <section className="mb-6">
           <h3 className="text-xl font-bold mb-2 text-nowrap flex w-45 border-b-2 pb-2">Copyright Music 
               <img
@@ -140,7 +137,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
             it removed, please contact the developer through the feedback form.
           </p>
           <nav className = "pl-1"> 
-            <label  className = "mb-5 text-cyan-400  w-35 border-b-2 pb-0.5 flex">
+            <label  className = "mb-5 text-nowrap text-cyan-400  w-35 border-b-2 pb-0.5 flex">
              <span className = "animate-[spin_1.5s_linear_infinite] mr-2">☀</span> 
                Credit Music to:</label>
             <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 text-nowrap flex w-25 ">
@@ -280,7 +277,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                   `}
               />
               </picture>
-              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:-left-15 max-[400px]:-left-5">Thank you for visiting ❤️</span>
+              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:-left-18 max-[400px]:-left-5">Thank you for visiting ❤️</span>
           </p>     
         </div>
       </div> 

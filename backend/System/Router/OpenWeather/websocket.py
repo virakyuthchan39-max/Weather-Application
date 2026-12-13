@@ -97,7 +97,7 @@ async def _register_online(db: AsyncSession, user_id: str, user_name: str,
             # fallback: រកតាម (user_id, account_type)
             added = (await db.scalars(
                 select(ChatAddedUser).where(
-                    (ChatAddedUser.gmail == gmail_norm) &
+                    (func.lower(ChatAddedUser.gmail) == gmail_norm) &
                     (func.lower(ChatAddedUser.account_type) == acc_norm)
                 )
             )).first()
@@ -126,7 +126,7 @@ async def _register_online(db: AsyncSession, user_id: str, user_name: str,
         # ✅ រក ChatOnlineUser តាម (user_id, account_type)
         online = (await db.scalars(
             select(ChatOnlineUser).where(
-                (ChatOnlineUser.gmail == gmail_norm) &
+                (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
                 (func.lower(ChatOnlineUser.account_type) == acc_norm)
             )
         )).first()
