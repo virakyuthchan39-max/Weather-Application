@@ -21,18 +21,19 @@ def _now_iso() -> str:
 
 
 class OutgoingMessage(BaseModel):
-    id: Optional[int] = None          # ✅ បន្ថែម (DB id ពេល save)
+    id: Optional[int] = None
     type: str
     sender: str
-    receiver: Optional[str] = None
-    receiver_account_type: Optional[str] = None
-    content: str
-    timestamp: str
-    created_at_iso: str = ""          # ✅ បន្ថែម
     sender_name: str = ""
     sender_profile: str = ""
     sender_account_type: str = "Regular"
     sender_gmail: str = ""
+    receiver: Optional[str] = None
+    receiver_account_type: Optional[str] = None
+    receiver_name: Optional[str] = None            # ✅ បន្ថែម
+    content: str
+    timestamp: str
+    created_at_iso: str = ""
     is_read: bool = False
     offset: int = 0
     utc: str = ""
@@ -46,6 +47,7 @@ def _make_payload(
     sender_account_type: str = "",
     sender_name: str = "Unknown",
     sender_gmail: str = "",
+    receiver_name: str = "",
     is_read: bool = False,
     receiver: Optional[str] = None,
     receiver_account_type: Optional[str] = None,
@@ -59,6 +61,7 @@ def _make_payload(
         sender=sender,
         receiver=receiver,
         receiver_account_type=receiver_account_type,
+        receiver_name=receiver_name,
         content=content,
         sender_name=sender_name,
         timestamp=_now_display(),
@@ -147,7 +150,7 @@ class ConnectionManager:
                 async with self._lock:
                     self.active_connections.pop(receiver_key, None)
 
-        if sender_id == receiver_id and sender_ws is not None:
+        if sender_ws is not None:
             try:
                 await sender_ws.send_json(message)
             except Exception:
@@ -158,8 +161,8 @@ class ConnectionManager:
     async def _broadcast_online_users(self) -> None:
         async with self._lock:
             keys = sorted(self.active_connections.keys())
-        payload = _make_payload(
-            "system", "server", json.dumps({"online_users": keys})
-        )
-        payload["kind"] = "online_users"
+        payload = {
+            "kind": "online_users",
+            "online_users": keys,
+        }
         await self.broadcast(payload)   

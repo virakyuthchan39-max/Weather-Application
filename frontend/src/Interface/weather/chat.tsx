@@ -154,31 +154,34 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
   }, [isOpen,chatType]);
 
   // active user online if they click chat button
-  useEffect(() => {
-  let cancelled = false;
+ useEffect(() => {
+    let cancelled = false;
 
-  const syncOnline = async () => {
-    try {
-      // isOpen = true → is_online = true; isOpen = false → is_online = false
-      await toggleOnline(userGmail, userAccountType, isOpen);
-      if (cancelled) return;
-
-      // ✅ refresh online count + each_user_online
-      const res = await onlineUser(userGmail, userAccountType);
-      if (!cancelled && res?.online_counted !== undefined) {
-        setOnlineCount(res.online_counted);
+    const syncOnline = async (online: boolean) => {
+      try {
+        await toggleOnline(userGmail, userAccountType, online);
+        if (cancelled) return;
+        const res = await onlineUser(userGmail, userAccountType);
+        if (!cancelled && res?.online_counted !== undefined) {
+          setOnlineCount(res.online_counted);
+        }
+      } catch (err) {
+        if (!cancelled) console.error("Failed to toggle online:", err);
       }
-    } catch (err) {
-      if (!cancelled) console.error("Failed to toggle online:", err);
+    };
+
+    if (isOpen) {
+      syncOnline(true);
     }
-  };
 
-  syncOnline();
-
-  return () => {
-    cancelled = true;
-  };
-}, [isOpen, userGmail, userAccountType]);
+    return () => {
+      cancelled = true;
+      if (isOpen) {
+        // ហៅដោយមិនរង់ចាំ → បិទ online នៅពេល unmount
+        toggleOnline(userGmail, userAccountType, false).catch(() => {});
+      }
+    };
+  }, [isOpen, userGmail, userAccountType]);
 
   const currentChatUser = chatUsers.find((u) => u.user_id === receiverId && u.account_type === receiverAccountType);
   const muteStateRef = useRef<{ friends: Record<string, boolean>; publicMuted: boolean }>({
@@ -463,25 +466,25 @@ const sendMessage = async (e: React.SubmitEvent) => {
     // ✅ optimistic add ទៅ messages
     const nowIso = new Date().toISOString();
     const currentUser = chatUsers.find((u) => (u.gmail.toLowerCase() === userGmail.toLowerCase()) && u.account_type.toLowerCase() === userAccountType.toLowerCase())
-    const tempMsg: ChatMessage = {
-      id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      sender_id: currentUserId.toString(),
-      sender_name: currentUser?.user_name || "",
-      receiver_id: null,
-      receiver_account_type: null,
-      content: trimmed,
-      created_at: nowIso,
-      created_at_iso: nowIso,
-      offset: userOffset ?? 0,
-      utc: "",
-      message_type: "public",
-      sender_profile: userProfile,
-      sender_account_type: userAccountType,
-      sender_gmail: userGmail,
-      is_read: false,
-      isSystem: false,
-      local_time: "",
-    };
+   const tempMsg: ChatMessage = {
+        id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        sender_id: currentUserId.toString(),
+        sender_name: currentUser?.user_name || userGmail,  // ← fallback
+        receiver_id: null,
+        receiver_account_type: null,
+        content: trimmed,
+        created_at: nowIso,
+        created_at_iso: nowIso,
+        offset: userOffset ?? 0,
+        utc: "",
+        message_type: "public",
+        sender_profile: userProfile,
+        sender_account_type: userAccountType,  // ← ត្រូវតែមាន
+        sender_gmail: userGmail,
+        is_read: false,
+        isSystem: false,
+        local_time: "",
+      };
     setMessages((prev) => [...prev, tempMsg]);
 
     setNewMessage('');
@@ -1542,7 +1545,7 @@ const handleClearHistory = async () => {
                   alt="System"
                 />
                 )}
-                 {msg.sender_id === currentUserId  && msg.sender_gmail.toLowerCase() === userGmail.toLowerCase() ? (
+                 {isMine && msg.sender_id === currentUserId ? (
                             <span className="relative top-7.5 w-4 h-4">
                                 <img
                                 src="/Icon/weather icon/feature/isMine.svg"

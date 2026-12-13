@@ -29,7 +29,7 @@ async def _save_message(db: AsyncSession, data: dict) -> None:
         message_type="private" if data.get("receiver") else "public",
         created_at=data["timestamp"],
         created_at_iso=datetime.now(timezone.utc).isoformat(),   # ✅ ប្រើ classmethod
-        sender_account_type=data.get("sender_account_type", "Regular"),
+        sender_account_type=data.get("sender_account_type") or "Regular",
         sender_profile=data.get("sender_profile") or "",
         sender_gmail=data.get("sender_gmail") or "",
         is_read=data.get("is_read") or False
@@ -47,7 +47,7 @@ async def _save_message(db: AsyncSession, data: dict) -> None:
 
 async def _ensure_thread(db: AsyncSession, a_id: str, b_id: str,a_name: str, b_name: str,a_account_type: str = "", 
     b_account_type: str = "") -> None:
-    pair = f"{min(a_id, b_id)}_{max(a_id, b_id)}"
+    pair = f"{min(a_id, b_id)}_{a_account_type.lower()}_{max(a_id, b_id)}_{b_account_type.lower()}"
     existing = (await db.scalars(
         select(ChatPrivateThread).where(ChatPrivateThread.pair_key == pair)
     )).first()
@@ -125,26 +125,16 @@ async def _register_online(db: AsyncSession, user_id: str, user_name: str,
 
         # ✅ រក ChatOnlineUser តាម (user_id, account_type)
         online = (await db.scalars(
-            select(ChatOnlineUser).where(
-                (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
-                (func.lower(ChatOnlineUser.account_type) == acc_norm)
-            )
-        )).first()
-      
-        if not online:
-            db.add(ChatOnlineUser(
-                user_id=user_id,
-                user_name=user_name_query.full_name if user_name_query else user_name,
-                account_type=account_type,
-                gmail=gmail,
-                is_online=True,
-            ))
-    
-        else:
+    select(ChatOnlineUser).where(
+        (func.lower(ChatOnlineUser.gmail) == gmail.lower()) &
+        (func.lower(ChatOnlineUser.account_type) == acc_norm)
+    ))).first()
+        if online:
+            online.is_online = False
             online.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
-            online.is_online = True
             db.add(online)
-        await db.commit()
+            await db.commit()
+        return True
     except IntegrityError:
         await db.rollback()
 
@@ -215,9 +205,9 @@ async def websocket_endpoint(
     account_type: str = "Regular",
     gmail: str = "",
 ):
-    await manager.connect(websocket, user_id, account_type)
     async with AsyncSessionLocal() as db:
         await _register_online(db, user_id, user_name, gmail, account_type)
+        await manager.connect(websocket, user_id, account_type)
         sender_profile = await _resolve_profile(db, gmail, account_type)
         sender_offset = await _resolve_offset(db, gmail, account_type)   # ✅
         sender_utc = await _resolve_utc(db, gmail, account_type)         # ✅
@@ -233,14 +223,14 @@ async def websocket_endpoint(
                     sender_name=user_name,
                     content=data["content"],
                     receiver=data.get("receiver"),
+                    receiver_name=data.get("receiver_name", ""),       # ✅ បន្ថែម
                     sender_profile=sender_profile,
                     sender_account_type=account_type,
                     receiver_account_type=data.get("receiver_account_type"),
                     sender_gmail=gmail,
                     is_read=data.get("is_read", False),
-                    offset=sender_offset,   
-                    utc=sender_utc,        
-    
+                    offset=sender_offset,
+                    utc=sender_utc,
                 )
                 
                 msg_id = await _save_message(db, payload)      # ✅ ទទួល id
@@ -287,7 +277,6 @@ async def websocket_endpoint(
             except Exception:
                 pass
         finally:
-            if manager.active_connections.get(manager._key(user_id, account_type)) is websocket:
-                should_close = await _unregister_online(db,gmail, user_id, account_type)
+                should_close = await _unregister_online(db, gmail, user_id, account_type)
                 if should_close:
                     await manager.disconnect(user_id, account_type)

@@ -1,3 +1,4 @@
+import { playAnimeClick } from "../../sound_effect";
 const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
 
 export interface ChatPayload {
@@ -49,30 +50,41 @@ export function createChatSocket(
    
   socket.onmessage = (event) => {
   let payload: any;
-  try { payload = JSON.parse(event.data); } catch { return; }
+  try {
+    payload = JSON.parse(event.data);
+  } catch {
+    console.warn("[chat] non-JSON frame", event.data);
+    return;
+  }
+
+  // skip online_users envelope
   if (payload.kind === "online_users") return;
 
   const incoming: ChatMessage = {
-    id: payload.id != null
-      ? `db-${payload.id}`
-      : `temp-${payload.created_at_iso ?? payload.timestamp ?? Date.now()}-${payload.sender}-${Math.random().toString(36).slice(2, 8)}`,   // ✅ fallback unique
-    sender_id: payload.sender,
-    sender_name: payload.sender_name || payload.sender,
+    id: payload.id
+      ? `${payload.id}`
+      : `${payload.timestamp}-${payload.sender}-${Math.random().toString(36).slice(2, 8)}`,
+    sender_id: String(payload.sender ?? ""),
+    sender_name: payload.sender_name ?? payload.sender ?? "Unknown",   // ✅
     receiver_id: payload.receiver ?? null,
-    receiver_account_type: payload.receiver_account_type ?? null,
-    content: payload.content,
-    created_at: payload.timestamp ?? "",
-    created_at_iso: payload.created_at_iso ?? payload.timestamp ?? new Date().toISOString(),   // ✅ fallback ISO
-    offset: payload.offset ?? 0,
-    utc: payload.utc ?? "",
-    sender_profile: payload.sender_profile,
-    sender_account_type: payload.sender_account_type ?? "",
-    sender_gmail: payload.sender_gmail ?? "",
-    is_read: payload.is_read ?? false,
+    receiver_account_type: payload.receiver_account_type ?? null,       // ✅
+    content: payload.content ?? "",
+    created_at: payload.timestamp ?? new Date().toISOString(),          // ✅
+    created_at_iso: payload.created_at_iso ?? new Date().toISOString(), // ✅
+    sender_account_type: payload.sender_account_type ?? "Regular",      // ✅
+    sender_gmail: payload.sender_gmail ?? "",                          // ✅
+    sender_profile: payload.sender_profile ?? "",                      // ✅
+    is_read: payload.is_read === true,                                 // ✅
+    offset: payload.offset ?? 0,                                       // ✅
+    utc: payload.utc ?? "",                                            // ✅
+    message_type: payload.type === "private" ? "private" : "public",   // ✅
     isSystem: payload.type === "system",
-    local_time: payload.local_time ?? "",
-    message_type: payload.type === "private" ? "private" : payload.type === "public" ? "public" : undefined,
+    local_time: payload.local_time ?? ""
   };
+
+  if (payload.sender !== userId) {
+    try { playAnimeClick(); } catch {}
+  }
   onMessage(incoming);
 };
 

@@ -1133,35 +1133,41 @@ async def online_status(gmail: str, account_type: str,
         "is_active": bool(added.is_active),
     }
 
-class ToggleOnlineRequest(BaseModel):
-    gmail: str
-    account_type: str
-    is_online: bool
 
 @router.patch("/toggle_online")
 async def toggle_online(
-    data: ToggleOnlineRequest,
+    gmail: str,
+    account_type: str,
+    is_online: bool,
+    user_id: str,
     db: AsyncSession = Depends(get_session),
 ):
-    acc_norm = data.account_type.strip().lower()
-    gmail_norm = data.gmail.strip().lower()
+    gmail_norm = (gmail or "").strip().lower()
+    acc_norm = (account_type or "").strip().lower()
 
-    row = (await db.scalars(
+    # រក row ដែលមានស្រាប់
+    existing = (await db.scalars(
         select(ChatOnlineUser).where(
             (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
             (func.lower(ChatOnlineUser.account_type) == acc_norm)
         )
     )).first()
 
-    if not row:
-        raise HTTPException(404, "Online user not found")
+    if existing:
+        existing.is_online = is_online
+        existing.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+        db.add(existing)
+    else:
+        db.add(ChatOnlineUser(
+            gmail=gmail,
+            account_type=account_type,
+            user_id=user_id,  # ← ត្រូវការ user_id ពី query
+            is_online=is_online,
+            last_seen=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
+        ))
 
-    row.is_online = data.is_online
-    row.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
-    db.add(row)
     await db.commit()
-
-    return {"ok": True, "is_online": bool(row.is_online)}
+    return {"ok": True, "is_online": is_online}
 
 @router.get("/public_unread")
 async def public_unread(
