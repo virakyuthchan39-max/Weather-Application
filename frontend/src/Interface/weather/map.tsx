@@ -75,8 +75,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
 };
   
 
-  // const API_KEY = import.meta.env.VITE_OPEN_WEATHER_API_KEY ; 
-  const API_KEY = "2f30b8a7d434265c1ddae4776d42d967"
+  const API_KEY = "2f30b8a7d434265c1ddae4776d42d967" // public API KEY
   const rainUrl = `https://tile.openweathermap.org/map/rain_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
   const snowUrl = `https://tile.openweathermap.org/map/snow_new/{z}/{x}/{y}.png?appid=${API_KEY}`;
 
@@ -101,7 +100,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           </span>
         
           {/* ✅ Leaflet Map */}
-          <div className="w-110 h-50 absolute right-6 top-45 opacity-80 rounded-2xl overflow-hidden
+          <div className="w-110 h-50 absolute right-6 top-45  rounded-2xl overflow-hidden
             max-[900px]:w-90 max-[900px]:h-60
             max-[800px]:w-90 max-[800px]:h-50 max-[800px]:right-25
             max-[700px]:right-15 max-[700px]:w-100

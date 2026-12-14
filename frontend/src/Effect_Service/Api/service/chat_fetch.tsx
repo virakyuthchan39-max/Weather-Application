@@ -7,6 +7,7 @@ export interface ChatPayload {
   sender_name: string;
   receiver?: string | null;
   receiver_account_type?: string | null;
+  receiver_name?: string | null;     
   content: string;
   timestamp?: string;
 }
@@ -27,6 +28,7 @@ export interface ChatMessage {
   sender_gmail: string;
   is_read: boolean;
   isSystem?: boolean;
+  receiver_name: string | null
   local_time: string;       
   message_type?:"public" | "private";     
 }
@@ -67,6 +69,7 @@ export function createChatSocket(
     sender_id: String(payload.sender ?? ""),
     sender_name: payload.sender_name ?? payload.sender ?? "Unknown",   // ✅
     receiver_id: payload.receiver ?? null,
+    receiver_name: payload.recevier_name ?? null,
     receiver_account_type: payload.receiver_account_type ?? null,       // ✅
     content: payload.content ?? "",
     created_at: payload.timestamp ?? new Date().toISOString(),          // ✅
@@ -77,7 +80,7 @@ export function createChatSocket(
     is_read: payload.is_read === true,                                 // ✅
     offset: payload.offset ?? 0,                                       // ✅
     utc: payload.utc ?? "",                                            // ✅
-    message_type: payload.type === "private" ? "private" : "public",   // ✅
+    message_type: payload.type === "private" ? "private" : payload.type === "public" ? "public" : undefined,
     isSystem: payload.type === "system",
     local_time: payload.local_time ?? ""
   };
@@ -101,22 +104,27 @@ export function createChatSocket(
     return true;
   };
 
-  const sendPrivate = (receiverId: string, content: string,receiver_account_type: string) => {
-    if (socket.readyState !== WebSocket.OPEN) return false;
-    if (!receiverId.trim()) return false;
-    const payload: ChatPayload = {
-      type: "private",
-      sender: userId,
-      sender_name: user_name,
-      receiver_account_type: receiver_account_type,
-      receiver: receiverId.trim(),
-      content,
-      timestamp: new Date().toISOString(),
-
-    };
-    socket.send(JSON.stringify(payload));
-    return true;
+  const sendPrivate = (
+  receiverId: string,
+  content: string,
+  receiver_account_type: string,
+  receiver_name: string                      // ← បន្ថែម parameter
+) => {
+  if (socket.readyState !== WebSocket.OPEN) return false;
+  if (!receiverId.trim()) return false;
+  const payload: ChatPayload = {
+    type: "private",
+    sender: userId,
+    sender_name: user_name,
+    receiver_account_type: receiver_account_type,
+    receiver_name: receiver_name,            // ← បន្ថែម
+    receiver: receiverId.trim(),
+    content,
+    timestamp: new Date().toISOString(),
   };
+  socket.send(JSON.stringify(payload));
+  return true;
+};
 
   const close = () => {
     if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {

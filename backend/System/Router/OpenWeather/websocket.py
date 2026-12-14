@@ -18,7 +18,7 @@ manager = ConnectionManager()
 router = APIRouter()
 
 
-async def _save_message(db: AsyncSession, data: dict) -> None:
+async def _save_message(db: AsyncSession, data: dict):
     msg = ChatMessage(
         sender_id=data["sender"],
         sender_name=data.get("sender_name", data["sender"]),
@@ -28,7 +28,7 @@ async def _save_message(db: AsyncSession, data: dict) -> None:
         content=data["content"],
         message_type="private" if data.get("receiver") else "public",
         created_at=data["timestamp"],
-        created_at_iso=datetime.now(timezone.utc).isoformat(),   # ✅ ប្រើ classmethod
+        created_at_iso=datetime.now(timezone.utc).isoformat(),
         sender_account_type=data.get("sender_account_type") or "Regular",
         sender_profile=data.get("sender_profile") or "",
         sender_gmail=data.get("sender_gmail") or "",
@@ -41,9 +41,8 @@ async def _save_message(db: AsyncSession, data: dict) -> None:
         return msg.id
     except Exception as exc:
         await db.rollback()
-        print(f"[_save_message] commit failed: {exc}")   
-        raise
-
+        print(f"[_save_message] data that caused failure: {data}")
+        return None
 
 async def _ensure_thread(db: AsyncSession, a_id: str, b_id: str,a_name: str, b_name: str,a_account_type: str = "", 
     b_account_type: str = "") -> None:
@@ -64,12 +63,11 @@ async def _ensure_thread(db: AsyncSession, a_id: str, b_id: str,a_name: str, b_n
         await db.commit()
 
 
-async def _touch_thread(db: AsyncSession, a_id: str, b_id: str, preview: str) -> None:
-    pair = f"{min(a_id, b_id)}_{max(a_id, b_id)}"
+async def _touch_thread(db, a_id, b_id, a_account_type, b_account_type, preview):
+    pair = f"{min(a_id, b_id)}_{a_account_type.lower()}_{max(a_id, b_id)}_{b_account_type.lower()}"
     thread = (await db.scalars(
         select(ChatPrivateThread).where(ChatPrivateThread.pair_key == pair)
     )).first()
-
     if thread:
         thread.last_message = preview
         thread.last_message_at = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
@@ -78,23 +76,13 @@ async def _touch_thread(db: AsyncSession, a_id: str, b_id: str, preview: str) ->
   
 
 
-async def _register_online(db: AsyncSession, user_id: str, user_name: str,
-                           gmail: str = "", account_type: str = "Regular") -> None:
+async def _register_online(db, user_id, user_name, gmail="", account_type="Regular"):
     try:
         acc_norm = account_type.strip().lower()
         gmail_norm = gmail.strip().lower()
 
-        # ✅ រក ChatAddedUser តាម (gmail, account_type)
         added = None
         if gmail_norm:
-            added = (await db.scalars(
-                select(ChatAddedUser).where(
-                    (func.lower(ChatAddedUser.gmail) == gmail_norm) &
-                    (func.lower(ChatAddedUser.account_type) == acc_norm)
-                )
-            )).first()
-        else:
-            # fallback: រកតាម (user_id, account_type)
             added = (await db.scalars(
                 select(ChatAddedUser).where(
                     (func.lower(ChatAddedUser.gmail) == gmail_norm) &
@@ -109,52 +97,77 @@ async def _register_online(db: AsyncSession, user_id: str, user_name: str,
             )
         )).first()
 
+        resolved_name = (
+                user_name_query.full_name 
+                if user_name_query and user_name_query.full_name 
+                else user_name
+            )
+   
         if not added:
             db.add(ChatAddedUser(
                 user_id=user_id,
-                user_name=user_name_query.full_name if user_name_query else user_name,
+                user_name=resolved_name,
                 gmail=gmail,
                 account_type=account_type,
                 is_active=True,
             ))
         else:
-            added.user_name = user_name_query.full_name if user_name_query else user_name
+            added.user_name = resolved_name
+            added.gmail = gmail or added.gmail
             added.is_active = True
             db.add(added)
         await db.commit()
 
-        # ✅ រក ChatOnlineUser តាម (user_id, account_type)
+        # ✅ រក ឬបង្កើត ChatOnlineUser
         online = (await db.scalars(
-    select(ChatOnlineUser).where(
-        (func.lower(ChatOnlineUser.gmail) == gmail.lower()) &
-        (func.lower(ChatOnlineUser.account_type) == acc_norm)
-    ))).first()
-        if online:
-            online.is_online = False
-            online.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+            select(ChatOnlineUser).where(
+                (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
+                (func.lower(ChatOnlineUser.account_type) == acc_norm)
+            )
+        )).first()
+
+        now = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+
+        if not online:
+            db.add(ChatOnlineUser(
+                user_id=user_id,
+                user_name=resolved_name,
+                gmail=gmail,
+                account_type=account_type,
+                is_online=True,
+                last_seen=now,
+            ))
+            
+        else:
+            online.user_name = resolved_name
+            online.is_online = True          # ← កែពី False ទៅ True
+            online.last_seen = now
             db.add(online)
-            await db.commit()
+        await db.commit()
         return True
     except IntegrityError:
         await db.rollback()
+        return False
 
-
-async def _unregister_online(db: AsyncSession,gmail:str, user_id: str, account_type: str = "Regular") -> bool:
+async def _unregister_online(db, gmail, user_id, account_type):
     acc_norm = (account_type or "regular").strip().lower()
+    gmail_norm = (gmail or "").strip().lower()
 
+    # កំណត់ is_active = False នៅពេល websocket បិទ
     added = (await db.scalars(
         select(ChatAddedUser).where(
-            (ChatAddedUser.user_id == user_id) &
+            (func.lower(ChatAddedUser.gmail) == gmail_norm) &
             (func.lower(ChatAddedUser.account_type) == acc_norm)
         )
     )).first()
+    if added:
+        added.is_active = False
+        db.add(added)
 
-    if added and added.is_active:
-        return False   # permanent online → មិនបិទ
-
+    # កំណត់ is_online = False
     online = (await db.scalars(
         select(ChatOnlineUser).where(
-            (ChatOnlineUser.gmail == gmail) &
+            (func.lower(ChatOnlineUser.gmail) == gmail_norm) &
             (func.lower(ChatOnlineUser.account_type) == acc_norm)
         )
     )).first()
@@ -162,7 +175,8 @@ async def _unregister_online(db: AsyncSession,gmail:str, user_id: str, account_t
         online.is_online = False
         online.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
         db.add(online)
-        await db.commit()
+
+    await db.commit()
     return True
 
 async def _resolve_profile(db: AsyncSession, gmail: str, account_type: str) -> str:
@@ -197,6 +211,15 @@ async def _resolve_utc(db: AsyncSession, gmail: str, account_type: str) -> str:
     )).first()
     return personal.utc if personal else ""
 
+async def _resolve_user_name_by_gmail(db, gmail, account_type):
+    personal = (await db.scalars(
+        select(PersonalInfo).where(
+            (func.lower(PersonalInfo.gmail) == gmail.lower()) &
+            (func.lower(PersonalInfo.account_type) == account_type.lower())
+        )
+    )).first()
+    return personal.full_name if personal and personal.full_name else ""
+
 @router.websocket("/ws/{user_id}")
 async def websocket_endpoint(
     websocket: WebSocket,
@@ -205,9 +228,12 @@ async def websocket_endpoint(
     account_type: str = "Regular",
     gmail: str = "",
 ):
+    await manager.connect(websocket, user_id, account_type)
     async with AsyncSessionLocal() as db:
-        await _register_online(db, user_id, user_name, gmail, account_type)
-        await manager.connect(websocket, user_id, account_type)
+        try:
+            await _register_online(db, user_id, user_name, gmail, account_type)
+        except Exception as e:
+           print(f"[_register_online] failed: {e}")
         sender_profile = await _resolve_profile(db, gmail, account_type)
         sender_offset = await _resolve_offset(db, gmail, account_type)   # ✅
         sender_utc = await _resolve_utc(db, gmail, account_type)         # ✅
@@ -220,10 +246,10 @@ async def websocket_endpoint(
                 payload = _make_payload(
                     msg_type=data["type"],
                     sender=user_id,
-                    sender_name=user_name,
+                    sender_name = await _resolve_user_name_by_gmail(db, gmail, account_type) or user_name,
                     content=data["content"],
                     receiver=data.get("receiver"),
-                    receiver_name=data.get("receiver_name", ""),       # ✅ បន្ថែម
+                    receiver_name=data.get("receiver_name"),       # ✅ បន្ថែម
                     sender_profile=sender_profile,
                     sender_account_type=account_type,
                     receiver_account_type=data.get("receiver_account_type"),
@@ -233,9 +259,14 @@ async def websocket_endpoint(
                     utc=sender_utc,
                 )
                 
-                msg_id = await _save_message(db, payload)      # ✅ ទទួល id
-                payload["id"] = msg_id    
+                msg_id = await _save_message(db, payload)
+                if msg_id is None:
+                    await websocket.send_json(_make_payload(
+                        "system", "server", "Failed to save message."
+                    ))
+                    continue
 
+                payload["id"] = msg_id
                 if data["type"] == "public":
                     await manager.broadcast(payload)
                 else:
@@ -256,7 +287,12 @@ async def websocket_endpoint(
                         a_account_type=account_type,                                    
                         b_account_type=data.get("receiver_account_type"),   
                     )
-                    await _touch_thread(db, user_id, receiver_id, data["content"][:60])
+                    await _touch_thread(
+                                db, user_id, receiver_id,
+                                account_type,
+                                data.get("receiver_account_type", ""),
+                                data["content"][:60]
+                            )
 
                     await manager.send_personal_message(
                         payload,
@@ -277,6 +313,7 @@ async def websocket_endpoint(
             except Exception:
                 pass
         finally:
-                should_close = await _unregister_online(db, gmail, user_id, account_type)
-                if should_close:
-                    await manager.disconnect(user_id, account_type)
+            await _unregister_online(db, gmail, user_id, account_type)
+            key = manager._key(user_id, account_type)
+            if manager.active_connections.get(key) is websocket:
+                await manager.disconnect(user_id, account_type)

@@ -8,6 +8,6 @@ https://manus.im/app/fP47AnxWJW1CrlYGBJ5sEy?from=web (manus)
 
 
 Bug Note: 
-1.Public Chatting (Cannot chatting)
+
 2.Slow/Lag render
 

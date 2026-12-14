@@ -28,10 +28,9 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 class CreateUserRequest(BaseModel):
-    first_name: Annotated[str,Field(max_length=20,min_length=3)]
-    last_name: Annotated[str,Field(max_length=20,min_length=3)]
+    first_name: Annotated[str,Field(max_length=25,min_length=3)]
+    last_name: Annotated[str,Field(max_length=25,min_length=3)]
     gmail: EmailStr
-    
     password: Annotated[str,Field(min_length=8,max_length=72)]
     recaptcha_token: str
 

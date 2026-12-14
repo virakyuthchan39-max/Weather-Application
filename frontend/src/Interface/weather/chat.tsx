@@ -159,7 +159,7 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
 
     const syncOnline = async (online: boolean) => {
       try {
-        await toggleOnline(userGmail, userAccountType, online);
+        await toggleOnline(userGmail, userAccountType, online,currentUserId);
         if (cancelled) return;
         const res = await onlineUser(userGmail, userAccountType);
         if (!cancelled && res?.online_counted !== undefined) {
@@ -178,10 +178,10 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
       cancelled = true;
       if (isOpen) {
         // ហៅដោយមិនរង់ចាំ → បិទ online នៅពេល unmount
-        toggleOnline(userGmail, userAccountType, false).catch(() => {});
+        toggleOnline(userGmail, userAccountType, false,currentUserId).catch(() => {});
       }
     };
-  }, [isOpen, userGmail, userAccountType]);
+  }, [isOpen, userGmail, userAccountType,currentUserId]);
 
   const currentChatUser = chatUsers.find((u) => u.user_id === receiverId && u.account_type === receiverAccountType);
   const muteStateRef = useRef<{ friends: Record<string, boolean>; publicMuted: boolean }>({
@@ -356,6 +356,7 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
             sender_gmail: m.sender_gmail,
             receiver_account_type: m.receiver_account_type,
             is_read: m.is_read === true,
+            receiver_name: m.receiver_name,
             local_time: m.local_time ?? "",
           }));
 
@@ -413,6 +414,7 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
             sender_gmail: m.sender_gmail,
             receiver_account_type: m.receiver_account_type,
             is_read: m.is_read === true,
+            receiver_name: m.receiver_name,
             local_time: m.local_time ?? "",
           }));
         setMessages((prev) => {
@@ -470,6 +472,7 @@ const sendMessage = async (e: React.SubmitEvent) => {
         id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         sender_id: currentUserId.toString(),
         sender_name: currentUser?.user_name || userGmail,  // ← fallback
+        receiver_name: currentChatUser?.user_name ?? "" ,
         receiver_id: null,
         receiver_account_type: null,
         content: trimmed,
@@ -497,7 +500,7 @@ const sendMessage = async (e: React.SubmitEvent) => {
   const targetAcc = receiverAccountType.trim();
   if (!targetAcc) return;
 
-  const ok = socketRef.current.sendPrivate(targetId, trimmed, targetAcc);
+  const ok = socketRef.current.sendPrivate(targetId, trimmed, targetAcc,currentChatUser?.user_name ?? "");
   if (!ok) return;
 
   // ✅ optimistic add ទៅ messages
@@ -513,6 +516,7 @@ const sendMessage = async (e: React.SubmitEvent) => {
     created_at_iso: nowIso,
     offset: userOffset ?? 0,
     utc: "",
+    receiver_name: currentChatUser?.user_name ?? "",
     message_type: "private",
     sender_profile: userProfile,
     sender_account_type: userAccountType,
@@ -695,6 +699,7 @@ useEffect(() => {
              message_type: m.message_type ?? "private",
             sender_gmail: m.sender_gmail,
             receiver_account_type: m.receiver_account_type,
+            receiver_name: m.receiver_name,
             is_read: m.is_read === true,
             local_time: m.local_time ?? "",
       }));
@@ -861,7 +866,7 @@ useEffect(() => {
 function formatSenderTime(
   createdAtIso: string,
   offsetSeconds: number,
-  viewerOffsetSeconds?: number   // (ស្រេចចិត្ត) បើចង់ដឹងថា "today" តាម sender ឬ viewer
+  viewerOffsetSeconds?: number  
 ): string {
   if (!createdAtIso) return "";
 

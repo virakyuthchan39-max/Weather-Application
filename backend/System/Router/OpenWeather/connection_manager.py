@@ -30,7 +30,7 @@ class OutgoingMessage(BaseModel):
     sender_gmail: str = ""
     receiver: Optional[str] = None
     receiver_account_type: Optional[str] = None
-    receiver_name: Optional[str] = None            # ✅ បន្ថែម
+    receiver_name: Optional[str] = None          
     content: str
     timestamp: str
     created_at_iso: str = ""

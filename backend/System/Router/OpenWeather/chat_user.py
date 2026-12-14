@@ -740,7 +740,7 @@ async def private_history(
 
 async def _resolve_user_name(db, sender_id: str,account_type:str) -> str:
     added = (await db.scalars(
-            select(ChatAddedUser).where((ChatAddedUser.user_id == sender_id) & (func.lower(ChatAddedUser.account_type) == account_type.lower()))
+            select(ChatAddedUser).where((ChatAddedUser.user_id == str(sender_id)) & (func.lower(ChatAddedUser.account_type) == account_type.lower()))
         )).first()
     if not added or not added.gmail:
         return ""

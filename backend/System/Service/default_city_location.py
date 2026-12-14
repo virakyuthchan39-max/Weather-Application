@@ -20,8 +20,6 @@ class LocationSchema(BaseModel):
 
 class DefaultLocationResponse(BaseModel):
     location: LocationSchema
-
-
 class SaveLocationRequest(BaseModel):
     gmail: str
     account_type: str
@@ -56,23 +54,28 @@ async def save_default_location(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="PersonalInfo row not found for this user.",
         )
+    if row:
+        # 2) Compute local time in the user's timezone
+        tz = timezone(timedelta(seconds=payload.offset))
+        local_time = datetime.now(tz).strftime("%d %b %Y (%I:%M %p)")
 
-    # 2) Compute local time in the user's timezone
-    tz = timezone(timedelta(seconds=payload.offset))
-    local_time = datetime.now(tz).strftime("%d %b %Y (%I:%M %p)")
+        # 3) Build region string
+        region_str = payload.city or ""
+        if payload.country:
+            region_str = f"{region_str}, {payload.country}"
 
-    # 3) Build region string
-    region_str = payload.city or ""
-    if payload.country:
-        region_str = f"{region_str}, {payload.country}"
-
-    # 4) Persist
-    row.country_code = payload.country_code
-    row.offset = payload.offset
-    row.utc = payload.utc
-    row.local_time = local_time
-    row.region = region_str
-    db.add(row)
+        # 4) Persist
+        row.country_code = payload.country_code
+        row.offset = payload.offset
+        row.utc = payload.utc
+        row.local_time = local_time
+        row.region = region_str
+        db.add(row)
+    else: 
+        row.utc = payload.utc
+        row.offset = payload.offset
+        row.region =  f"{payload.city or ""}, {payload.country}"
+        db.add(row)
     await db.commit()
     await db.refresh(row)
 

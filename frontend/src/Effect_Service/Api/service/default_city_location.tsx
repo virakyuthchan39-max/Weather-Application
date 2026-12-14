@@ -23,10 +23,16 @@ export interface BrowserLocation {
 const LOCATION_CACHE_KEY = "user_location_cache";
 const LOCATION_CACHE_TTL = 24 * 60 * 60 * 1000; // 24h
 
-
+function getOffsetString(date: Date = new Date()): string {
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? "+" : "-";
+  const abs = Math.abs(offsetMinutes);
+  const hours = String(Math.floor(abs / 60)).padStart(2, "0");
+  const minutes = String(abs % 60).padStart(2, "0");
+  return `${sign}${hours}:${minutes}`;
+}
 
 async function lookupLocationFromBrowser(): Promise<BrowserLocation | null> {
-  // 1) Try native geolocation + reverse geocode
   if (typeof navigator !== "undefined" && navigator.geolocation) {
     try {
       const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
@@ -42,22 +48,26 @@ async function lookupLocationFromBrowser(): Promise<BrowserLocation | null> {
       );
       if (res.ok) {
         const d = await res.json();
+
+        const now = new Date();
+        const offsetSeconds = -now.getTimezoneOffset() * 60;
+
         return {
           city: d.city || d.locality || "Unknown",
           lat: latitude,
           lon: longitude,
           country: d.countryName || "Unknown",
           country_code: d.countryCode || "",
-          offset: 0,
-          utc: "",
+          offset: offsetSeconds,
+          utc: getOffsetString(now),   // ✅ ប្រើ now ដូចគ្នា
         };
       }
     } catch {
-      // fall through to IP lookup
+      // fall through
     }
   }
 
-  // 2) Try ipwho.is from browser (per-user quota)
+  // ipwho.is fallback
   try {
     const res = await fetch("https://ipwho.is/");
     if (!res.ok) return null;

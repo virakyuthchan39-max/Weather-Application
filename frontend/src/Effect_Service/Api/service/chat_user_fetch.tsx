@@ -155,12 +155,13 @@ export async function onlineUser(
 export async function toggleOnline(
   gmail: string,
   account_type: string,
-  is_online: boolean
+  is_online: boolean,
+  user_id: string,
 ): Promise<{ ok: boolean; is_online: boolean }> {
-  const res = await fetch(`${BASE_URL}/chat/toggle_online`, {
+  const res = await fetch(`${BASE_URL}/chat/toggle_online?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}&user_id=${encodeURIComponent(encodeURIComponent(user_id))}&is_online=${encodeURIComponent(is_online)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ gmail, account_type, is_online }),
+    
   });
 
   if (!res.ok) throw new Error("Failed to toggle online!");
