@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef,useCallback } from 'react';
 import "./weather.css";
-import "../Interface/welcome/account.css";
+import "../welcome/account.css"
 import Background,{getWeatherIcon} from "./Background";
 import Notification from './Notification.tsx';
 import { fetchWeather } from '../../Effect_Service/Api/service/open_weather.tsx';
