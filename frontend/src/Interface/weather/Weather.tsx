@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef,useCallback } from 'react';
 import "./weather.css";
-import "./welcome/account.css"
 import "../Interface/welcome/account.css";
 import Background,{getWeatherIcon} from "./Background";
 import Notification from './Notification.tsx';
