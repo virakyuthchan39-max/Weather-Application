@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 
@@ -21,12 +21,12 @@ security = HTTPBearer()
 router = APIRouter()
 
 class LogoutUserRequest(BaseModel):
-    gmail: EmailStr
+    gmail: str
 
 class LogoutSchema(BaseModel):
     id: int
     full_name: Annotated[str, Field(default=None, max_length=40, min_length=5)]
-    gmail: EmailStr
+    gmail: str
     logout_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active: Annotated[bool, Field(default=True)]
     role: Annotated[str, Field(default="user")]

@@ -1,6 +1,6 @@
 import React, { memo, useState, useEffect, useCallback, useRef} from 'react';
-import BackgroundMusic from '../../Effect_Service/background_music.tsx'; 
-import { playButtonSound, playAnimeClick } from '../../Effect_Service/sound_effect';
+import BackgroundMusic from '../../Effect_Service/Effect/background_music.tsx'; 
+import { playButtonSound, playAnimeClick } from '../../Effect_Service/Effect/sound_effect.tsx';
 
 import AnimeThankful from "/Icon/Welcome/Kita.avif";
 import AnimeShock from "/Icon/Welcome/kita_shock.avif"
@@ -172,10 +172,6 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
   );
 
   const reuse_color_hover = "hover:text-purple-500 text-cyan-200";
-  useEffect(() => {
-  console.log("Access Token:", getToken());
-  console.log("Refresh Token:", getRefreshToken());
-}, []);
   return (
     <div className= {`relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-black font-welcome
      ${pageFade} ${hideAll ? "anim-fade-page":""}`}>

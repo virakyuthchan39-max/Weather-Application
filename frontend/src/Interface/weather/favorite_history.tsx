@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { FavoriteSchemes } from './Api/service/favorite.tsx';
-import { playAnimeClick } from './sound_effect.tsx';
-import { getWeatherIcon } from '../Interface/Background.tsx';
+import { FavoriteSchemes } from '../../Effect_Service/Api/service/favorite.tsx';
+import { playAnimeClick } from '../../Effect_Service/Effect/sound_effect.tsx';
+import { getWeatherIcon } from './Background.tsx';
 
 
 // ✅ 1. Create a dedicated ticking clock component for each city

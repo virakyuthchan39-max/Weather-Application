@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 
@@ -25,13 +25,13 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 class LoginUserRequest(BaseModel):
-    gmail: EmailStr
+    gmail: str
     password: Annotated[str, Field(default=None, min_length=8, max_length=400)]
 
 class LoginSchema(BaseModel):
     id: int
     full_name: Annotated[str, Field(default=None, max_length=40, min_length=5)]
-    gmail: EmailStr
+    gmail: str
     login_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active: Annotated[bool, Field(default=True)]
     account_type: Annotated[str,Field(default="Regular")]
@@ -52,7 +52,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     """
     ***Login Account user Operation!***
     Here! in this operation, they require most of gmail and password for access the application here
-    ***Gmail*** would be EmailStr
+    ***Gmail*** would be string
     ***Password*** would be Str and at least 8 character range.
     """
     

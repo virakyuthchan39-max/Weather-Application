@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { WeatherResponse } from '../Effect_Service/Api/service/open_weather';
-import Forecast from './weather/forecast'; // Adjust path if needed
-import { playAnimeClick } from '../Effect_Service/sound_effect';
-import { fetchElevation } from '../Effect_Service/Api/service/open_weather';
+import { WeatherResponse } from '../../Effect_Service/Api/service/open_weather';
+import Forecast from './forecast'; // Adjust path if needed
+import { playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
+import { fetchElevation } from '../../Effect_Service/Api/service/open_weather';
 interface SunArcGraphProps {
   dt: number;        // ម៉ោងបច្ចុប្បន្ន (Unix Timestamp)
   sunrise: number;   // ម៉ោងថ្ងៃរះ (Unix Timestamp)

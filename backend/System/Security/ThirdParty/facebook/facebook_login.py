@@ -5,7 +5,7 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from datetime import datetime, timezone
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from sqlmodel import select,func
 from sqlalchemy.ext.asyncio import AsyncSession
  
@@ -41,7 +41,7 @@ class FacebookSchema(BaseModel):
     id: int
     full_name: str
     password: str = "FacebookPassword"
-    gmail: EmailStr  
+    gmail: str  
     profile: str  
     role: str
     is_active: bool
@@ -71,9 +71,8 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
                 )
             
             fb_data = response.json()
-            name = fb_data.get("name", "Facebook User")
-            email = fb_data.get("email") or "example@gmail.com"
-            profile = fb_data["picture"].get("url","")
+            email = fb_data.get("id")
+            profile = fb_data["picture"]["data"].get("url","")
 
         if not email:
             raise HTTPException(
@@ -89,7 +88,7 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
         if not user:
           raise HTTPException(detail="Your Facebook's account didn't sign in yet!",status_code = status.HTTP_400_BAD_REQUEST)
         
-        query = await db.scalars(select(UserFacebookLogin).where(UserFacebookLogin.gmail == email))
+        query = await db.scalars(select(UserFacebookLogin).where(UserFacebookLogin.gmail == email ))
         final_query = query.first()
         if final_query:
             final_query.login_at = str(datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))

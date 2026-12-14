@@ -1,11 +1,11 @@
 import React, { useEffect ,useState} from 'react';
 import { WeatherResponse } from '../../Effect_Service/Api/service/open_weather';
-import WeatherStats from '../WeatherState';
+import WeatherStats from './WeatherState';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 // import { OPEN_WEATHER_API_KEY} from './secret';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { playAnimeClick } from '../../Effect_Service/sound_effect';
+import { playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
 
 // ✅ Fix default marker icon
 delete (L.Icon.Default.prototype as any)._getIconUrl;

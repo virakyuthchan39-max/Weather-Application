@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { stopWeatherSound,playWeatherSound } from "../Effect_Service/sound_effect";
+import { stopWeatherSound,playWeatherSound } from "../../Effect_Service/Effect/sound_effect";
 interface BackgroundProps {
   isEffectOn: boolean;
   climate: string;

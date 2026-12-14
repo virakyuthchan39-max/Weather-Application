@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { playAnimeClick, playButtonSound } from '../../Effect_Service/sound_effect';
+import { playAnimeClick, playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 
 interface ProfileChangeProps {
   isOpen: boolean;

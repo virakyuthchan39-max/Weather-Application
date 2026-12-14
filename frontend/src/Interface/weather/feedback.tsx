@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { playButtonSound } from '../../Effect_Service/sound_effect';
+import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 import { FeedBack } from '../../Effect_Service/Api/service/feedback_fetch';
 
 interface FeedbackProps {

@@ -422,7 +422,6 @@ async def search_friend(
 async def add_user(data: AddUserRequest, db: AsyncSession = Depends(get_session)):
     target_acc = _norm_acc_type(data.friend_account_type)
     owner_acc = _norm_acc_type(data.owner_account_type)
-    print(f"{target_acc} - {owner_acc}")
     # ✅ បើ user_id + account_type ដូចគ្នា → មិនអាច add ខ្លួនឯង
     if data.user_id == data.target_id and owner_acc == target_acc:
        raise HTTPException(400, "Cannot add yourself")

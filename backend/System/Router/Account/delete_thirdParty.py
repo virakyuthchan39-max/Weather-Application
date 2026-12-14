@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 
@@ -26,13 +26,13 @@ security = HTTPBearer()
 router = APIRouter()
 
 class deleteUserRequest(BaseModel):
-    gmail: EmailStr
+    gmail: str
     account_type: str 
 
 class deleteSchema(BaseModel):
     id: int
     full_name: Annotated[str, Field(default=None, max_length=40, min_length=5)]
-    gmail: EmailStr
+    gmail: str
     delete_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_active: Annotated[bool, Field(default=True)]
     role: Annotated[str, Field(default="user")]
@@ -515,7 +515,7 @@ async def delete_Facebook_User(
 ):
         await Check_Valid_Token(credentials)
         acc_norm = (userAccount.account_type or "").strip().lower()
-           
+        print(userAccount)
            # 1. Fetch UserSignIn
         final_query = (await db.scalars(
             select(FacebookSignIn).where(

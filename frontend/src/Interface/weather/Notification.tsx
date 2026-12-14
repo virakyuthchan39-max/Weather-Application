@@ -1,7 +1,7 @@
 import React, { useEffect, useState} from 'react';
-import { deleteNotificationById, deleteAllNotifications, NotificationData, fetchReadNotif, fetchReadAllNotif } from '../Effect_Service/Api/service/notification_fetch';
-import { playAnimeClick } from '../Effect_Service/sound_effect';
-import { fetchNotificationsList } from '../Effect_Service/Api/service/notification_fetch';
+import { deleteNotificationById, deleteAllNotifications, NotificationData, fetchReadNotif, fetchReadAllNotif } from '../../Effect_Service/Api/service/notification_fetch';
+import { playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
+import { fetchNotificationsList } from '../../Effect_Service/Api/service/notification_fetch';
 
 
 interface NotificationProps {
@@ -23,7 +23,6 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
   const loadNotifications = async () => {
      try{
       const res = await fetchNotificationsList(user.gmail,user.account_type);
-      console.log(res)
       if(res && res.notifications){setNotifications(res.notifications)}
       const readSet= new Set<string>();
       res.notifications.forEach((n:any) => {

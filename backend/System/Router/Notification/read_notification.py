@@ -1,5 +1,5 @@
 from fastapi import APIRouter,status,HTTPException,Depends
-from pydantic import BaseModel,EmailStr
+from pydantic import BaseModel
 from typing import Annotated, List
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -13,7 +13,7 @@ router = APIRouter()
 class NotificationReadScheme(BaseModel):
     is_read: bool
     notification_id: str
-    gmail: EmailStr
+    gmail: str
     account_type:str
     user_id: int 
     read_at: str 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { playButtonSound, playAnimeClick } from '../../Effect_Service/sound_effect';
+import { playButtonSound, playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
 
 interface SummaryProps {
   isOpen: boolean;

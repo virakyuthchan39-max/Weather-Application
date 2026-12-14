@@ -30,7 +30,6 @@ export async function fetchChatUsers(userId: string,gmail:string,account_type:st
   if (!res.ok) throw new Error("Failed to fetch chat users");
   
   const data=  res.json();
-  console.log(data)
   return data 
 }
 

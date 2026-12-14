@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import "./account.css";
-import { playButtonSound } from '../../Effect_Service/sound_effect';
+import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 import LoginEmoji from "/Icon/Welcome/account_emoji.avif";
 import { loginAccount, saveToken,saveUserInfo, type LoginUserRequest ,UserInfo, saveRefreshToken} from '../../Effect_Service/Api/service/fetch';
 import { googleLogin, requestGoogleIdToken } from '../../Effect_Service/Api/ThirdParty/google_fetch';
@@ -38,6 +38,7 @@ const Login: React.FC<LoginProps> = ({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const [facebookLoading, setFacebookLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false); // hide password or show password
   const hasExchanged = useRef(false);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -126,7 +127,9 @@ const Login: React.FC<LoginProps> = ({
         const errMsg = err instanceof Error ? err.message : "";
         if (errMsg.includes("bad_verification_code")) {
           setErrorMsg("");
-        } else {
+        }  
+        else if (errMsg.toLowerCase().includes("connection")) {setErrorMsg("Something went wrong with connection!")}
+         else {
    
           setErrorMsg(err instanceof Error ? err.message: "Something went wrong");
         }
@@ -179,7 +182,8 @@ const Login: React.FC<LoginProps> = ({
     max-[450px]:pl-10
     max-[400px]:pl-6
      ">
-        Login Account</h2>
+        Login Account
+      </h2>
 
       {/* Social Login Section */}
       <div className="mb-6 flex justify-center border-b-4 pb-4 border-dashed gap-4">
@@ -229,19 +233,37 @@ const Login: React.FC<LoginProps> = ({
           />
         </div>
 
-        <div>
-          <label className= {reuse_label}>Password</label>
-          <input
-            autoComplete='current-password'
-            type="password"
-            name="password"
-            placeholder="Enter your password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-             className={reuse_form}
-          />
-        </div>
+        <div className="relative">
+            <label className={reuse_label}>Password</label>
+            <input
+              autoComplete="new-password"
+              type={showPassword ? "text" : "password"}
+              minLength={8}
+              name="password"
+              placeholder="Enter your password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              className={`${reuse_form} pr-12`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(prev => !prev)}
+              className="absolute right-3 top-9 cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              <img
+                src={
+                  showPassword
+                    ? "/Icon/weather icon/feature/darkmode/visible_white.svg"
+                    : "/Icon/weather icon/feature/visible_disabled.svg"
+                }
+                alt={showPassword ? "Hide password" : "Show password"}
+                className="w-5 h-5 scale-110  relative top-1 opacity-90"
+              />
+            </button>
+      </div>
+
         
 
         {successMsg ? 

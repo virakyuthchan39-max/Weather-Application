@@ -1,5 +1,5 @@
 import React, { useEffect,useContext, useState, useRef,useMemo} from 'react';
-import { playButtonSound, playAnimeClick } from '../../Effect_Service/sound_effect';
+import { playButtonSound, playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
 import {  type ChatMessage } from '../../Effect_Service/Api/service/chat_fetch';
 import  ChatPersonal  from './chat_personal';
 import { ChatSocketContext } from './chatSocketProvider';
@@ -43,7 +43,6 @@ export default function ChatRoom({
 }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
-  const [infoMenu,setInfoMenu] = useState<boolean>(false)
   const [chatType, setChatType] = useState<'public' | 'private' | "select">(() => ('select'));
 const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
   const [receiverId, setReceiverId] = useState(() => localStorage.getItem('last_receiver_id') || '');
@@ -51,9 +50,7 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
   const [showOptions, setShowOptions] = useState(false); // show the container of optioinal
   const [showUserInfo,setUserInfo] = useState<boolean>(false);
   const [selectedUserInfo, setSelectedUserInfo] = useState<ChatUserInfo | null>(null);
-  useEffect(()=>{
-    console.log(infoMenu)
-  },[infoMenu])
+ 
 
    const [friendResults, setFriendResults] = useState<ChatUser[]>([]); // friend search
   const mutedKey = (userId: string, accType: string) =>
@@ -1409,7 +1406,7 @@ const handleClearHistory = async () => {
                 Clear History <img src="/Icon/weather icon/feature/clear_history.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-160 pt-1 relative left-2 bottom-0.5 ${!isDarkMode ? "invert":""}`}/>
               </button>
             )}
-            <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentUserId,currentChatUser?.gmail || "",currentChatUser?.account_type || ""),setInfoMenu((p) => !p)}} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
+            <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentUserId,currentChatUser?.gmail || "",currentChatUser?.account_type || "")}} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
               Info <img src="/Icon/weather icon/feature/darkmode/detail_white.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-180 pt-1 relative left-2 bottom-0.5 ${isDarkMode ? "invert":""}`}/>
               
                 

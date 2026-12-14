@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { fetchDefaultLocation } from "../Effect_Service/Api/service/default_city_location";
-import { fetchWeather, type WeatherResponse } from "../Effect_Service/Api/service/open_weather";
-import { fetchNotificationAlert} from "../Effect_Service/Api/service/notification_fetch";
+import { fetchDefaultLocation } from "../../Effect_Service/Api/service/default_city_location";
+import { fetchWeather, type WeatherResponse } from "../../Effect_Service/Api/service/open_weather";
+import { fetchNotificationAlert} from "../../Effect_Service/Api/service/notification_fetch";
 
 export const useWeatherService = (user_id:number, email:string,account_type:string, onAlertSent?: ()=>void) => {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);

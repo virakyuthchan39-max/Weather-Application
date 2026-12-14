@@ -87,7 +87,6 @@ async def Finding_Similar_City(
             detail=f"OpenWeather Geo error ({res.status_code}): {res.text}",
         )
     data = res.json()
-    print(data)
     if not data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -98,7 +97,6 @@ async def Finding_Similar_City(
     async def fetch_city_details(client: httpx.AsyncClient, item: dict):
         local_names = item.get("local_names") or {}
         en_or_default_name = local_names.get("en") or item.get("name", "N/A")
-        print(en_or_default_name)
         c_name = clean_territory_name(en_or_default_name)
         
         country_code = item.get("country", "N/A")

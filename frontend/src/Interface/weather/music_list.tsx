@@ -1,6 +1,6 @@
 import React ,{useState,useEffect,useRef} from 'react';
 import '../weather.css';
-import { playAnimeClick,playButtonSound, } from '../../Effect_Service/sound_effect';
+import { playAnimeClick,playButtonSound, } from '../../Effect_Service/Effect/sound_effect';
 import {savePersonalSong } from '../../Effect_Service/Api/service/personal_fetch';
 import { VibeCueDisplay } from './music_text';
 

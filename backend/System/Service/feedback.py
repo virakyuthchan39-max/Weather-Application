@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 
@@ -13,13 +13,13 @@ router = APIRouter()
 
 class FeedBackRequest(BaseModel):
     id: int
-    gmail: EmailStr
+    gmail: str
     account_type:str
     message: Annotated[str,Field(default=None,max_length=255)]
     image: Annotated[str|None,Field(default="")] 
 class FeedBackSchema(BaseModel):
     id: int
-    gmail: EmailStr
+    gmail: str
     account_type:str
     message: Annotated[str,Field(default=None,max_length=255)]
     sended_at: Annotated[str, Field(default_factory=lambda:datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]

@@ -1,4 +1,4 @@
-import { playAnimeClick } from "../../sound_effect";
+import { playAnimeClick } from "../../Effect/sound_effect";
 const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
 
 export interface ChatPayload {

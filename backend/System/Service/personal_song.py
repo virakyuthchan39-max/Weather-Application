@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 
@@ -14,12 +14,12 @@ router = APIRouter()
 
 class PersonalRequest(BaseModel):
     id: int
-    gmail: EmailStr
+    gmail: str
     account_type:str
     song: str
 class PersonalSchema(BaseModel):
     id: int
-    gmail: EmailStr
+    gmail: str
     account_type:str
     change_at: Annotated[str, Field(default_factory=lambda:datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     song: str
@@ -63,7 +63,7 @@ async def Personal_User(
 
 @router.get("/PersonalSong", status_code=status.HTTP_200_OK, response_model=PersonalSchemaResponse)
 async def Get_Personal_User(
-    gmail: EmailStr,
+    gmail: str,
     account_type: str,
     user_id: int,
     db: Annotated[AsyncSession, Depends(get_session)],

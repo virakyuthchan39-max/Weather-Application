@@ -1,6 +1,6 @@
 import React from "react"
-import { playButtonSound} from "../../Effect_Service/sound_effect";
-import { WeatherMusicPlay } from "../../Effect_Service/background_music";
+import { playButtonSound} from "../../Effect_Service/Effect/sound_effect";
+import { WeatherMusicPlay } from "../../Effect_Service/Effect/background_music";
 import { ALL_TRACKS } from "./music_list";
 export interface SideBarProp{
     open: boolean;

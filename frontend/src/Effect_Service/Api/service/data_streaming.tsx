@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { playButtonSound,playDataStreamingEffect} from '../../sound_effect';
+import { playButtonSound,playDataStreamingEffect} from '../../Effect/sound_effect';
 
 interface DataStreamingProps {
   username: string;

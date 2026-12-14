@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, status, HTTPException)
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 from sqlalchemy import delete, or_, and_ ,select, func   
@@ -24,13 +24,13 @@ from Security.Encryption.refresh_token import (
 router = APIRouter()
 
 class DeleteUserRequest(BaseModel):
-    gmail: EmailStr
+    gmail: str
     account_type: str
 
 class DeleteSchema(BaseModel):
     id: int
     full_name: Annotated[str, Field(default=None, max_length=40, min_length=5)]
-    gmail: EmailStr
+    gmail: str
     account_type: str = "Regular"
     # Fixed: Changed type to str to match the formatted date string, or keep as datetime and format when returning
     delete_at: str

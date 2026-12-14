@@ -4,34 +4,34 @@ import "./welcome/account.css"
 import "../Interface/welcome/account.css";
 import Background,{getWeatherIcon} from "./Background";
 import Notification from './Notification.tsx';
-import { fetchWeather } from '../Effect_Service/Api/service/open_weather.tsx';
+import { fetchWeather } from '../../Effect_Service/Api/service/open_weather.tsx';
 import { useWeatherService} from "./weather_service";
-import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound} from '../Effect_Service/sound_effect';
-import MusicList from '../Interface/weather/music_list';
+import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound} from '../../Effect_Service/Effect/sound_effect.tsx';
+import MusicList from './music_list.tsx';
 // favorite_list called
-import FavoriteHistory from '../Effect_Service/favorite_history.tsx';
-import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorites, getFavoriteAdd } from '../Effect_Service/Api/service/favorite.tsx';
+import FavoriteHistory from './favorite_history.tsx';
+import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorites, getFavoriteAdd } from '../../Effect_Service/Api/service/favorite.tsx';
 // called the similar city API
-import FetchSimilarCity, {SimilarSchemes} from '../Effect_Service/Api/service/similar_city_fetch';
+import FetchSimilarCity, {SimilarSchemes} from '../../Effect_Service/Api/service/similar_city_fetch.tsx';
 
 // logout called
-import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken } from '../Effect_Service/Api/service/fetch';
-import { ChatSocketProvider } from './weather/chatSocketProvider.tsx';
-import { deleteAccount } from '../Effect_Service/Api/service/fetch';
-import { deleteGoogleAccount } from '../Effect_Service/Api/ThirdParty/google_fetch';
-import { deleteGithubAccount } from '../Effect_Service/Api/ThirdParty/github_fetch';
-import { deleteFacebookAccount } from '../Effect_Service/Api/ThirdParty/facebook_fetch';
-import { clearUserInfo } from '../Effect_Service/Api/service/fetch';
-import PersonalInfo from './weather/personal.tsx';
-import {getPersonalSong } from '../Effect_Service/Api/service/personal_fetch';
-import Feedback from './weather/feedback';
+import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken } from '../../Effect_Service/Api/service/fetch.tsx';
+import { ChatSocketProvider } from './chatSocketProvider.tsx';
+import { deleteAccount } from '../../Effect_Service/Api/service/fetch.tsx';
+import { deleteGoogleAccount } from '../../Effect_Service/Api/ThirdParty/google_fetch.tsx';
+import { deleteGithubAccount } from '../../Effect_Service/Api/ThirdParty/github_fetch.tsx';
+import { deleteFacebookAccount } from '../../Effect_Service/Api/ThirdParty/facebook_fetch.tsx';
+import { clearUserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
+import PersonalInfo from './personal.tsx';
+import {getPersonalSong } from '../../Effect_Service/Api/service/personal_fetch.tsx';
+import Feedback from './feedback.tsx';
 // summary
-import Summary from './weather/summary';
-import ChatRoom from './weather/chat.tsx';
+import Summary from './summary.tsx';
+import ChatRoom from './chat.tsx';
 // sidebar
-import SideBarElement from './weather/sidebar.tsx';
+import SideBarElement from './sidebar.tsx';
 // text weather
-import TextWeather from './weather/texture.tsx';
+import TextWeather from './texture.tsx';
 interface WeatherProps {
   ttl: number;
   hasUnread: boolean;

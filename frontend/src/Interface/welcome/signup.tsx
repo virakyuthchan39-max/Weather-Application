@@ -1,6 +1,6 @@
  import React, { useState, useEffect, useRef } from 'react';
 import "./account.css";
-import { playButtonSound } from '../../Effect_Service/sound_effect';
+import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 import SignupEmoji from "/Icon/Welcome/account_emoji2.avif";
 import { createAccount, saveToken, saveUserInfo, type CreateUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
 
@@ -42,10 +42,11 @@ export const SignUp: React.FC<SignUpProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const { executeRecaptcha } = useGoogleReCaptcha();
+  const [showPassword, setShowPassword] = useState(false);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-  // ---------- Form Submit (Manual Sign Up) ----------
+
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     setSuccessMsg('');
@@ -151,6 +152,7 @@ export const SignUp: React.FC<SignUpProps> = ({
         if (errMsg.includes("bad_verification_code")) {
           setErrorMsg("");
         } 
+        else if (errMsg.toLowerCase().includes("connection")) {setErrorMsg("Something went wrong with connection!")}
         else if (errMsg.includes("400")){setErrorMsg(errMsg.slice(34))}
         else {
           setErrorMsg(err instanceof Error ? err.message: "Something went wrong");
@@ -183,6 +185,7 @@ export const SignUp: React.FC<SignUpProps> = ({
       if (errMsg.includes("bad_verification_code")) {
           setErrorMsg("");
         } 
+        else if (errMsg.toLowerCase().includes("connection")) {setErrorMsg("Something went wrong with connection!")}
         else if (errMsg.includes("400")){setErrorMsg(errMsg.slice(37))}
         else {
           setErrorMsg(err instanceof Error ? err.message: "Something went wrong");
@@ -303,19 +306,37 @@ export const SignUp: React.FC<SignUpProps> = ({
           />
         </div>
 
-        <div>
-          <label className= {reuse_label}>Password</label>
-          <input
-           autoComplete='new-password'
-            type="password"
-            name="password"
-            placeholder="Enter your password"
-            value={formData.password}
-            onChange={handleChange}
-            required 
-            className = {reuse_form}
+      <div className="relative">
+        <label className={reuse_label}>Password</label>
+        <input
+          autoComplete="new-password"
+          type={showPassword ? "text" : "password"}
+          name="password"
+          minLength={8}
+          placeholder="Enter your password"
+          value={formData.password}
+          onChange={handleChange}
+          required
+          className={`${reuse_form} pr-12`}
+        />
+        <button
+          type="button"
+          onClick={() => setShowPassword(prev => !prev)}
+          className="absolute right-3 top-9 cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+          aria-label={showPassword ? "Hide password" : "Show password"}
+        >
+          <img
+            src={
+              showPassword
+                ? "/Icon/weather icon/feature/darkmode/visible_white.svg"
+                : "/Icon/weather icon/feature/visible_disabled.svg"
+            }
+            alt={showPassword ? "Hide password" : "Show password"}
+            className="w-5 h-5 scale-110  relative top-1 opacity-90"
           />
-        </div>
+        </button>
+      </div>
+
 
  
         

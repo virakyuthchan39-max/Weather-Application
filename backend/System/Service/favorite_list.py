@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status, HTTPException, Request
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from typing import Annotated, List
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -18,7 +18,7 @@ from fastapi.security import HTTPAuthorizationCredentials,HTTPBearer
 class FavoriteAddRequest(BaseModel):
     user_id: int
     account_type: str = "Regular"
-    email: EmailStr
+    email: str
     city: str
     daytime: str
     climate: str
@@ -212,7 +212,7 @@ async def Favorite_City(
 @router.get("/favorite_list", status_code=status.HTTP_200_OK, response_model=FavoriteResponse)
 async def Favorite_List(
     user_id: int, 
-    email: EmailStr, 
+    email: str, 
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
@@ -231,7 +231,7 @@ async def Favorite_List(
 async def Delete_favorite(
     fav_id: str,
     user_id: int, 
-    email: EmailStr, 
+    email: str, 
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
@@ -261,7 +261,7 @@ async def Delete_favorite(
 @router.delete("/favorite_delete_all", status_code=status.HTTP_200_OK, response_model=DeleteResponse)
 async def Delete_favorite_all(
     user_id: int, 
-    email: EmailStr,
+    email: str,
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),

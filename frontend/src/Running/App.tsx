@@ -1,7 +1,7 @@
 import React, { useState ,lazy,Suspense,useEffect} from 'react';
 import "leaflet/dist/leaflet.css";
 import { saveToken, saveUserInfo ,clearUserInfo,clearToken, saveRefreshToken} from '../Effect_Service/Api/service/fetch';
-const Weather = lazy(() => import('../Interface/Weather.tsx'));
+const Weather = lazy(() => import('../Interface/weather/Weather.tsx'));
 import Account from '../Interface/welcome/account.tsx';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
 import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch';

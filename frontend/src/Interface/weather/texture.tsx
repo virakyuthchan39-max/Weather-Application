@@ -1,5 +1,5 @@
 import React from "react";
-import { playAnimeClick } from "../../Effect_Service/sound_effect";
+import { playAnimeClick } from "../../Effect_Service/Effect/sound_effect";
 import SimilarCity from "./similar_city";
 import WeatherMap from "./map";
 import {WeatherResponse } from "../../Effect_Service/Api/service/open_weather";
@@ -220,7 +220,7 @@ const TextWeather:React.FC<TextWeatherProp> = ({
               max-[1000px]:text-[1.2rem]
               max-[500px]:text-xl`}>
                 {liveClock || <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 ${!isDarkMode ? "bg-white":"bg-black"} transition-all `}></span>}
-                <p className = {`text-3xl ml-8 ${isDarkMode  ? "text-black" : "text-gray-50"}
+                <p className = {`text-3xl relative left-5 ${isDarkMode  ? "text-black" : "text-gray-50"}
               max-[1000px]:text-[1.2rem]
                max-[500px]:mb-3 max-[500px]:text-xl max-[500px]:ml-5  text-shadow-lg/20  max-[500px]:pl-1.5`}>{weather?.weather.daytime}
                 </p>
@@ -228,8 +228,8 @@ const TextWeather:React.FC<TextWeatherProp> = ({
                weather?.weather.daytime !== undefined ?
               <img
                src = {(weather?.weather.daytime.toLowerCase().includes("night") ? "/Icon/weather icon/feature/darkmode/whitemoon.svg":"/Icon/weather icon/feature/darkmode/light_white.svg")}
-                className = {`w-9 h-9 ml-2 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
-                max-[500px]:bottom-1.5 max-[400px]:bottom-0.5 ${isDarkMode ? "invert":""}`}
+                className = {`w-9 h-9 ml-8 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
+                max-[500px]:bottom-0 max-[400px]:bottom-0.5 ${isDarkMode ? "invert":""}`}
                 alt = "Mode icon"/>
                 : 
                 <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-10 py-4 rounded-sm animate-pulse durataion-400 transition-all`}/>
