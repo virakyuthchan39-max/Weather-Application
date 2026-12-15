@@ -68,10 +68,11 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
   const [lastPublicContent, setLastPublicContent] = useState<string>("");
   const [lastPublicSenderName, setLastPublicSenderName] = useState("");
   const [lastPublicSenderId, setLastPublicSenderId] = useState("");
+  const [LastPublicSenderAccountType,setLastPublicSenderAccountType] = useState<string>("")
 
   const [lastPublicReadByAnyone, setLastPublicReadByAnyone] = useState(false);
 
-  const lastPublicIsMine = lastPublicSenderId === currentUserId;
+  const lastPublicIsMine = lastPublicSenderId === currentUserId && LastPublicSenderAccountType === userAccountType
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -278,6 +279,7 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
   setLastPublicContent(last.content);
   setLastPublicSenderName(last.sender_name || last.sender_id);
   setLastPublicSenderId(last.sender_id);
+  setLastPublicSenderAccountType(last.sender_account_type)
   setLastPublicReadByAnyone(false);   // overwritten by fetchLastPublic when you open public
 }, [socketMessages]);
 
@@ -1741,7 +1743,7 @@ const handleClearHistory = async () => {
                     <div className={` flex-1 mb-2`}>
                         <p className="font-extrabold text-sm  mb-2">{user.user_name}</p>
                         <p className="text-xs opacity-60  mb-2">ID: {user.user_id}</p>
-                        <p className="text-xs opacity-60 mb-2 flex">Account: {user.account_type} {(user.account_type && user.account_type !== "" ) &&                         
+                        <p className="text-xs opacity-60 mb-2 text-nowrap flex">Account: {user.account_type} {(user.account_type && user.account_type !== "" ) &&                         
                               <img
                                 src={user.account_type.toLowerCase() === "github" ? "/Icon/weather icon/feature/github.svg"
                                   :

@@ -77,7 +77,11 @@ async def Create_User(
         )
     if recaptcha_response.get("action") != "signin_action":
         raise HTTPException(status_code=400, detail="Invalid reCAPTCHA action")
-    
+    if userAccount.first_name.lower().strip() == userAccount.last_name.lower().strip():
+        raise HTTPException(
+                    detail="First name or last name would be unique",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
     query = await db.scalars(select(UserSignIn).where(func.lower(UserSignIn.gmail) == userAccount.gmail.lower()))
     if query.first():
         raise HTTPException(

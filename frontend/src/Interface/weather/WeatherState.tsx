@@ -391,8 +391,8 @@ useEffect(() => {
             alt="visibility icon" className="ml-2 w-5.5 h-5.5 relative bottom-1"/>
             <div className="flex gap-4 mb-4 border-b border-gray-500/30 pb-2">
               <div onClick={()=>{handleClickCategory()}} className= "absolute flex cursor-pointer w-35 -top-2 left-[65%] items-center justify-center rounded-full bg-gray-600  shadow-inner \
-               max-[400px]:scale-85 max-[400px]:left-[55%] \
-               max-[900px]:left-[62%]">
+               max-[400px]:scale-85 max-[400px]:left-[55%] max-[600px]:left-[65%] max-[500px]:left-[60%] \
+               max-[900px]:left-[75%]">
                   <div className = {`absolute h-8 w-15 rounded-full  from-cyan-400
                     to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${activeTab === "hourly" ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
                   <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2.5 font-bold transition-colors  ${activeTab !== "daily" ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>Hourly</div>
@@ -442,7 +442,8 @@ useEffect(() => {
                       alt="Moonset icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 relative bottom-1.5 pb-0.5`}/>
               </span>
         </div>
-        <div className = "relative left-17 max-[900px]:mb-25 max-[900px]:left-10 max-[800px]:left-20 max-[700px]:left-12 max-[600px]:left-11 max-[500px]:left-10 max-[400px]:left-0">
+        <div className = "relative left-17 \
+         max-[900px]:mb-25 max-[900px]:left-30 max-[600px]:left-15 max-[500px]:left-10 max-[400px]:left-0">
             <SunArcGraph sunrise={weather.datetime.sunrise_dt} moonset={weather.forecast.daily[0].moonset_dt} moonrise ={weather.forecast.daily[0].moonrise_dt} sunset={weather.datetime.sunset_dt} dt={weather.datetime.dt}/> 
         </div>
         
@@ -457,9 +458,8 @@ useEffect(() => {
         </span>
         <span className="font-bold text-sm max-w-xl absolute text-right left-72 
          
-          max-[900px]:left-55
-          max-[800px]:left-84 
-          max-[700px]:left-70 
+          max-[900px]:left-100
+          max-[700px]:left-100 
           max-[600px]:left-72
           max-[500px]:left-55 max-[500px]:scale-90
           max-[400px]:left-42.5 max-[400px]:text-[0.8rem]">({weather.weather.wind.direction}) {weather.weather.wind.deg}°</span>
@@ -472,8 +472,8 @@ useEffect(() => {
           alt ="Compass Icon" 
           src={!isDarkMode ? "/Icon/weather icon/feature/darkmode/compass_white.svg":"/Icon/weather icon/feature/daymode/compass_black.svg"}
           className="w-30 h-50 mt-10 relative drop-shadow-lg/30 right-30 scale-130
-          max-[900px]:scale-160 max-[900px]:right-35 max-[800px]:scale-170 max-[800px]:right-35
-          max-[500px]:scale-180 max-[500px]:right-35 
+          max-[900px]:scale-160 max-[900px]:right-55 max-[800px]:scale-170 max-[800px]:right-55
+          max-[600px]:scale-180 max-[600px]:right-35 
           max-[400px]:scale-900 max-[400px]:right-40"/>
             <img
             alt="Arrow Icon"
@@ -483,8 +483,8 @@ useEffect(() => {
               }}
             src="/Icon/weather icon/feature/arrow_pointer.svg"
             className= {`w-10 h-10 top-30  drop-shadow-lg/30 absolute rotate-180 right-40 scale-130
-          max-[900px]:right-45
-          max-[400px]:scale-750 max-[400px]:right-40`}/>
+          max-[900px]:right-65 max-[600px]:right-45
+          max-[400px]:scale-750 max-[400px]:right-45`}/>
          </div>
       </div>
     </div>

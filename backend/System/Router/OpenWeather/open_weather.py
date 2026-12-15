@@ -195,6 +195,7 @@ def clean_country_name(name: str):
         "islamic republic of ",
         "democratic republic of the ",
         "dem. rep. of the ",
+        "community of ",
         "commonwealth of "
     ]
     

@@ -167,7 +167,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   active:scale-95 transition-all duration-300`}
                   alt="Edite icon"/>
           </button>
-            <p className="text-md opacity-70">{user.gmail}</p>
+            <p className="text-md opacity-70">{user.gmail.toLowerCase() === "facebook" ? "":user.gmail}</p>
           </div>
           {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-4 text-lg  \
           max-[500px]:text-md max-[500px]:-left-1 max-[400px]:text-sm ">Your name would be at least 3 characters</span>

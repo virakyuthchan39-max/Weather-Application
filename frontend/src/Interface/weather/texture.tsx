@@ -222,14 +222,14 @@ const TextWeather:React.FC<TextWeatherProp> = ({
                 {liveClock || <span className = {`px-20 py-1 rounded-sm animate-pulse durataion-400 ${!isDarkMode ? "bg-white":"bg-black"} transition-all `}></span>}
                 <p className = {`text-3xl relative left-5 ${isDarkMode  ? "text-black" : "text-gray-50"}
               max-[1000px]:text-[1.2rem]
-               max-[500px]:mb-3 max-[500px]:text-xl max-[500px]:ml-5  text-shadow-lg/20  max-[500px]:pl-1.5`}>{weather?.weather.daytime}
+               max-[500px]:mb-3 max-[500px]:text-xl  text-shadow-lg/20  max-[500px]:pl-1.5`}>{weather?.weather.daytime}
                 </p>
                 {
                weather?.weather.daytime !== undefined ?
               <img
                src = {(weather?.weather.daytime.toLowerCase().includes("night") ? "/Icon/weather icon/feature/darkmode/whitemoon.svg":"/Icon/weather icon/feature/darkmode/light_white.svg")}
                 className = {`w-9 h-9 ml-8 drop-shadow-lg/20 relative max-[500px]:pb-2 max-[1000px]:bottom-2 \
-                max-[500px]:bottom-0 max-[400px]:bottom-0.5 ${isDarkMode ? "invert":""}`}
+                max-[500px]:bottom-0 max-[500px]:ml-5 max-[400px]:bottom-0.5 ${isDarkMode ? "invert":""}`}
                 alt = "Mode icon"/>
                 : 
                 <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-10 py-4 rounded-sm animate-pulse durataion-400 transition-all`}/>
@@ -247,13 +247,12 @@ const TextWeather:React.FC<TextWeatherProp> = ({
         
           />
         </button>
-       <div className ={`fixed top-40 right-2 cursor-move rounded-2xl bottom-20   w-120 h-115 ${!isDarkMode ? "bg-black/20":"bg-white/20"}  backdrop-blur-sm
-        max-[1200px]:w-120
-        max-[900px]:w-100
-        max-[800px]:h-70 max-[800px]:w-130 max-[800px]:relative  max-[800px]:top-130 max-[800px]:mb-140
+       <div className ={`absolute top-40 right-2 cursor-move rounded-2xl w-120 h-150 ${!isDarkMode ? "bg-black/20":"bg-white/20"}  backdrop-blur-sm
+    
+        max-[900px]:relative  max-[900px]:top-120  max-[900px]:w-150
         max-[600px]:top-115
-        max-[500px]:left-0 max-[500px]:top-120
-        max-[400px]:top-100 max-[400px]:scale-85 max-[400px]:-left-3 ${!weather?.location.city ? " max-[400px]:top-120 ":""}
+        max-[500px]:left-0 max-[500px]:top-105 max-[400px]:top-110
+     
         ${!isForecastOn ? "showForecast":"hideForecast "}
       `}>
             <div className = "relative no-scrollbar overflow-y-auto left-2   top-0  pl-5 h-full">

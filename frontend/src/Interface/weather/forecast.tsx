@@ -80,11 +80,10 @@ const Forecast: React.FC<ForecastProps> = ({
   return "/Icon/weather icon/weather/clear_sky.svg"; 
   };
   return (
-    <div className={`w-full  relative max-w-100 mx-auto
-        max-[900px]:w-90  max-[900px]:right-5 
-        max-[800px]:w-180
-        max-[500px]:w-95
-        max-[400px]:w-80`}>
+    <div className={`w-full  relative max-w-100  mx-auto
+        max-[900px]:max-w-135  max-[900px]:right-5 
+        max-[500px]:max-w-85
+        max-[400px]:max-w-100 max-[400px]:-right-1`}>
       {/* Carousel Container */}
       <div className="relative  w-full">
     
@@ -107,7 +106,7 @@ const Forecast: React.FC<ForecastProps> = ({
               : 
               <div className ="block mb-5">
               <span  className ="block mb-1">{partial_date}</span>
-               <span className="absolute left-5.5 opacity-60">{last_part_date}</span>
+               <span className="absolute left-6.5 opacity-60">{last_part_date}</span>
               </div>
             // Wind Speed (Backend ផ្តល់ wind_speed មកស្រាប់)
             const windSpeed = item.wind_speed || 0;

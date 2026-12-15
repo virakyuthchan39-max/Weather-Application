@@ -305,8 +305,8 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                       </h3>
                     </div>
            
-                    <div className="flex items-center gap-4 mr-12 right-58 top-0 max-[500px]:right-58   max-[500px]:top-0 relative">
-                      <span className={`relative text-2xl my-18 ${isRefresh ? "text-emerald-500":""}  font-semibold flex items-center gap-2 ${(fav.temp.celsius=== undefined || fav.temp.kelvin=== undefined || fav.temp.fahrenheit=== undefined) ? "px-2 py-1  bg-white rounded-md animate-pulse duration-500 transition-all":""}
+                    <div className="flex items-center max-[400px]:right-65 gap-4 mr-12 right-58 top-0 max-[500px]:right-58   max-[500px]:top-0 relative">
+                      <span className={`relative text-2xl my-18 ${isRefresh ? "text-emerald-500":""}  font-semibold flex items-center gap-2 ${(fav.temp.celsius=== undefined || fav.temp.kelvin=== undefined || fav.temp.fahrenheit=== undefined) ? "px-2 py-1  bg-white rounded-md animate-pulse duration-500 transition-all ":""}
                        max-[500px]:text-xl`}>
                        
                         {isCelsius
@@ -327,7 +327,7 @@ const FavoriteHistory: React.FC<FavoriteHistoryProps> = ({
                       </span>
 
                     </div>
-                     <div className="flex items-center gap-4 mr-12 right-58 top-0 max-[500px]:right-58  max-[500px]:top-0 relative">
+                     <div className="flex items-center  max-[400px]:right-65  gap-4 mr-12 right-58 top-0 max-[500px]:right-58  max-[500px]:top-0 relative">
                       <span className={`relative ${isRefresh ? "text-emerald-500":""} text-2xl my-15 font-semibold flex items-center gap-2 
                       max-[500px]:text-xl  max-[500px]:right-2`}>
                          {windySpeedPeriod}

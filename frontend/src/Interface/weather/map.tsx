@@ -100,12 +100,11 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           </span>
         
           {/* ✅ Leaflet Map */}
-          <div className="w-110 h-50 absolute right-6 top-45  rounded-2xl overflow-hidden
-            max-[900px]:w-90 max-[900px]:h-60
-            max-[800px]:w-90 max-[800px]:h-50 max-[800px]:right-25
-            max-[700px]:right-15 max-[700px]:w-100
-            max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-10
-            max-[500px]:w-95 max-[500px]:h-50 max-[500px]:right-8
+          <div className="w-110 h-50 right-5 absolute top-45  rounded-2xl overflow-hidden
+           
+            max-[900px]:w-120 max-[900px]:h-60 max-[900px]:right-15 
+            max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-15
+            max-[500px]:w-95 max-[500px]:h-50 max-[500px]:right-5
             max-[400px]:w-75 max-[400px]:h-50 max-[400px]:left-3">
             <MapContainer
               center={[lat, lon]}
