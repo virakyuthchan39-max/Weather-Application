@@ -313,7 +313,7 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
     }
   }, [messages]);
   const [lastChatMap, setLastChatMap] = useState<
-  Record<string, { message: string; at: string; created_at_iso?: string; offset?: number;sender_id: string; is_read: boolean }>
+  Record<string, { message: string; at: string; created_at_iso?: string; offset?: number;sender_id: string; is_read: boolean,sender_account_type: string }>
 >({});
   const [PublicSendAt,setPublicSendAt] = useState<string>("")
   const [PublicSendOffset, setPublicSendOffset] = useState(0);
@@ -393,6 +393,8 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
             at: resMessage.last_message_at || "",
             sender_id: resMessage.last_sender_id || "",
             is_read: resMessage.is_read === true,
+            sender_account_type: resMessage.last_sender_account_type || ""
+
           },
         }));
 
@@ -536,6 +538,7 @@ const sendMessage = async (e: React.SubmitEvent) => {
       offset: userOffset ?? 0,
       sender_id: currentUserId,
       is_read: false,
+      sender_account_type: currentChatUser?.account_type ?? ""
     },
   }));
 
@@ -730,19 +733,20 @@ useEffect(() => {
                 offset: res.offset ?? 0,                        // ✅ (បើ ChatUser មាន offset)
                 sender_id: res.last_sender_id || "",
                 is_read: res.is_read === true,
+                sender_account_type: res.last_sender_account_type || ""
               },
             ] as const;
         } catch {
           return [
             mutedKey(u.user_id, u.account_type),
-            { message: "", at: "", sender_id: "", is_read: false },
+            { message: "", at: "", sender_id: "", is_read: false,sender_account_type: "" },
           ] as const;
         }
       })
     );
 
     if (cancelled) return;
-    const map: Record<string, { message: string; at: string; sender_id: string; is_read: boolean }> = {};
+    const map: Record<string, { message: string; at: string; sender_id: string; is_read: boolean ,sender_account_type: string}> = {};
     for (const [key, info] of entries) map[key] = info;
     setLastChatMap(map);
   };
@@ -773,6 +777,7 @@ useEffect(() => {
           offset: user.offset ?? 0,                        
           sender_id: res.last_sender_id || "",
           is_read: res.is_read === true,
+          sender_account_type: res.last_sender_account_type || ""
         },
       }));
    
@@ -836,6 +841,7 @@ useEffect(() => {
           created_at_iso: res.last_message_at || "",
           offset: otherUser?.offset ?? 0,                        
           sender_id: res.last_sender_id || "",
+              sender_account_type: res.last_sender_account_type || "",
           is_read: res.is_read === true,
         },
       }));
@@ -1272,7 +1278,7 @@ const handleClearHistory = async () => {
                     </p>
                     <p className="flex text-xs opacity-80  relative top-2.5 ">
                       {lastChatMap[userKey]?.message.length > 0 ? lastChatMap[userKey]?.message.slice(0,5) + "..." : lastChatMap[userKey]?.message || "No messages yet"}
-                        {lastChatMap[userKey]?.sender_id === currentUserId ? (
+                        {lastChatMap[userKey]?.sender_id === currentUserId && lastChatMap[userKey].sender_account_type ===  userAccountType ? (
                             <span>
                                 <img
                                 src="/Icon/weather icon/feature/isMine.svg"
