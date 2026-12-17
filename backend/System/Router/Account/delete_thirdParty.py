@@ -14,7 +14,7 @@ from Database.model_account import (
             )
 from Database.model_application import (
     NotificationUser, NotificationMessage, ChatAddedUser, FavoriteCity,
-    ChatUserFriends, PersonalInfo, PersonalSong, ChatOnlineUser,
+    ChatUserFriends, PersonalSong, ChatOnlineUser,
     ChatMessage, ChatPrivateThread, PublicMessageRead,ChatUserPublic
 )
 from Database.database import get_session
@@ -124,12 +124,6 @@ async def delete_Google_User(
         )
     )).first()
 
-    final_query_personal = (await db.scalars(
-        select(PersonalInfo).where(
-            (PersonalInfo.gmail == userAccount.gmail) &
-            (func.lower(PersonalInfo.account_type) == acc_norm)
-        )
-    )).first()
 
     final_query_fav = (await db.scalars(
         select(FavoriteCity).where(
@@ -223,9 +217,6 @@ async def delete_Google_User(
     if final_query_song:
         await db.delete(final_query_song)
     if final_query_logout: await db.delete(final_query_logout)
-    # ✅ 9. លុប PersonalInfo
-    if final_query_personal:
-        await db.delete(final_query_personal)
 
     # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
     for item in final_query_notif_mgs:
@@ -349,12 +340,7 @@ async def delete_Github_User(
         )
     )).first()
 
-    final_query_personal = (await db.scalars(
-        select(PersonalInfo).where(
-            (PersonalInfo.gmail == userAccount.gmail) &
-            (func.lower(PersonalInfo.account_type) == acc_norm)
-        )
-    )).first()
+    
 
     final_query_fav = (await db.scalars(
         select(FavoriteCity).where(
@@ -449,9 +435,7 @@ async def delete_Github_User(
     if final_query_song:
         await db.delete(final_query_song)
     if final_query_logout: await db.delete(final_query_logout)
-    # ✅ 9. លុប PersonalInfo
-    if final_query_personal:
-        await db.delete(final_query_personal)
+   
 
     # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
     for item in final_query_notif_mgs:
@@ -576,12 +560,7 @@ async def delete_Facebook_User(
             )
         )).first()
     
-        final_query_personal = (await db.scalars(
-            select(PersonalInfo).where(
-                (PersonalInfo.gmail == userAccount.gmail) &
-                (func.lower(PersonalInfo.account_type) == acc_norm)
-            )
-        )).first()
+       
     
         final_query_fav = (await db.scalars(
             select(FavoriteCity).where(
@@ -677,9 +656,7 @@ async def delete_Facebook_User(
         if final_query_song:
             await db.delete(final_query_song)
  
-        # ✅ 9. លុប PersonalInfo
-        if final_query_personal:
-            await db.delete(final_query_personal)
+
     
         # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
         for item in final_query_notif_mgs:

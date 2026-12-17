@@ -39,16 +39,17 @@ export interface TextWeatherProp{
     Coord: {lat:number,lon:number}
     liveClock: string
     LevelIcon: string
+    isMuteNotif: boolean;
 }
 
 const TextWeather:React.FC<TextWeatherProp> = ({
     handleFormSubmit,handleInputChange,setShowNotification,handleSelectSuggestion,setSuggestions,setShowChat,getWeatherIcon
     ,handleStarClick,
-    city,Iscounting,isDarkMode,count,error,searchCoord,suggestions,islocalHour,isForecastOn,isStarred,favCoord,liveClock,LevelIcon,
+    city,Iscounting,isDarkMode,count,error,searchCoord,suggestions,islocalHour,isMuteNotif,isForecastOn,isStarred,favCoord,liveClock,LevelIcon,
     isCelsius,isfarh,isKevin,weather,hasUnreadNotif,notifPingColor,hasUnread,colorText,isKm,isMile,isWindySecond,mapCoord,Coord
 })=>{
     return(
-    <main className="relative z-10 font-welcome flex min-h-screen items-center justify-center p-8">
+    <main className="relative z-10 font-welcome border-t border-t-white/10 overflow-y-auto no-scrollbar flex min-h-screen items-center justify-center p-8">
         <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
         max-[800px]:w-120
         max-[700px]:w-100
@@ -90,14 +91,14 @@ const TextWeather:React.FC<TextWeatherProp> = ({
         </form>
         <button 
              onClick = {() => { playAnimeClick(); setShowNotification(true); }}
-             className = "transition-transform duration-200 fixed drop-shadow-lg/20  top-20 right-4 cursor-pointer hover:scale-95 active:scale-90 \
+             className = "transition-transform z-50 duration-200 fixed drop-shadow-lg/20  top-20 right-4 cursor-pointer hover:scale-95 active:scale-90 \
              max-[600px]:right-5.5 \
              max-[500px]:right-0 \
              max-[400px]:right-1">
              <img src = "/Icon/weather icon/feature/darkmode/notification_white.svg"
              alt = "Notification button"
              className = {` ${isDarkMode ? "invert":""} w-13 h-13 scale-110 max-[600px]:w-11 max-[600px]:h-11 max-[400px]:w-9 max-[400px]:h-9`}/>
-             {hasUnreadNotif && (
+             {hasUnreadNotif && !isMuteNotif && (
                <>
                  <div className={`animate-ping ${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-200'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2`}></div>
                  <div className={`${notifPingColor === 'red' ? 'bg-red-500' : notifPingColor === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-400'} w-4 h-4 rounded-full absolute right-0 drop-shadow-lg/50 bottom-2 max-[400px]:w-2.5 max-[400px]:h-2.5`}></div>
@@ -126,8 +127,9 @@ const TextWeather:React.FC<TextWeatherProp> = ({
       )}
 
 
-        <div className={`fixed  left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
+        <div className={`absolute left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
             max-[1100px]:left-5
+          
             [@media(max-height:1000px)]:top-55
             [@media(max-height:900px)]:top-30  [@media(max-height:900px)]:scale-90  [@media(max-height:900px)]:left-5  
             max-[800px]:absolute max-[800px]:top-30 
@@ -242,20 +244,20 @@ const TextWeather:React.FC<TextWeatherProp> = ({
           <img 
           alt = "Favorite Star icon"
             src={(isStarred ? "/Icon/weather icon/feature/add_favorite.svg" : "/Icon/weather icon/feature/daymode/daymode_favorite.svg")} 
-            className={`fixed top-4 right-5  cursor-pointer ${!isDarkMode && !isStarred ? "invert":""} ? w-12 h-12 \
+            className={`fixed top-4 z-50 right-5 cursor-pointer ${!isDarkMode && !isStarred ? "invert":""} ? w-12 h-12 \
             max-[500px]:w-10 max-[500px]:h-10 max-[500px]:top-5.5 max-[500px]:right-1`}
         
           />
         </button>
        <div className ={`absolute top-40 right-2 cursor-move rounded-2xl w-120 h-150 ${!isDarkMode ? "bg-black/20":"bg-white/20"}  backdrop-blur-sm
     
-        max-[900px]:relative  max-[900px]:top-120  max-[900px]:w-150
-        max-[600px]:top-115
-        max-[500px]:left-0 max-[500px]:top-105 max-[400px]:top-110
+        max-[900px]:overflow-y-hidden  max-[900px]:top-150  max-[900px]:w-150 max-[900px]:left-20 
+        max-[600px]:top-130 max-[600px]:left-10 max-[600px]:w-120
+        max-[500px]:left-0 max-[500px]:top-120 max-[400px]:top-110
      
         ${!isForecastOn ? "showForecast":"hideForecast "}
       `}>
-            <div className = "relative no-scrollbar overflow-y-auto left-2   top-0  pl-5 h-full">
+            <div className = "absolute no-scrollbar overflow-y-auto left-2  top-0  pl-5 h-full">
                 <WeatherMap 
                     isLocalHour = {islocalHour}
                     isWindySecond={isWindySecond}

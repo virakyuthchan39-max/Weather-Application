@@ -233,7 +233,7 @@ useEffect(() => {
     return setActiveTab("hourly")
   }
   return (
-    <div className={`p-4 rounded-xl relative bottom-0 mt-2 flex flex-col gap-2 w-full ${!isDarkMode ? "text-white":"text-black"}
+    <div className={`p-4 rounded-xl relative bottom-0 mt-2  flex flex-col gap-2 w-full ${!isDarkMode ? "text-white":"text-black"}
     max-[800px]:-bottom-10  
     max-[600px]:w-md
     max-[500px]:w-sm
@@ -442,7 +442,7 @@ useEffect(() => {
                       alt="Moonset icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 relative bottom-1.5 pb-0.5`}/>
               </span>
         </div>
-        <div className = "relative left-17 \
+        <div className = "relative left-12.5 scale-90  \
          max-[900px]:mb-25 max-[900px]:left-30 max-[600px]:left-15 max-[500px]:left-10 max-[400px]:left-0">
             <SunArcGraph sunrise={weather.datetime.sunrise_dt} moonset={weather.forecast.daily[0].moonset_dt} moonrise ={weather.forecast.daily[0].moonrise_dt} sunset={weather.datetime.sunset_dt} dt={weather.datetime.dt}/> 
         </div>

@@ -48,8 +48,6 @@ async def Logout_User(
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
     token = credentials.credentials  
-
-
     try:
         await decode_token(token, expected_type="access")
     except HTTPException:

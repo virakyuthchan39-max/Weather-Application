@@ -9,11 +9,11 @@ from Database.model_account import ( UserSignIn,UserLogin)
 from Database.model_application import (PersonalInfo)
 from Database.database import get_session
 
-# from Security.Encryption.hash import verify_password
 from fastapi.security import HTTPAuthorizationCredentials
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import (
     get_current_user,
+    blacklist_token,
     decode_token,
     bearer_scheme,
 )
@@ -137,9 +137,22 @@ async def Get_Personal_User(
     gmail: str,
     account_type: str,
     user_id: int,
+    credentials: Annotated[HTTPAuthorizationCredentials,Depends(bearer_scheme)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
-   
+    if credentials is None or not credentials.credentials:
+                raise HTTPException(
+                    detail="Not authenticated.",
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                )
+    token = credentials.credentials  
+    try:
+        await decode_token(token, expected_type="access")
+    except HTTPException:
+        raise
+
+    # ៣. ដាក់ token ចូល Redis blacklist
+    await blacklist_token(token)    
     
     final_query = await verify_user(db, user_id, gmail, account_type)
     

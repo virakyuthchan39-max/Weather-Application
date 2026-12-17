@@ -108,7 +108,7 @@ async def Create_User(
     existing_personal = (await db.scalars(
     select(PersonalInfo).where(
         (func.lower(PersonalInfo.gmail) == add_user_db.gmail.lower()) &
-        (PersonalInfo.account_type == add_user_db.account_type.title())
+        (func.lower(PersonalInfo.account_type) == add_user_db.account_type.lower())
         )
     )).first()
     if not existing_personal:

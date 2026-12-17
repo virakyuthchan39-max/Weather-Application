@@ -83,7 +83,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
     <>
       {(weather?.location.city !== undefined) ? (
         <div className="text-nowrap grid grid-cols-auto  justify-items-end max-[700px]:justify-around max-[700px]:items-start">
-          <span className={`relative  block justify-start  right-90 top-20  items-start text-xl w-22 h-full text-shadow-lg/20
+          <span className={`relative  block justify-start  right-85 top-20  items-start text-xl w-22 h-full text-shadow-lg/20
             max-[900px]:right-75 max-[800px]:right-100 max-[700px]:right-80 max-[600px]:right-85
             max-[500px]:right-75 max-[400px]:right-35
             ${!isDarkMode ? "text-white" : "text-black"}`}>
@@ -100,7 +100,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           </span>
         
           {/* ✅ Leaflet Map */}
-          <div className="w-110 h-50 right-5 absolute top-45  rounded-2xl overflow-hidden
+          <div className="w-110 h-50  absolute top-45  rounded-2xl overflow-hidden
            
             max-[900px]:w-120 max-[900px]:h-60 max-[900px]:right-15 
             max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-15
@@ -164,9 +164,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           </div>
 
           {/* credits */}
-          <div className="mr-10 relative
-            max-[500px]:left-10 max-[600px]:top-10
-            max-[800px]:-left-15 max-[700px]:left-5 max-[900px]:left-10">
+          <div className="mt-5  max-[600px]:-mt-5 max-[500px]:-mt-10 relative ">
             <span className={`text-xl relative text-shadow-lg/30 my-1 top-100 right-40 flex
               ${!isDarkMode ? "text-white" : 'text-black'}
               max-[600px]:text-xl max-[600px]:block max-[500px]:right-20`}>

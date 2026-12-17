@@ -1,10 +1,14 @@
 # websocket.py
 from sqlalchemy import func
-from fastapi import APIRouter,status
+from fastapi import APIRouter,status,Depends,HTTPException
 from fastapi.websockets import WebSocket, WebSocketDisconnect
 from sqlmodel.ext.asyncio.session import AsyncSession
+from fastapi.security import HTTPAuthorizationCredentials,HTTPBearer
 from sqlmodel import select
-import json
+import json 
+from Router.OpenWeather.chat_user import is_blocked_between  
+from Security.Encryption.refresh_token import blacklist_token,decode_token
+from typing import Annotated
 from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 from Database.model_application import (
@@ -16,12 +20,12 @@ from .connection_manager import ConnectionManager, _make_payload
 
 manager = ConnectionManager()
 router = APIRouter()
-
+security = HTTPBearer()
 
 async def _save_message(db: AsyncSession, data: dict):
     msg = ChatMessage(
         sender_id=data["sender"],
-        sender_name=data.get("sender_name", data["sender"]),
+        sender_name=data.get("sender_name") or data.get("sender") or "Unknown",
         receiver_id=data.get("receiver"),
         receiver_account_type=data.get("receiver_account_type"),
         receiver_name=data.get("receiver_name"),
@@ -228,25 +232,65 @@ async def websocket_endpoint(
     account_type: str = "Regular",
     gmail: str = "",
 ):
-    await manager.connect(websocket, user_id, account_type)
+
+    await websocket.accept()
+    try:
+        auth_msg = await websocket.receive_json()
+        print(auth_msg)
+        if auth_msg.get("type") != "auth":
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+        
+        token = auth_msg.get("token")
+        if not token:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+        
+        await decode_token(token, expected_type="access")
+    except Exception as e:
+        print(f"[ws] auth failed: {e}")
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+    
     async with AsyncSessionLocal() as db:
         try:
             await _register_online(db, user_id, user_name, gmail, account_type)
         except Exception as e:
-           print(f"[_register_online] failed: {e}")
+            print(f"[_register_online] failed: {e}")
+
+        await manager.connect(websocket, user_id, account_type)
+
         sender_profile = await _resolve_profile(db, gmail, account_type)
         sender_offset = await _resolve_offset(db, gmail, account_type)   # ✅
         sender_utc = await _resolve_utc(db, gmail, account_type)         # ✅
-
+        resolved_sender_name = await _resolve_user_name_by_gmail(db, gmail, account_type)
+        if not resolved_sender_name:
+            resolved_sender_name = user_name
+        if not resolved_sender_name or resolved_sender_name == "Unknown":
+            # Fallback ចុងក្រោយ
+            added = (await db.scalars(
+                select(PersonalInfo).where(
+                    (func.lower(PersonalInfo.gmail) == gmail.lower()) &
+                    (func.lower(PersonalInfo.account_type) == account_type.lower())
+                )
+            )).first()
+            if added:
+                resolved_sender_name = added.full_name
         try:
             while True:
-                raw = await websocket.receive_text()
+                try:
+                    raw = await websocket.receive_text()
+                    auth_msg = json.loads(raw)
+                except Exception as e:
+                    print(f"[ws] invalid auth message: {e}")
+                    await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+                    return
                 data = json.loads(raw)
-
+                
                 payload = _make_payload(
                     msg_type=data["type"],
                     sender=user_id,
-                    sender_name = await _resolve_user_name_by_gmail(db, gmail, account_type) or user_name,
+                    sender_name = resolved_sender_name ,
                     content=data["content"],
                     receiver=data.get("receiver"),
                     receiver_name=data.get("receiver_name"),       # ✅ បន្ថែម
@@ -270,6 +314,7 @@ async def websocket_endpoint(
                 if data["type"] == "public":
                     await manager.broadcast(payload)
                 else:
+                    receiver_acc = data.get("receiver_account_type")
                     receiver_id = data.get("receiver")
                     if not receiver_id:
                         await websocket.send_json(_make_payload(
@@ -277,7 +322,13 @@ async def websocket_endpoint(
                             "Private message requires a 'receiver'."
                         ))
                         continue
-
+                  
+                    if await is_blocked_between(db, user_id, account_type, receiver_id, receiver_acc):
+                        await websocket.send_json(_make_payload(
+                            "system", "server",
+                            "Cannot send message. One of you has blocked the other."
+                        ))
+                        continue
                     await _ensure_thread(
                         db,
                         user_id,

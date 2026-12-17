@@ -378,11 +378,11 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                       max-[800px]:-right-15 \
                       max-[700px]:-right-25    \
                       max-[500px]:-right-70"
-                      : "left-42 top-82 scale-100 opacity-50 z-1 \
-                      max-[900px]:left-35 max-[900px]:top-82 \
+                      : "left-42 top-83 scale-100 opacity-50 z-1 \
+                      max-[900px]:left-38 max-[900px]:top-82 \
                       max-[800px]:top-80 \
-                      max-[700px]:top-85 \
-                      max-[500px]:top-88 max-[500px]:left-20 \
+                      max-[700px]:top-87 \
+                      max-[500px]:top-90 max-[500px]:left-20 \
                       max-[400px]:left-15 \
                       "
                   }`}

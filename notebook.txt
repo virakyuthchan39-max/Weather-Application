@@ -5,9 +5,3 @@ docker compose --env-file backend/System/DevOp/.env.service up --build
 
 https://manus.im/app/fP47AnxWJW1CrlYGBJ5sEy?from=web (manus)
 "https://weather-application-backend-5fb0.onrender.com"
-
-
-Bug Note: 
-
-2.Slow/Lag render
-

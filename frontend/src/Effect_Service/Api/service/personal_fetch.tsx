@@ -1,5 +1,5 @@
 
-import { getToken,fetchWithAuth,SessionExpiredError } from "./fetch";
+import { getToken,fetchWithAuth,SessionExpiredError, ensureFreshToken } from "./fetch";
 
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 export interface PersonalRequest {
@@ -36,7 +36,7 @@ export interface PersonalResponse {
 }
 
 export async function savePersonalAccount(data: PersonalRequest): Promise<PersonalResponse> {
-  const token = getToken();
+  const token = await  ensureFreshToken();
   const res = await fetchWithAuth(`${BASE_URL}/PersonalAccount`, {
     method: "POST",
     headers: {
@@ -57,16 +57,18 @@ export async function getPersonalAccount(
   account_type: string,
   user_id: number
 ): Promise<PersonalResponse> {
+  const token = getToken()
   const params = new URLSearchParams({
     gmail,
     account_type,
     user_id: String(user_id),
   });
 
-  const res = await fetch(`${BASE_URL}/PersonalInfo?${params.toString()}`, {
+  const res = await fetchWithAuth(`${BASE_URL}/PersonalInfo?${params.toString()}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
+       "Authorization": `Bearer ${token}`
     },
   });
 

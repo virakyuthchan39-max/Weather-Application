@@ -11,11 +11,12 @@ interface NotificationProps {
   isDarkMode: boolean;
   user: any;
   refreshTrigger?:number;
+  handleMuteNotifi: () => void;
+  isMuteNotif: boolean;
   onUpdateStatus?: (hasUnread: boolean, color: string) => void; 
 }
 
-
-export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, refreshTrigger, onClose, isDarkMode, user, onUpdateStatus }) => {
+export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, refreshTrigger,isMuteNotif,handleMuteNotifi, onClose, isDarkMode, user, onUpdateStatus }) => {
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   
@@ -119,6 +120,8 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
     }
   };
 
+  
+
   const handleDeleteAll = async () => {
     playAnimeClick();
     try {
@@ -132,7 +135,7 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
   
  
   if (!isOpen) return null;
-
+  
   return (
     // ... (UI របស់អ្នកនៅដដែល គ្មានអ្វីផ្លាស់ប្តូរទេ)
     <div onClick={() => { onClose(); }} className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 transition-opacity duration-300">
@@ -141,11 +144,18 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
        className={`animate-modal-pop w-[90vw]  max-w-2xl h-400  p-6 rounded-3xl shadow-2xl flex flex-col max-h-150  backdrop-blur-md
          ${!isDarkMode ? "bg-black/20 text-white" : "bg-white/20 text-black"}`}>
         
-        <div className="flex justify-between items-center border-b-2 pb-4 mb-4">
+        <div className="flex justify-between items-center border-b-2 pb-4 mb-4 max-[500px]:pb-12">
           <h2 className="text-2xl flex font-bold">
             Notifications
             <img src ={!isDarkMode ? "/Icon/weather icon/feature/darkmode/notification_white.svg":"/Icon/weather icon/feature/daymode/notification_black.svg"} className="w-8 h-8 ml-2" alt="Notification icon" />
           </h2>
+           <div onClick={()=>{ playAnimeClick(),handleMuteNotifi()}} className= "absolute flex cursor-pointer w-35 top-5 scale-90 left-[65%] items-center justify-center rounded-full bg-gray-600  shadow-inner \
+           max-[700px]:left-[60%] max-[600px]:left-[55%] max-[500px]:top-15 max-[500px]:scale-80 max-[500px]:left-2">
+                            <div className = {`absolute h-8 w-16.5 rounded-full  from-cyan-400
+                              to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${!isMuteNotif ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
+                            <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2.5 font-bold transition-colors  ${!isMuteNotif  ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>Unmute</div>
+                            <div className={`relative left-6 z-10 flex w-1/2 items-center ml-5 justify-center py-2.5 font-bold transition-colors  ${isMuteNotif  ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>Mute</div>
+            </div>    
           <button onClick={() => { playAnimeClick(); onClose(); }} className="text-2xl font-bold hover:text-red-500 active:scale-90 cursor-pointer transition-transform">
               <img src="/Icon/weather icon/feature/exit.svg" className={` ${!isDarkMode ? "invert":""} w-10 h-10 ml-2`} alt="Close icon" />
           </button>

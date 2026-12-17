@@ -24,6 +24,7 @@ import {
   onlineUser,
   fetchLastChatUser,
   fetchLastPublic,
+  BlockUserChat,
 } from '../../Effect_Service/Api/service/chat_user_fetch';
 
 interface ChatRoomProps {
@@ -276,35 +277,45 @@ const [mutedFriends, setMutedFriends] = useState<Record<string, boolean>>({});
   const incomingPublic = last.receiver_id === null;
   if (!incomingPublic) return;
 
+  // ✅ ពិនិត្យថា sender_name មិនមែន "Unknown" មុននឹងកំណត់
+  if (last.sender_name && last.sender_name !== "Unknown") {
+    setLastPublicSenderName(last.sender_name);
+  }
   setLastPublicContent(last.content);
-  setLastPublicSenderName(last.sender_name || last.sender_id);
   setLastPublicSenderId(last.sender_id);
-  setLastPublicSenderAccountType(last.sender_account_type)
-  setLastPublicReadByAnyone(false);   // overwritten by fetchLastPublic when you open public
+  setLastPublicSenderAccountType(last.sender_account_type);
+  setLastPublicReadByAnyone(false);
 }, [socketMessages]);
 
-   useEffect(() => {
-      if (!isOpen) return;
+  useEffect(() => {
+  if (!isOpen) return;
 
-      const load = async () => {
-        try {
-          const res = await fetchLastPublic(currentUserId,userAccountType);
-          setLastPublicContent(res.last_message || "");
-          setLastPublicSenderName(res.last_sender_name || "");
-          setLastPublicSenderId(res.last_sender_id || "");
-  
-          setLastPublicReadByAnyone(
-            res.last_sender_id === currentUserId ? res.is_read === true : false
-          );
-        } catch (err) {
-          console.error("Failed to load last public:", err);
-        }
-      };
+  const load = async () => {
+    try {
+      const res = await fetchLastPublic(currentUserId, userAccountType);
+      
+      // ✅ កំណត់តែពេលដែល last_sender_name មិនមែន "Unknown"
+      if (res.last_message) {
+        setLastPublicContent(res.last_message || "");
+      }
+      if (res.last_sender_name && res.last_sender_name !== "Unknown") {
+        setLastPublicSenderName(res.last_sender_name);
+      }
+      if (res.last_sender_id) {
+        setLastPublicSenderId(res.last_sender_id);
+      }
+      setLastPublicReadByAnyone(
+        res.last_sender_id === currentUserId ? res.is_read === true : false
+      );
+    } catch (err) {
+      console.error("Failed to load last public:", err);
+    }
+  };
 
-      load();
-      const intervalLastPublic = setInterval(load,2000)
-      return (clearInterval(intervalLastPublic))
-    }, [isOpen, currentUserId,userAccountType]);
+  load();
+  const intervalLastPublic = setInterval(load, 2000);
+  return () => clearInterval(intervalLastPublic);
+}, [isOpen, currentUserId, userAccountType]);
   // Auto-scroll
   useEffect(() => {
 
@@ -546,7 +557,7 @@ const sendMessage = async (e: React.SubmitEvent) => {
 };
 
     // unread show up
-    const [publicUnread, setPublicUnread] = useState(0);
+const [publicUnread, setPublicUnread] = useState(0);
 const [privateUnread, setPrivateUnread] = useState<Record<string, number>>({});
 
 // ✅ Poll រៀងរាល់ 2 វិនាទី (បើ isOpen)
@@ -785,6 +796,48 @@ useEffect(() => {
     console.error("Failed to fetch last chat:", err);
   }
 };
+    const [isBlock, setIsBlock] = useState<boolean>(false);
+    const [isBlockedBy, setIsBlockedBy] = useState<boolean>(false);
+    useEffect(() => {
+      if (!isOpen || !receiverId || !receiverAccountType) return;
+      
+      const checkBlock = async () => {
+        try {
+          const res = await fetchChatUsers(currentUserId, userGmail, userAccountType);
+          const target = res.find(
+            (u) => u.user_id === receiverId && u.account_type.toLowerCase() === receiverAccountType.toLowerCase()
+          );
+          if (target) {
+            setIsBlock(target.is_block === true);
+            setIsBlockedBy(target.is_blocked_by === true);
+          }
+        } catch (err) {
+          console.error("Failed to check block:", err);
+        }
+      };
+      
+      checkBlock();
+    }, [isOpen, receiverId, receiverAccountType, currentUserId, userGmail, userAccountType]);
+
+ const handleBlockUser = async () => {
+    playAnimeClick();
+    try {
+      const res_block_user = await BlockUserChat(
+              currentUserId,
+              userGmail,
+              currentChatUser?.user_id ?? "",
+              currentChatUser?.gmail ?? "",
+              currentChatUser?.account_type ?? "",
+              !isBlock,  
+              userAccountType 
+            );
+      setIsBlock(res_block_user.is_block)
+    } catch (err) {
+      console.error('Failed to block user:', err);
+    }
+ }
+
+
  const handleAddUser = async (user: ChatUser|ChatUserInfo) => {
     playAnimeClick();
     try {
@@ -1079,7 +1132,7 @@ const handleClearHistory = async () => {
   : false;
 
 
-
+  console.log(lastPublicSenderName)
   if(!isOpen) return null
   return (
     <div onClick={() => {
@@ -1159,7 +1212,7 @@ const handleClearHistory = async () => {
                       </p>
 
                       <p className="text-xs opacity-60">Everyone can join</p>
-                      <p className="text-xs opacity-60 relative left-[80%] -top-7.5">{formatSenderTime(PublicSendAt,PublicSendOffset)}</p>
+                      <p className="text-xs opacity-60 relative left-[75%] -top-7.5">{formatSenderTime(PublicSendAt,PublicSendOffset)}</p>
                       <p className="text-xs opacity-80 relative top-3 truncate">
                         {lastPublicSenderName
                           ? `${lastPublicSenderName.length > 10
@@ -1171,7 +1224,7 @@ const handleClearHistory = async () => {
                           : lastPublicContent || "No messages yet"}
                       </p>
 
-                      <p className="flex text-xs relative left-[85%]   bottom-1 opacity-80 mt-1">
+                      <p className="flex text-xs relative left-[85%]   bottom-1 opacity-80 mt-1 max-[700px]:left-[80%]">
                         {lastPublicIsMine ? (
                           <>
                             <img
@@ -1283,12 +1336,12 @@ const handleClearHistory = async () => {
                                 <img
                                 src="/Icon/weather icon/feature/isMine.svg"
                                 alt="My Message send"
-                                className="w-4 h-4 absolute left-[85%] scale-110"
+                                className="w-4 h-4 absolute left-[85%] scale-110 max-[700px]:left-[80%]"
                               />
                               { lastChatMap[userKey]?.is_read === true && <img
                                 src="/Icon/weather icon/feature/isMine.svg"
                                 alt="My Message read"
-                                className="w-4 h-4 absolute left-[84%] scale-110"
+                                className="w-4 h-4 absolute left-[84%] scale-110 max-[700px]:left-[80.5%]"
                               />}
                             </span>
                             
@@ -1306,7 +1359,7 @@ const handleClearHistory = async () => {
                             :""
                           )}
                       </p>
-                      <p className="text-xs opacity-60 relative left-[80%] -top-9.5">
+                      <p className="text-xs opacity-60 relative left-[75%] -top-9.5">
                         {lastChatMap[userKey]?.created_at_iso
                           ? formatSenderTime(
                               lastChatMap[userKey]!.created_at_iso,
@@ -1417,8 +1470,18 @@ const handleClearHistory = async () => {
             <button type="button" onClick={() => { playAnimeClick(); handleShowUserInfo(currentUserId,currentChatUser?.gmail || "",currentChatUser?.account_type || "")}} className="text-left flex cursor-pointer px-3 py-2 rounded-lg font-bold text-sm truncate hover:bg-cyan-500/20">
               Info <img src="/Icon/weather icon/feature/darkmode/detail_white.svg" className={`h-4 w-4 cursor-pointer ml-0.5 scale-180 pt-1 relative left-2 bottom-0.5 ${isDarkMode ? "invert":""}`}/>
               
-                
-           
+            </button>
+            <button type="button" onClick={() => { playAnimeClick(),handleBlockUser(),setShowOptions(false)}} className="flex cursor-pointer text-left px-3 py-2 rounded-lg font-bold text-sm text-red-500 truncate hover:bg-red-500/20">
+                   {!isBlock ?
+                   <span className = "flex">Block User
+                       <img src="/Icon/weather icon/feature/block.svg" className={`h-4 w-4 scale-240 pt-1 relative left-2.5 bottom-0.5 `}/>
+                   </span>
+                   :
+                    <span className = "flex">Unblock User
+                       <img src="/Icon/weather icon/feature/unblock.svg" className={`h-4 w-4 scale-240 pt-1 relative left-2.5 bottom-0.5 `}/>
+                   </span>
+                       }
+          
             </button>
             <button type="button" onClick={() => { playAnimeClick(); setShowDelete(true); }} className="flex cursor-pointer text-left px-3 py-2 rounded-lg font-bold text-sm text-red-500 truncate hover:bg-red-500/20">
                    Delete Chat
@@ -1576,6 +1639,19 @@ const handleClearHistory = async () => {
         })}
       </div>
       {/* Composer */}
+      {isBlock && chatType === "private" ? (
+          <div className="p-4 border-t border-white/10 flex items-center justify-center gap-3 bg-black/20">
+            <button  onClick={() => {handleBlockUser()}} className="text-lg px-8 py-2 bg-red-500/30 rounded-xl font-bold cursor-pointer text-red-500">
+              Unblock this user
+            </button>
+          </div>
+        ) : isBlockedBy && chatType === "private" ? (
+          <div className="p-4 border-t border-white/10 flex items-center justify-center gap-3 bg-black/20">
+            <span className="text-lg font-bold px-8 py-2 bg-red-500/30 rounded-xl text-red-500">
+              You got blocked by this user.
+            </span>
+          </div>
+        ) :
        <form onSubmit={sendMessage} className="p-4 border-t border-white/10 flex items-end gap-2 bg-black/20">
            <textarea
                   rows={1}
@@ -1617,7 +1693,9 @@ const handleClearHistory = async () => {
                 />
             </button>
           </form>
+        }
         </div>
+                
         {showDelete && (
                 <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
                   <div className={`p-8 rounded-2xl shadow-2xl max-w-lg w-full mx-4 ${isDarkMode ? "bg-white text-black" : "bg-black text-white"} border border-white/10`}>

@@ -85,7 +85,7 @@ class ConnectionManager:
 
     async def connect(self, websocket: WebSocket, user_id: str,
                       account_type: str = "Regular") -> bool:
-        await websocket.accept()
+       
         key = self._key(user_id, account_type)
         async with self._lock:
             existing = self.active_connections.get(key)

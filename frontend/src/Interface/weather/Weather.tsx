@@ -14,7 +14,7 @@ import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorite
 import FetchSimilarCity, {SimilarSchemes} from '../../Effect_Service/Api/service/similar_city_fetch.tsx';
 
 // logout called
-import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken } from '../../Effect_Service/Api/service/fetch.tsx';
+import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken, ensureFreshToken } from '../../Effect_Service/Api/service/fetch.tsx';
 import { ChatSocketProvider } from './chatSocketProvider.tsx';
 import { deleteAccount } from '../../Effect_Service/Api/service/fetch.tsx';
 import { deleteGoogleAccount } from '../../Effect_Service/Api/ThirdParty/google_fetch.tsx';
@@ -133,12 +133,22 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
   const [isWindySecond,setWindySecond] = useState(true);
   const [showNotification, setShowNotification] = useState(false);
   const [showChat, setShowChat] = useState(false); // show the chat
- 
+
+
   // play username overflow animation
   const textContainerRef = useRef<HTMLParagraphElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
   const [scrollDistance, setScrollDistance] = useState(0);
-
+    const handleOpenChat = async () => {
+  playAnimeClick();
+   try {
+        await ensureFreshToken();
+        setShowChat(true);
+      } catch (err) {
+        console.error("Failed to refresh token:", err);
+        // បង្ហាញ error ឬ redirect ទៅ login
+      }
+    }
   useEffect(() => {
     if (textContainerRef.current && textRef.current && open) {
       // វាស់ទទឹងពី <p> (container) និង <span> (អត្ថបទ)
@@ -211,6 +221,11 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
 
   );
+  const [isMuteNotif,setIsMuteNotif] = useState<boolean>(false)
+  const handleMuteNotifi=  () => {
+        if(isMuteNotif) return setIsMuteNotif(false);
+        setIsMuteNotif(true)
+    };
  const handleWindySpeedClick = () => {
     
       if(isWindySecond)   playSlideOn()
@@ -409,8 +424,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
     playButtonSound();
     setShowMusicModal(true);
   }
-  const [Loop,setLoop] = useState(true)
-  const [random,setRandom] =useState(false);
+  const [Loop,setLoop] = useState(false)
+  const [random,setRandom] =useState(true);
   const handleClickLoop = () =>{
       playButtonSound();
        setLoop(true)
@@ -884,18 +899,19 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
 },[weather?.weather.climate,weather?.weather.daytime])
   return (
-<div className={`relative font-weather overflow-y-auto overflow-x-none min-h-screen w-full font-welcome transition-colors duration-500
+<div className={`relative font-weather overflow-y-auto overflow-x-none mt-20 min-h-screen w-full font-welcome transition-colors duration-500
    ${!isDarkMode ? "bg-black":"bg-white"} ${isDeleting ? "anim-fade-page" : ""}`}>
       <Background climate={weather?.weather.climate || "clear_sky"} daytime={daytime} isEffectOn={isEffectOn} />
        <div className={`fixed inset-0   ${!isDarkMode ? "bg-black/15":"bg-white/20"}`} />
 
          <TextWeather
+                  isMuteNotif={isMuteNotif}
                   handleFormSubmit={handleFormSubmit}
                   setShowNotification={setShowNotification}
                   handleInputChange={handleInputChange}
                   setSuggestions={setSuggestions}
                   handleSelectSuggestion={handleSelectSuggestion}
-                  setShowChat={setShowChat}
+                  setShowChat={ handleOpenChat}
                   getWeatherIcon={getWeatherIcon}
                   handleStarClick={handleStarClick}
                   colorText={colorText}
@@ -1023,6 +1039,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         user={user}
         onUpdateStatus={handleNotifUpdate}
         refreshTrigger={notifRefresh}
+        handleMuteNotifi={handleMuteNotifi}
+        isMuteNotif={isMuteNotif}
       />
     <PersonalInfo
         isOpen={showPersonalInfo}
@@ -1053,6 +1071,8 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       userGmail={user.gmail}
       userAccountType={user.account_type}
       currentUserName={user.full_name || user.username || "User"}
+      onAuthError={() => {
+  }}
       >
         <ChatRoom
         error={error}
@@ -1068,7 +1088,9 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
    </ChatSocketProvider>
 
 </div>
+  
   );
-};
+}
+
 
 export default Weather;

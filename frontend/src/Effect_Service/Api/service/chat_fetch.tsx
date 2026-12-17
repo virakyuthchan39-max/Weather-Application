@@ -1,4 +1,5 @@
 import { playAnimeClick } from "../../Effect/sound_effect";
+import { ensureFreshToken} from "./fetch";
 const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
 
 export interface ChatPayload {
@@ -33,23 +34,45 @@ export interface ChatMessage {
   message_type?:"public" | "private";     
 }
 
-export function createChatSocket(
+export async function createChatSocket(
   userId: string,
   gmail: string,
   account_type: string,
   user_name: string,
   onMessage: (msg: ChatMessage) => void,
   onError?: (err: Event) => void,
-  onClose?: () => void
+  onClose?: () => void,
+  onAuthError?: () => void,   // ← បន្ថែម callback
 ) {
+  // ✅ ធានាថា token នៅមានសុពលភាព
+  let token: string;
+  try {
+    token = await ensureFreshToken();
+  } catch (err) {
+    console.error("[chat] failed to ensure fresh token:", err);
+    onAuthError?.();
+    throw err;
+  }
+  
   const socket = new WebSocket(
-    `${WS_BASE_URL}/ws/${encodeURIComponent(userId)}?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}&user_name=${encodeURIComponent(user_name)}`
-  );
+  `${WS_BASE_URL}/ws/${encodeURIComponent(userId)}?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}&user_name=${encodeURIComponent(user_name || "")}`
+);
 
-  socket.onopen = () => console.log(`[chat] connected as ${userId}`);
-  socket.onerror = (err) => { console.error("[chat] websocket error", err); onError?.(err); };
-  socket.onclose = () => {console.log("[chat] disconnected"); onClose?.();};
-   
+  socket.onopen = () => {
+    console.log(`[chat] connected as ${userId}`);
+    // ✅ ផ្ញើ auth message ជាមួយ token ថ្មី
+    socket.send(JSON.stringify({ type: "auth", token }));
+  };
+  
+  socket.onerror = (err) => {
+    console.error("[chat] websocket error", err);
+    onError?.(err);
+  };
+  
+  socket.onclose = (event) => {
+    console.log("[chat] disconnected", { code: event.code, reason: event.reason });
+    onClose?.();
+  };
   socket.onmessage = (event) => {
   let payload: any;
   try {
@@ -67,9 +90,9 @@ export function createChatSocket(
       ? `${payload.id}`
       : `${payload.timestamp}-${payload.sender}-${Math.random().toString(36).slice(2, 8)}`,
     sender_id: String(payload.sender ?? ""),
-    sender_name: payload.sender_name ?? payload.sender ?? "Unknown",   // ✅
+    sender_name: payload.sender_name || payload.sender || "Unknown",   // ✅
     receiver_id: payload.receiver ?? null,
-    receiver_name: payload.recevier_name ?? null,
+    receiver_name: payload.receiver_name ?? null,
     receiver_account_type: payload.receiver_account_type ?? null,       // ✅
     content: payload.content ?? "",
     created_at: payload.timestamp ?? new Date().toISOString(),          // ✅

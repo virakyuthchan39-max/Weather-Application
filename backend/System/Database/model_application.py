@@ -200,6 +200,7 @@ class ChatUserFriends(SQLModel, table=True):
     added_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
     is_mute: Annotated[bool, Field(default=False)]
     is_add: Annotated[bool, Field(default=True)]
+    is_block: Annotated[bool,Field(default=False)]
     last_clear_at: Annotated[str, Field(default="")]
     
 class ChatAddedUser(SQLModel, table=True):

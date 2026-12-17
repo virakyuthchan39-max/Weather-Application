@@ -1,4 +1,4 @@
-import { fetchWithAuth,SessionExpiredError} from "./fetch";
+import { ensureFreshToken, fetchWithAuth,SessionExpiredError} from "./fetch";
 
 const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
@@ -13,23 +13,25 @@ export interface ChatUser {
   region:string
   is_add: boolean;
   is_mute: string;
+  is_block: boolean;
   country_code:string
   offset:number;
   utc: string;
+  is_blocked_by: boolean;
 
 }
 
-
+const token =  await  ensureFreshToken();
 
 // Get list of users you have chatted with (or all online users)
 export async function fetchChatUsers(userId: string,gmail:string,account_type:string): Promise<ChatUser[]> {
-  const res = await fetch(`${BASE_URL}/chat/users?user_id=${userId}&gmail=${gmail}&account_type=${account_type}`, {
+  const res = await fetchWithAuth(`${BASE_URL}/chat/users?user_id=${userId}&gmail=${gmail}&account_type=${account_type}`, {
     method: "GET",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to fetch chat users");
   
-  const data=  res.json();
+  const data=  await res.json();
   return data 
 }
 
@@ -78,7 +80,10 @@ export async function searchChatFriends(
     `${BASE_URL}/chat/search_friend?query=${encodeURIComponent(query)}&user_id=${encodeURIComponent(userId)}`,
     {
       method: "GET",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+         "Authorization": `Bearer ${token}`
+       },
     }
   );
   if (!res.ok) throw new Error("Failed to search friends");
@@ -86,9 +91,9 @@ export async function searchChatFriends(
 }
 
 export async function clearPrivateHistory(userId: string, targetId: string,account_type_a:string,account_type_b:string) {
-  const res = await fetch(`${BASE_URL}/chat/clear_history`, {
+  const res = await fetchWithAuth(`${BASE_URL}/chat/clear_history`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
     body: JSON.stringify({ user_id: userId, target_id: targetId,account_type_a:account_type_a,account_type_b:account_type_b }),
   });
   if (!res.ok) throw new Error("Failed to clear history");
@@ -98,8 +103,8 @@ export async function clearPrivateHistory(userId: string, targetId: string,accou
 export async function deletePrivateChat(userId: string, targetId: string,account_type_a:string,account_type_b:string) {
   const res = await fetchWithAuth(`${BASE_URL}/chat/delete_private`, {
     method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: userId, target_id: targetId,account_type_a:account_type_a,account_type_b:account_type_b }),
+    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
+    body: JSON.stringify({ user_id: userId, target_id: targetId,account_type_a:account_type_a,account_type_b:account_type_b}),
   });
   if (res.status === 401) {
 
@@ -109,16 +114,45 @@ export async function deletePrivateChat(userId: string, targetId: string,account
   return res.json();
 }
 
+export interface BlockUserResponse {
+  is_block: boolean;
+  user_block_by: string;
+  ok: boolean;
+}
+
+export async function BlockUserChat(
+  user_a: string,
+  gmail_a: string,
+  target_id: string,
+  gmail_b: string,
+  account_type_b: string,
+  is_block: boolean,
+  account_type_a?: string,
+): Promise<BlockUserResponse> {
+  const token = ensureFreshToken();
+  const res = await fetchWithAuth(
+    `${BASE_URL}/chat/block_user?user_a=${encodeURIComponent(user_a)}&gmail_b=${encodeURIComponent(gmail_b)}&gmail_a=${encodeURIComponent(gmail_a)}&target_id=${encodeURIComponent(target_id)}&account_type_a=${encodeURIComponent(account_type_a || "")}&account_type_b=${encodeURIComponent(account_type_b)}&is_block=${is_block}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!res.ok) throw new Error("Failed to block/unblock user");
+  return res.json();
+}
+
 // Add a user to your chat list
 export async function addChatUser(userId: string, targetId: string,account_type_a:string,account_type_b:string): Promise<void> {
-  const res = await fetch(`${BASE_URL}/chat/add`, {
+  const res = await fetchWithAuth(`${BASE_URL}/chat/add`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: userId, target_id: targetId.toString(),owner_account_type:account_type_a,friend_account_type:account_type_b }),
+    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
+    body: JSON.stringify({ user_id: userId, target_id: targetId.toString(),owner_account_type:account_type_a,friend_account_type:account_type_b}),
   });
   if (!res.ok) throw new Error("Failed to add user");
 }
-
 
 export interface EachUserOnline {
   user_id: string;
@@ -137,7 +171,6 @@ export async function onlineUser(
   gmail: string,
   account_type: string
 ): Promise<UserOnline> {
-
   const res = await fetch(
     `${BASE_URL}/chat/online_user?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}`,
     {
@@ -147,7 +180,7 @@ export async function onlineUser(
   );
 
   if (!res.ok) throw new Error("Failed to fetch online user counted!");
-  const data = await res.json();   // ✅ await
+  const data = await res.json();   
   return data;
 }
 
@@ -183,6 +216,7 @@ export async function fetchPrivateHistory(
       method: "GET",
      headers: {
         "Content-Type": "application/json",
+         "Authorization": `Bearer ${token}`,
         ...(account_type_a ? { "X-Account-Type": account_type_a } : {"X-Account-Type": account_type_b}),
         ...(gmail_a ? { "X-Gmail": gmail_a } : {"X-Gmail":gmail_b}),
       },
@@ -194,9 +228,9 @@ export async function fetchPrivateHistory(
 
 // Fetch public chat history
 export async function fetchPublicHistory(reader_id:string,reader_account_type:string): Promise<any[]> {
-  const res = await fetch(`${BASE_URL}/chat/public_history?reader_id=${encodeURIComponent(reader_id)}&reader_account_type=${encodeURIComponent(reader_account_type)}`, {
+  const res = await fetchWithAuth(`${BASE_URL}/chat/public_history?reader_id=${encodeURIComponent(reader_id)}&reader_account_type=${encodeURIComponent(reader_account_type)}`, {
     method: "GET",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
   });
   if (!res.ok) throw new Error("Failed to fetch public history");
   return res.json();
@@ -237,11 +271,11 @@ export interface ChatUserInfo {
   offset: number;
   utc: string;
 }
-
 export async function fetchChatUserInfo(userId: string,user_account_type:string,gmail:string,account_type:string): Promise<ChatUserInfo> {
-  const res = await fetch(`${BASE_URL}/chat/user_info?user_id=${encodeURIComponent(userId)}&user_account_type=${encodeURIComponent(user_account_type)}&account_type=${encodeURIComponent(account_type)}&gmail=${encodeURIComponent(gmail)}`, {
+
+  const res = await fetchWithAuth(`${BASE_URL}/chat/user_info?user_id=${encodeURIComponent(userId)}&user_account_type=${encodeURIComponent(user_account_type)}&account_type=${encodeURIComponent(account_type)}&gmail=${encodeURIComponent(gmail)}`, {
     method: "GET",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
   });
   if (!res.ok) throw new Error("Failed to fetch user info");
   return res.json();
@@ -301,7 +335,7 @@ export async function fetchPublicUnread(
 }
 
 export interface PrivateUnread {
-  counts: Record<string, number>;   // key = "sender_id_sender_acc"
+  counts: Record<string, number>;
 }
 
 export async function fetchPrivateUnread(

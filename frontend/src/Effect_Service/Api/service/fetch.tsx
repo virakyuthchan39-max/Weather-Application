@@ -277,22 +277,35 @@ function buildHeaders(token: string | null, extra?: HeadersInit): HeadersInit {
   return base;
 }
 
+let refreshPromise: Promise<string> | null = null;
+
 async function refreshAccessToken(): Promise<string> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) throw new SessionExpiredError();
+  // ប្រសិនបើមាន refresh កំពុងដំណើរការ → រង់ចាំវា
+  if (refreshPromise) return refreshPromise;
+  
+  refreshPromise = (async () => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) throw new SessionExpiredError();
 
-  const res = await fetch(`${BASE_URL}/refreshToken`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
+    const res = await fetch(`${BASE_URL}/refreshToken`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
 
-  if (!res.ok) throw new SessionExpiredError();
+    if (!res.ok) throw new SessionExpiredError();
 
-  const data = await res.json();
-  saveToken(data.access_token);
-  if (data.refresh_token) saveRefreshToken(data.refresh_token);
-  return data.access_token as string;
+    const data = await res.json();
+    saveToken(data.access_token);
+    if (data.refresh_token) saveRefreshToken(data.refresh_token);
+    return data.access_token as string;
+  })();
+  
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
 }
 
 export async function fetchWithAuth(
@@ -351,4 +364,62 @@ export function getRefreshToken(): string | null {
 
 export function clearRefreshToken() {
   localStorage.removeItem("refresh_token");
+}
+
+
+// បន្ថែមនៅចុងបញ្ចប់នៃ fetch.ts
+
+/**
+ * ធានាថា access_token នៅតែមានសុពលភាព
+ * - ប្រសិនបើ token អស់អាយុ ឬជិតអស់ → refresh ស្វ័យប្រវត្តិ
+ * - ប្រសិនបើ refresh បរាជ័យ → throw SessionExpiredError
+ */
+export async function ensureFreshToken(): Promise<string> {
+  const token = getToken();
+  const refreshToken = getRefreshToken();
+  
+  // ប្រសិនបើគ្មាន token ទាល់តែសោះ
+  if (!token) {
+    if (!refreshToken) throw new SessionExpiredError();
+    // សាកល្បង refresh
+    const newToken = await refreshAccessToken();
+    return newToken;
+  }
+  
+  // ពិនិត្យថា token អស់អាយុឬអត់
+  if (isTokenExpired(token)) {
+    if (!refreshToken) throw new SessionExpiredError();
+    try {
+      const newToken = await refreshAccessToken();
+      return newToken;
+    } catch (err) {
+      hardLogout();
+      throw new SessionExpiredError();
+    }
+  }
+  
+  return token;
+}
+
+/**
+ * ពិនិត្យថា JWT token អស់អាយុឬអត់
+ * ត្រឡប់ true ប្រសិនបើអស់អាយុ ឬជិតអស់ (ក្នុងរយៈពេល 30 វិនាទី)
+ */
+function isTokenExpired(token: string): boolean {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    
+    // Decode payload (base64url)
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    
+    if (!payload.exp) return false;   // គ្មាន exp → សន្មតថាមិនអស់អាយុ
+    
+    const now = Math.floor(Date.now() / 1000);
+    const buffer = 30;   // 30 វិនាទីមុនពេលអស់អាយុ
+    
+    return payload.exp - buffer < now;
+  } catch {
+    return true;   // parse បរាជ័យ → សន្មតថាអស់អាយុ
+  }
 }

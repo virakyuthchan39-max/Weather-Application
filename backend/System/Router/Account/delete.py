@@ -8,7 +8,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from Database.model_account import (UserDelete, UserSignIn, UserLogin,UserLogout)
 from Database.model_application import (
     NotificationUser, NotificationMessage, ChatAddedUser, FavoriteCity,
-    ChatUserFriends, PersonalInfo, PersonalSong, ChatOnlineUser,
+    ChatUserFriends,PersonalSong, ChatOnlineUser,
     ChatMessage, ChatPrivateThread, PublicMessageRead,ChatUserPublic
 )
 
@@ -122,12 +122,7 @@ async def Delete_User(
         )
     )).first()
 
-    final_query_personal = (await db.scalars(
-        select(PersonalInfo).where(
-            (PersonalInfo.gmail == userAccount.gmail) &
-            (func.lower(PersonalInfo.account_type) == acc_norm)
-        )
-    )).first()
+    
 
     final_query_fav = (await db.scalars(
         select(FavoriteCity).where(
@@ -222,9 +217,6 @@ async def Delete_User(
     if final_query_song:
         await db.delete(final_query_song)
 
-    # ✅ 9. លុប PersonalInfo
-    if final_query_personal:
-        await db.delete(final_query_personal)
     if final_query_logout: await db.delete(final_query_logout)
     # ✅ 10. លុប NotificationMessage, NotificationUser, FavoriteCity
     for item in final_query_notif_mgs:
