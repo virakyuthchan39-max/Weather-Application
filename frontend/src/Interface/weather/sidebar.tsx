@@ -21,14 +21,14 @@ export interface SideBarProp{
     showLogoutModal: boolean;
     Loop: boolean;
     username: string;
-    settingsRef:   React.MutableRefObject<HTMLDivElement | null>; 
+    settingsRef:   React.RefObject<HTMLDivElement | null>; 
     profile_user: string;
     settingClick: boolean;
     currentMusic: string;
-    audioRef: React.MutableRefObject<HTMLAudioElement | null>; 
+    audioRef: React.RefObject<HTMLAudioElement | null>; 
     scrollDistance: number;
-    textRef: React.MutableRefObject<HTMLSpanElement | null>; 
-    textContainerRef: React.MutableRefObject<HTMLParagraphElement | null>; 
+    textRef: React.RefObject<HTMLSpanElement | null>; 
+    textContainerRef: React.RefObject<HTMLParagraphElement | null>; 
     logouting: boolean;
     toggleSidebar: ()=> void;
     closeSidebar: ()=> void;

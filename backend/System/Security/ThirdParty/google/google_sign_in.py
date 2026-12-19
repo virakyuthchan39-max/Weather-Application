@@ -119,7 +119,11 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
                 gmail=add_google_user.gmail,
                 account_type="Google",
             ))
-            await db.commit()                                 
+            await db.commit()   
+        else:
+                 existing_chat_user.user_id = str(add_google_user.id)
+                 db.add(existing_personal)
+                 db.commit()                                  
         dicts = {
             "sub": str(add_google_user.id),
             "gmail": add_google_user.gmail,

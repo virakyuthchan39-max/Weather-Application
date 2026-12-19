@@ -6,7 +6,7 @@ import { SessionExpiredError } from "../../Effect_Service/Api/service/fetch";
 interface Ctx {
   connected: boolean;
   messages: ChatMessage[];
-  socketRef: React.MutableRefObject<ReturnType<typeof createChatSocket> extends Promise<infer T> ? T | null : null>;
+  socketRef: React.RefObject<ReturnType<typeof createChatSocket> extends Promise<infer T> ? T | null : null>;
   clearMessages: () => void;
 }
 

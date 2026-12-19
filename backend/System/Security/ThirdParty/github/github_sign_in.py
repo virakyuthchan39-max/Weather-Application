@@ -168,7 +168,11 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
                 gmail=user.gmail,
                 account_type="Github",
             ))
-            await db.commit()                 
+            await db.commit()    
+        else:
+            existing_chat_user.user_id = str(user.id)
+            db.add(existing_personal)
+            db.commit()                 
         result_response = GithubSchema(
             id=user.id,
             full_name=user.username,

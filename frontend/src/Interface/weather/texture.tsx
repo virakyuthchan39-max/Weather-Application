@@ -130,9 +130,7 @@ const TextWeather:React.FC<TextWeatherProp> = ({
         <div className={`absolute left-20 -mt-10  top-1/6  flex flex-col gap-1 font-semibold  text-shadow-lg/20 ${isDarkMode ? "text-slate-900/80 text-shadow-black" : "text-slate-100/80 text-shadow-black"}
             max-[1100px]:left-5
           
-            [@media(max-height:1000px)]:top-55
-            [@media(max-height:900px)]:top-30  [@media(max-height:900px)]:scale-90  [@media(max-height:900px)]:left-5  
-            max-[800px]:absolute max-[800px]:top-30 
+         
             max-[500px]:left-10`}>
           <h1 className={`text-4xl relative flex ${isDarkMode ? "text-black" : "text-white"}
           max-[1200px]:scale-80 max-[1200px]:right-15
@@ -253,7 +251,7 @@ const TextWeather:React.FC<TextWeatherProp> = ({
     
         max-[900px]:overflow-y-hidden  max-[900px]:top-150  max-[900px]:w-150 max-[900px]:left-20 
         max-[600px]:top-130 max-[600px]:left-10 max-[600px]:w-120
-        max-[500px]:left-0 max-[500px]:top-120 max-[400px]:top-110
+        max-[500px]:left-0 max-[500px]:top-120 max-[400px]:top-150
      
         ${!isForecastOn ? "showForecast":"hideForecast "}
       `}>

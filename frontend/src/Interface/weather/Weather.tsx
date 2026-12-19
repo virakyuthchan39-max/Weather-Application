@@ -61,6 +61,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
   const username = user.full_name;
   const profile_user = user.profile
   const [notifRefresh, setNotifRefresh] = useState(0);
+  console.log(user)
   // share the music
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const {

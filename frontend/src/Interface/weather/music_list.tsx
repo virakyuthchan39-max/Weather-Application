@@ -44,13 +44,11 @@ const JAPANESE = [
 ];
 
 interface AudioVisualizerProps {
-  audioRef: React.MutableRefObject<HTMLAudioElement | null>;
+  audioRef: React.RefObject<HTMLAudioElement | null>;
   currentTrack: string;
   isDarkMode: boolean;
   isHide: boolean
-
 }
-
 let sharedAudioCtx: AudioContext | null = null;
 const sharedSourceMap = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
 const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode, isHide, currentTrack }) => {
@@ -86,7 +84,7 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
       }
     }
     const analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 64;
+    analyser.fftSize = 128;
     source.connect(analyser);
 
     const bufferLength = analyser.frequencyBinCount;
@@ -143,7 +141,7 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
   }, [audioRef, currentTrack]);
 
   // ✅ ប្តូរទំហំ Canvas តាម isHide
-  const canvasWidth = !isHide ? 900 : 300;
+  const canvasWidth = !isHide ? 1200 : 300;
   const canvasHeight = !isHide ? 320 : 50;
 
   return (
@@ -172,7 +170,7 @@ interface MusicListProps {
   isPlaying: boolean;
   currentTrack: string;
   onSelect: (path: string) => void;
-  audioRef: React.MutableRefObject<HTMLAudioElement | null>; 
+  audioRef: React.RefObject<HTMLAudioElement | null>; 
 }
 
 const MusicList: React.FC<MusicListProps> = ({handleMusicStart, isPlaying,isOpen,isDarkMode,volume,volumeSlide,user, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
@@ -375,14 +373,13 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                       ? "right-[60%]  top-1/2  scale-120 opacity-40 z-50 \
                       max-[2000px]:scale-170 max-[2000px]:right-[20%] \
                       max-[900px]:right-0 \
-                      max-[800px]:-right-15 \
-                      max-[700px]:-right-25    \
+                      max-[800px]:-right-55 \
                       max-[500px]:-right-70"
                       : "left-42 top-83 scale-100 opacity-50 z-1 \
                       max-[900px]:left-38 max-[900px]:top-82 \
-                      max-[800px]:top-80 \
+                      max-[800px]:top-83 \
                       max-[700px]:top-87 \
-                      max-[500px]:top-90 max-[500px]:left-20 \
+                      max-[500px]:top-91 max-[500px]:left-22 \
                       max-[400px]:left-15 \
                       "
                   }`}
@@ -397,14 +394,14 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
           <div className ={`${isHide ? "hideForecast":"showForecast"}  h-full`}> 
             <div className = {`flex mx-15 text-nowrap mb-3 relative left-2 \
                 max-[700px]:mt-5 \
-                max-[500px]:block max-[500px]:-left-5 max-[400px]:-left-8`}>
-                    <h2 className={`text-2xl flex font-bold border-b-2 w-55 pb-1 ${isDarkMode ? "text-black":"text-white"}  text-center tracking-wider`}>
+                max-[500px]:block max-[500px]:-left-5 max-[400px]:-left-10`}>
+                    <h2 className={`text-2xl flex font-bold border-b-2 w-55 pb-1 relative ${isDarkMode ? "text-black":"text-white"}  text-center tracking-wider left-8`}>
                       Music Playlist
                       <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/music_white.svg":"/Icon/weather icon/feature/daymode/music_black.svg"} 
                       className = "w-8 h-8 ml-3 drop-shadow-lg/50"/>
                       :
                     </h2>
-                    <div className="gap-10 flex absolute top-15 scale-85 -left-25">
+                    <div className="gap-10 flex absolute top-15 scale-85 -left-25 ">
                       <button onClick = {loopMusic}
                       className= {`w-10 h-10 drop-shadow-lg/20 relative cursor-pointer scale-150 bottom-0 left-20
                       transition-all duration-500 
@@ -476,7 +473,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
               </div>
               <div className = "mb-10 w-sm mt-10 flex top-8 relative left-13 \
                   max-[500px]:left-2 max-[500px]:w-92.5 max-[500px]:mt-15 \
-                  max-[400px]:-left-2 max-[400px]:w-85">
+                  max-[400px]:-left-6 max-[400px]:w-85 max-[400px]:scale-90">
                   <img src = {volume !== 0  ? "/Icon/weather icon/feature/darkmode/muted_white.svg"
                 :    
                   "/Icon/weather icon/feature/darkmode/unmuted_white.svg"
@@ -492,7 +489,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                 <div className = " mb-10 w-sm  mt-10 flex relative left-15 \
                   max-[650px]:mb-20 max-[550px]:mb-25 \
                   max-[500px]:left-5 \
-                  max-[400px]:left-0 max-[400px]:w-95 max-[400px]:scale-90">
+                  max-[400px]:-left-1 max-[400px]:w-95 max-[400px]:scale-88">
                     {ALL_TRACKS.map((track) =>
                       currentTrack === track.path ? (
                         <React.Fragment key ={track.id}>
@@ -570,10 +567,10 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                   
                 
                 </div> 
-            <div className = "flex gap-15 overflow-y-auto no-scrollbar h-full  border-t-3 border-white/20 pt-4 mt-5  w-full \
+            <div className = "flex gap-15 overflow-y-auto w-screen no-scrollbar relative h-full  border-t-3 border-white/20 pt-4 mt-5   \
             max-[800px]:gap-3 max-[800px]:block  max-[650px]:mt-30 \
             max-[2000px]:grid max-[2000px]:grid-cols-3 max-[2000px]:justify-items-center max-[1800px]:content-normal \
-            max-[1200px]:grid max-[1200px]:grid-cols-2 ">
+            max-[1200px]:grid max-[1200px]:grid-cols-2 max-[400px]:right-5 max-[400px]:scale-90">
                 <ul className="flex flex-col gap-4  mb-10">
                   <span className = {`text-center ${!isDarkMode ? "text-white drop-shadow-black":"text-black"} text-shadow-lg/20  text-2xl
                   max-[500px]:mb-5`}

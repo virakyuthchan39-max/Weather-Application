@@ -840,6 +840,7 @@ useEffect(() => {
 
  const handleAddUser = async (user: ChatUser|ChatUserInfo) => {
     playAnimeClick();
+    console.log(currentUserId)
     try {
       await addChatUser(currentUserId, user.user_id,userAccountType,user.account_type);
       const refreshed = await fetchChatUsers(currentUserId,userGmail,userAccountType);

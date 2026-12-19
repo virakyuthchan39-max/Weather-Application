@@ -162,6 +162,10 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
                 account_type="Github",
             ))
             await db.commit()   
+        else:
+            existing_chat_user.user_id = str(user.id)
+            db.add(existing_personal)
+            db.commit()    
         token = create_access_token({
             "sub": str(user.id),
             "gmail": user.gmail,

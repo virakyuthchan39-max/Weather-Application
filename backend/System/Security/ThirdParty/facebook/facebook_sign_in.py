@@ -162,7 +162,10 @@ async def Facebook_auth(
                     account_type=user.account_type or "Facebook",
                 )
             )
-
+        else:
+                existing_chat_user.user_id = str(user.id)
+                db.add(existing_personal)
+                db.commit()
         await db.commit()
         await db.refresh(user)
 

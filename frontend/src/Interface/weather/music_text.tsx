@@ -108,7 +108,7 @@ export const VibeCueDisplay: React.FC<VibeCueProps> = ({
         text-3xl italic opacity-80 transition-opacity duration-500
         ${isFading ? "animate-fadeOut" : "animate-fadeIn"} 
         px-5 truncate w-100 text-wrap
-        max-[1100px]:text-2xl max-[900px]:text-lg max-[900px]:px-20 text-[800px]:text-sm 
+        max-[1100px]:text-2xl max-[900px]:text-lg max-[900px]:px-20 max-[800px]:text-sm 
         max-[800px]:px-25 max-[700px]:px-5 max-[700px]:w-55 max-[650px]:text-[0.95rem] max-[650px]:w-60 max-[650px]:px-5 
       `}
     >

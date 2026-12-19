@@ -140,7 +140,11 @@ async def Facebook_auth(payload: FacebookTokenRequest, db: Annotated[AsyncSessio
                 gmail=user.gmail,
                 account_type="Facebook",
             ))
-            await db.commit()                   
+            await db.commit() 
+        else:
+                existing_chat_user.user_id = str(user.id)
+                db.add(existing_personal)
+                db.commit()                      
         result_response = FacebookSchema(
             id = user.id,
             full_name=user.username,

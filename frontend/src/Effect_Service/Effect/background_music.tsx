@@ -68,7 +68,7 @@ interface WeatherMusic {
   random: boolean;
   tracks: string[];
   onNext: (path: string) => void;
-  audioRef?: React.MutableRefObject<HTMLAudioElement | null>
+  audioRef?: React.RefObject<HTMLAudioElement | null>
 }
 
 export const WeatherMusicPlay: React.FC<WeatherMusic> = ({

@@ -85,7 +85,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
         <div className="text-nowrap grid grid-cols-auto  justify-items-end max-[700px]:justify-around max-[700px]:items-start">
           <span className={`relative  block justify-start  right-85 top-20  items-start text-xl w-22 h-full text-shadow-lg/20
             max-[900px]:right-75 max-[800px]:right-100 max-[700px]:right-80 max-[600px]:right-85
-            max-[500px]:right-75 max-[400px]:right-35
+            max-[500px]:right-65 max-[400px]:right-35
             ${!isDarkMode ? "text-white" : "text-black"}`}>
             Location:
             
@@ -104,7 +104,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
            
             max-[900px]:w-120 max-[900px]:h-60 max-[900px]:right-15 
             max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-15
-            max-[500px]:w-95 max-[500px]:h-50 max-[500px]:right-5
+            max-[500px]:w-95 max-[500px]:h-50 max-[500px]:right-0
             max-[400px]:w-75 max-[400px]:h-50 max-[400px]:left-3">
             <MapContainer
               center={[lat, lon]}
@@ -150,7 +150,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           </div>
 
           <div className="w-full h-auto relative top-85 right-3
-            max-[900px]:top-95 max-[700px]:top-75 max-[500px]:top-70">
+            max-[900px]:top-95 max-[700px]:top-75 max-[500px]:top-70 max-[500px]:-right-3 max-[400px]:right-4">
             <WeatherStats
               isLocalHour={isLocalHour}
               isWindySecond={isWindySecond}

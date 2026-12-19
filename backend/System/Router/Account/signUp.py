@@ -121,7 +121,7 @@ async def Create_User(
             change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
         ))
         await db.commit()
-
+   
     #  auto save personal song   
     query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == add_user_db.gmail.lower()) & (func.lower(PersonalSong.account_type) == add_user_db.account_type.lower())))
     final_query_Personal = query_Personal.first()    
@@ -147,6 +147,11 @@ async def Create_User(
             account_type="Regular",
         ))
         await db.commit()   
+    else:
+         existing_chat_user.user_id = str(add_user_db.id)
+         db.add(existing_personal)
+         db.commit()
+         
     dicts={
            "sub": str(add_user_db.id),
             "gmail": add_user_db.gmail.lower(),

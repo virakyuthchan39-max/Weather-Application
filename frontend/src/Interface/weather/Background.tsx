@@ -15,21 +15,10 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
     const lower = climate.toLowerCase();
     const lower_daytime = daytime.toLowerCase();
     const isDay = lower_daytime.includes("day");
-
-    // 1. Check specific storms/thunder FIRST
-    if (lower.includes("thunder") || lower.includes("storm")) {
-      setVideoName("Storm");
-    } 
-    
-    else if (lower.includes("heavy") && lower.includes("rain")) {
-      setVideoName(isDay ? "Heavy_Rain":"Heavy_Rain_Night");
-    } 
-    else if (lower.includes("light rain")) {
-      setVideoName(isDay ? "Light_Rain" : "Light_Rain_Night");
-    } 
-    else if (lower.includes("rain") || lower.includes("drizzle")) {
-      setVideoName(isDay ? "Rain" : "Rain_Night");
-    } 
+    if (lower.includes("thunder") || lower.includes("storm")) {setVideoName("Storm");} 
+    else if (lower.includes("heavy") && lower.includes("rain")) {setVideoName(isDay ? "Heavy_Rain":"Heavy_Rain_Night");} 
+    else if (lower.includes("light rain")) {setVideoName(isDay ? "Light_Rain" : "Light_Rain_Night");} 
+    else if (lower.includes("rain") || lower.includes("drizzle")) { setVideoName(isDay ? "Rain" : "Rain_Night");} 
     // 3. Snow
     else if (lower.includes("snow")) {
       setVideoName(isDay ? "Snow_Day" : "snow");

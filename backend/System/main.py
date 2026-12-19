@@ -94,7 +94,11 @@ async def health_check():
         "message": "Server is awake and running smoothly!"
     }
     
-
+@app.get("/google5a3f190fddb5d754.html",tags=["Google Search"])
+async def google_search():
+    return {
+        "ok":True
+    }
 
 
         

@@ -136,7 +136,11 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
             gmail=final_query.gmail.lower(),
             account_type="Regular",
         ))
-        await db.commit()       
+        await db.commit()   
+    else:
+        existing_chat_user.user_id = str(add_user_db.id)
+        db.add(existing_personal)
+        db.commit()        
     # ៤. បង្កើត Token
     token_data = {
     "sub": str(target_user.id),
