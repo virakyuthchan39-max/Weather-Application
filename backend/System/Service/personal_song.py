@@ -4,7 +4,7 @@ from typing import Annotated
 from datetime import datetime, timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func
 from Database.model_application import (PersonalSong)
 from Database.database import get_session
 
@@ -38,7 +38,7 @@ async def Personal_User(
 
     final_query = await verify_user(db,userAccount.id,userAccount.gmail,userAccount.account_type)
 
-    query_Personal = await db.scalars(select(PersonalSong).where((PersonalSong.gmail == userAccount.gmail) & (PersonalSong.account_type == userAccount.account_type)))
+    query_Personal = await db.scalars(select(PersonalSong).where((func.lower(PersonalSong.gmail) == userAccount.gmail.lower()) & (func.lower(PersonalSong.account_type) == userAccount.account_type.lower())))
     final_query_Personal = query_Personal.first()
     
     if final_query_Personal:
@@ -75,7 +75,7 @@ async def Get_Personal_User(
     query_Personal = await db.scalars(
         select(PersonalSong).where(
             (PersonalSong.gmail == gmail) &
-            (PersonalSong.account_type == final_query.account_type)
+            (func.lower(PersonalSong.account_type) == final_query.account_type.lower())
         )
     )
     final_query_Personal = query_Personal.first()

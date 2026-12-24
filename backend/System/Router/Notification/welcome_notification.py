@@ -1,12 +1,12 @@
 import uuid,httpx
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func
 from Service.favorite_list import verify_user
 from fastapi import APIRouter,status,Depends,HTTPException
 from typing import Annotated
 from Database.database import get_session,get_application
-from Database.model_application import NotificationUser ,NotificationMessage
+from Database.model_application import NotificationUser ,NotificationMessage,PersonalInfo
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from pydantic import BaseModel
 from datetime import timedelta
@@ -28,36 +28,32 @@ class  Welcome_Response(BaseModel):
     detail: str
     notifcation_info: Notification_Welcome
 
-async def deal_timezone():
-    offset = 0                              
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            res = await client.get("https://ipwho.is/")
-            if res.status_code == 200:
-                data = res.json()
-                offset = data.get("timezone", {}).get("offset", 0)
-    except Exception:
-        offset = 0
+async def deal_timezone(db:AsyncSession,gmail:str,account_type:str):
+    offset = 0
+    user_offset = (await db.scalars(select(PersonalInfo).where((PersonalInfo.gmail == gmail) & (func.lower(PersonalInfo.account_type) == account_type.lower())))).first()
+    if user_offset:
+        offset = user_offset.offset
     return datetime.now(timezone.utc) + timedelta(seconds=offset)  
 
-async def return_username(db_user:AsyncSession,user_id:int,gmail:str,account_type:str):
-    account_type = account_type.lower()
-    if account_type == "regular":
-               stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == gmail))
-    elif account_type == "google":
-        stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == gmail))
-    elif account_type == "facebook":
-        stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == gmail))
-    elif account_type == "github":
-        stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == gmail))
+async def return_username(db_user:AsyncSession,user_id:int,email:str,account_type:str):
+    acc_type = account_type.lower()
+        
+    if acc_type == "regular":
+        stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == email) & (func.lower(UserSignIn.account_type) == acc_type))
+    elif acc_type == "google":
+        stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == email)  & (func.lower(GoogleSignIn.account_type) == acc_type))
+    elif acc_type == "facebook":
+        stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == email)  & (func.lower(FacebookSignIn.account_type) == acc_type))
+    elif acc_type == "github":
+        stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == email)  & (func.lower(GithubSignIn.account_type) == acc_type))
     else:
         raise HTTPException(detail="Invalid account type!", status_code=status.HTTP_400_BAD_REQUEST)
 
     result = await db_user.scalars(stmt)
-    final_result = result.first()
-    if not final_result:
+    user = result.first()
+    if not user:
         raise HTTPException(detail=f"This {account_type} account isn't found!", status_code=status.HTTP_404_NOT_FOUND)
-    return final_result
+    return user
 
 @router.post("/welcome_notification_signin",status_code=status.HTTP_200_OK,response_model = Welcome_Response)
 async def send_welcome_notification(
@@ -74,7 +70,7 @@ async def send_welcome_notification(
     await verify_user(db_user,user_id,gmail,account_type)
     user = await return_username(db_user,user_id,gmail,account_type)
     notification_id = str(uuid.uuid4())
-    current_time_utc = await deal_timezone()
+    current_time_utc = await deal_timezone(db_user,gmail,account_type)
     # You can also format this using your existing format_datetime helper if needed
     formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
 
@@ -88,7 +84,7 @@ async def send_welcome_notification(
     )
     notification_type = "welcome_signin"
     color = "green"
-    query_notification_signin = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.type_msg == notification_type)))).first()
+    query_notification_signin = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail)  & (func.lower(NotificationUser.account_type) == account_type.lower()) & (NotificationUser.type_msg == notification_type)))).first()
     if query_notification_signin:
         query_notification_signin.sended_at = datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p")
         query_notification_signin.time_live=7
@@ -147,7 +143,7 @@ async def send_welcome_notification(
     notification_id = str(uuid.uuid4())
     
     # 2. Get current full date and local time format (e.g., "Friday 30 October 2026, 04:51 PM")
-    current_time_utc = await deal_timezone()
+    current_time_utc = await deal_timezone(db_user,gmail,account_type)
     # You can also format this using your existing format_datetime helper if needed
     formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
 
@@ -161,7 +157,7 @@ async def send_welcome_notification(
     )
     notification_type = "welcome_login"
     color = "green"
-    query_notification_login = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.type_msg == notification_type)))).first()
+    query_notification_login = (await db.scalars(select(NotificationUser).where((NotificationUser.gmail == gmail) & (func.lower(NotificationUser.account_type) == account_type.lower()) & (NotificationUser.type_msg == notification_type)))).first()
     if query_notification_login:
         query_notification_login.sended_at = datetime.now(timezone.utc).strftime("%a %d %b %Y, %I:%M %p")
         query_notification_login.time_live=7

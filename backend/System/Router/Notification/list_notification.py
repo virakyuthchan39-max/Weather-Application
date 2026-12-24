@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func
 from typing import Annotated
 from Database.database import get_application
 from Database.model_application import NotificationUser, NotificationMessage
@@ -34,7 +34,7 @@ async def list_notifications(
     # ១. ទាញយក NotificationUser ទាំងអស់របស់អ្នកប្រើ
     query = select(NotificationUser).where(
         (NotificationUser.gmail == gmail) & 
-        (NotificationUser.account_type == account_type)
+        (func.lower(NotificationUser.account_type) == account_type.lower())
     ).order_by(NotificationUser.id.desc())
     
     result = await db.scalars(query)
@@ -46,8 +46,8 @@ async def list_notifications(
         msg_query = await db.scalars(
             select(NotificationMessage).where(
                 (NotificationMessage.notification_id == n.notification_id) &
-                (NotificationMessage.gmail == n.gmail) & 
-                (NotificationMessage.account_type == n.account_type))
+                (func.lower(NotificationMessage.gmail) == n.gmail.lower()) & 
+                (func.lower(NotificationMessage.account_type) == n.account_type.lower()))
         )
         msg_obj = msg_query.first()
         msg_text = msg_obj.message if msg_obj else ""

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select,or_
+from sqlmodel import select,or_,func
 from Service.favorite_list import verify_user
 from fastapi import APIRouter, status, Depends, HTTPException
 from typing import Annotated
@@ -19,24 +19,25 @@ security = HTTPBearer()
 class DeleteResponse(BaseModel):
     detail: str
 
-async def return_username(db_user: AsyncSession, user_id: int, gmail: str, account_type: str):
-    account_type = account_type.lower()
-    if account_type == "regular":
-        stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == gmail))
-    elif account_type == "google":
-        stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == gmail))
-    elif account_type == "facebook":
-        stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == gmail))
-    elif account_type == "github":
-        stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == gmail))
-    else:
-        raise HTTPException(detail="Invalid account type!", status_code=status.HTTP_400_BAD_REQUEST)
+async def return_username(db_user: AsyncSession, user_id: int, email: str, account_type: str):
+        acc_type = account_type.lower()
+        
+        if acc_type == "regular":
+            stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == email) & (func.lower(UserSignIn.account_type) == acc_type))
+        elif acc_type == "google":
+            stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == email)  & (func.lower(GoogleSignIn.account_type) == acc_type))
+        elif acc_type == "facebook":
+            stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == email)  & (func.lower(FacebookSignIn.account_type) == acc_type))
+        elif acc_type == "github":
+            stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == email)  & (func.lower(GithubSignIn.account_type) == acc_type))
+        else:
+            raise HTTPException(detail="Invalid account type!", status_code=status.HTTP_400_BAD_REQUEST)
 
-    result = await db_user.scalars(stmt)
-    final_result = result.first()
-    if not final_result:
-        raise HTTPException(detail=f"This {account_type} account isn't found!", status_code=status.HTTP_404_NOT_FOUND)
-    return final_result
+        result = await db_user.scalars(stmt)
+        user = result.first()
+        if not user:
+            raise HTTPException(detail=f"This {account_type} account isn't found!", status_code=status.HTTP_404_NOT_FOUND)
+        return user
 
 @router.delete("/delete/{notification_id}", status_code=status.HTTP_200_OK, response_model=DeleteResponse)
 async def delete_notification_by_id(
@@ -57,12 +58,12 @@ async def delete_notification_by_id(
     await return_username(db_user, user_id, gmail, account_type)
 
     # Find the notification belonging to this user and ID
-    stmt_msg = (await db.scalars(select(NotificationMessage).where((NotificationMessage.notification_id == notification_id) & (NotificationMessage.gmail == gmail) & (NotificationMessage.account_type == account_type)))).first()
+    stmt_msg = (await db.scalars(select(NotificationMessage).where((NotificationMessage.notification_id == notification_id) & (NotificationMessage.gmail == gmail) & (func.lower(NotificationMessage.account_type) == account_type.lower())))).first()
     if stmt_msg:
             stmt_msg.notification_id=None
             await db.delete(stmt_msg)
     stmt = select(NotificationUser).where(
-        (NotificationUser.notification_id == notification_id) & (NotificationUser.gmail == gmail)
+        (NotificationUser.notification_id == notification_id) & (NotificationUser.gmail == gmail) &  (func.lower(NotificationMessage.account_type) == account_type.lower())
     )
     result = await db.scalars(stmt)
     notification = result.first()
@@ -101,7 +102,7 @@ async def delete_all_notifications(
 
     user_notifs = (
         await db.scalars(
-            select(NotificationUser).where(NotificationUser.gmail == gmail)
+            select(NotificationUser).where((NotificationUser.gmail == gmail) &  (func.lower(NotificationMessage.account_type) == account_type.lower()))
         )
     ).all()
     notif_ids = [n.notification_id for n in user_notifs]
@@ -114,6 +115,7 @@ async def delete_all_notifications(
                     or_(
                         NotificationMessage.notification_id.in_(notif_ids),
                         NotificationMessage.gmail == gmail,
+                        func.lower(NotificationMessage.account_type) == account_type.lower()
                     )
                 )
             )

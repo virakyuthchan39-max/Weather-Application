@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status, HTTPException, Request
 from pydantic import BaseModel
 from typing import Annotated, List
-from sqlmodel import select
+from sqlmodel import select,func
 from sqlmodel.ext.asyncio.session import AsyncSession
 from datetime import datetime, timezone, timedelta
 import uuid
@@ -61,13 +61,13 @@ async def verify_user(db: AsyncSession, user_id: int, email: str, account_type: 
     acc_type = account_type.lower()
     
     if acc_type == "regular":
-        stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == email))
+        stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == email) & (func.lower(UserSignIn.account_type) == acc_type))
     elif acc_type == "google":
-        stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == email))
+        stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == email)  & (func.lower(GoogleSignIn.account_type) == acc_type))
     elif acc_type == "facebook":
-        stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == email))
+        stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == email)  & (func.lower(FacebookSignIn.account_type) == acc_type))
     elif acc_type == "github":
-        stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == email))
+        stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == email)  & (func.lower(GithubSignIn.account_type) == acc_type))
     else:
         raise HTTPException(detail="Invalid account type!", status_code=status.HTTP_400_BAD_REQUEST)
 
@@ -141,7 +141,8 @@ async def Favorite_City(
 
     existing_fav_result = await db.scalars(
         select(FavoriteCity)
-        .where(FavoriteCity.user_id == input.user_id)
+        .where(func.lower(FavoriteCity.gmail) == input.gmail.lower())
+        .where(func.lower(FavoriteCity.account_type) == input.account_type.lower())
         .where(FavoriteCity.city == input.city)
         .where(FavoriteCity.country == input.country)
     )
@@ -202,7 +203,7 @@ async def Favorite_City(
         
     await db.commit()
     
-    all_favs = await db.scalars(select(FavoriteCity).where(FavoriteCity.user_id == input.user_id))
+    all_favs = await db.scalars(select(FavoriteCity).where(func.lower(FavoriteCity.gmail) == input.gmail.lower() &  (func.lower(FavoriteCity.account_type) == input.account_type.lower())))
     
     fav_list = [map_to_schema(f) for f in all_favs.all()]
     
@@ -221,7 +222,7 @@ async def Favorite_List(
     await verify_user(db_user, user_id, email, account_type)
 
     # Fetch from Database
-    all_favs = await db.scalars(select(FavoriteCity).where(FavoriteCity.user_id == user_id))
+    all_favs = await db.scalars(select(FavoriteCity).where(func.lower(FavoriteCity.gmail) == email.lower()) & func.lower(FavoriteCity.account_type) == account_type.lower())
     fav_list = [map_to_schema(f) for f in all_favs.all()]
     
     return FavoriteResponse(fav_list=fav_list)
@@ -244,7 +245,8 @@ async def Delete_favorite(
     target = await db.scalars(
         select(FavoriteCity)
         .where(FavoriteCity.fav_id == fav_id)
-        .where(FavoriteCity.user_id == user_id)
+        .where(func.lower(FavoriteCity.gmail) == email.lower())
+        .where(func.lower(FavoriteCity.account_type) == account_type.lower())
     )
     target_fav = target.first()
     
@@ -271,7 +273,7 @@ async def Delete_favorite_all(
     await Check_Valid_Token(credential)
 
     # Find all favorites for this user
-    all_favs = await db.scalars(select(FavoriteCity).where(FavoriteCity.user_id == user_id))
+    all_favs = await db.scalars(select(FavoriteCity).where((func.lower(FavoriteCity.gmail) == email.lower())) &  (func.lower(FavoriteCity.account_type) == account_type.lower()))
     favs_to_delete = all_favs.all()
     
     # Delete each one
