@@ -47,9 +47,9 @@ IS_PROD = APP_ENV in ("production", "prod")
 app = FastAPI(
     title="Weather Application ~ Organization/Operation",
     lifespan=lifespan,
-    # docs_url=None if IS_PROD else "/docs",
-    # redoc_url=None if IS_PROD else "/redoc",
-    # openapi_url=None if IS_PROD else "/openapi.json",
+    docs_url=None if IS_PROD else "/docs",
+    redoc_url=None if IS_PROD else "/redoc",
+    openapi_url=None if IS_PROD else "/openapi.json",
 )
 # កំណត់ Domain ដែលត្រូវបានអនុញ្ញាតឱ្យហៅ API (CORS)
 origins = [

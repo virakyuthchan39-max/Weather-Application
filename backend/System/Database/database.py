@@ -44,7 +44,10 @@ elif DATABASE_URL.startswith("postgresql://"):
 # 3. DATABASE ENGINE & SESSION SETUP
 # ==========================================
 
-engine = create_async_engine(DATABASE_URL, echo=False, future=True)
+engine = create_async_engine(DATABASE_URL, echo=False, future=True,connect_args={
+        "statement_cache_size": 0,
+        "prepared_statement_cache_size": 0,
+    },)
 AsyncSessionLocal = async_sessionmaker(expire_on_commit=False, class_=AsyncSession, bind=engine)
 
 # Dependency សម្រាប់ FastAPI (យកទៅใช้ใน Depends(get_session))
