@@ -71,7 +71,7 @@ async def Create_User(
 
     # 5. Send OTP email
     try:
-        send_otp_email(userAccount.gmail.lower(), otp, purpose="verify")
+        await send_otp_email(userAccount.gmail.lower(), otp, purpose="verify")
     except Exception as e:
         # If email fails, delete the user so they can retry
         await db.delete(add_user_db)

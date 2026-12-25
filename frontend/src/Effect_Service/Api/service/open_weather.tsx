@@ -1,4 +1,4 @@
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "http://127.0.0.1:8000"
 
 export interface WindySchemes{
   gust: number;

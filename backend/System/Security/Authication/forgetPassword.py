@@ -159,7 +159,7 @@ async def resend_otp(
     await db.commit()
 
     try:
-        send_otp_email(body.gmail.lower(), otp, purpose=body.purpose)
+        await send_otp_email(body.gmail.lower(), otp, purpose=body.purpose)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to send OTP: {e}")
 
@@ -186,7 +186,7 @@ async def forgot_password(
     await db.commit()
 
     try:
-        send_otp_email(user.gmail.lower(), otp, purpose="reset")
+        await send_otp_email(user.gmail.lower(), otp, purpose="reset")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to send OTP: {e}")
 
