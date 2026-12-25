@@ -41,7 +41,6 @@ async def send_otp_email(to_email: str, otp: str, purpose: str = "verify"):
       <p style="color: #666; font-size: 12px;">If you did not request this, please ignore this email.</p>
     </div>
     """
-
     payload = {
         "sender": {
             "name": BREVO_FROM_NAME,
