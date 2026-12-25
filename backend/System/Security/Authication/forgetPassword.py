@@ -103,7 +103,7 @@ async def verify_otp(
 
     existing_chat = (await db.scalars(
         select(ChatAddedUser).where(
-            (ChatAddedUser.user_id == str(user.id)) &
+            (ChatAddedUser.gmail== user.gmail) &
             (func.lower(ChatAddedUser.account_type) == user.account_type.lower())
         )
     )).first()
@@ -115,7 +115,9 @@ async def verify_otp(
             gmail=user.gmail.lower(),
             account_type="Regular",
         ))
-
+    else:
+         existing_chat.user_id = str(user.id)
+         db.add(existing_personal)
     await db.commit()
 
     dicts = {"sub": str(user.id), "gmail": user.gmail.lower(), "role": user.role}
