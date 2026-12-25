@@ -18,18 +18,21 @@ interface PersonalInfoProps {
     country:string
     region: string
     country_code:string
+    darkmode: boolean;
+    effect_on: boolean;
     profile_ok:boolean
     utc:string
   };
   isDelete: boolean;
   showDelete: boolean
+
   onDelete:() => void;
   onDeleteShow: () => void;
   onUserUpdate?: (updated: { profile: string; bio: string ,full_name:string}) => void;
 }
 
 const PersonalInfo: React.FC<PersonalInfoProps> = ({
-  isOpen,onClose, isDarkMode, user, isDelete,onUserUpdate,onDelete, showDelete,onDeleteShow
+  isOpen,onClose, isDarkMode, user,isDelete,onUserUpdate,onDelete, showDelete,onDeleteShow
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [localProfile, setLocalProfile] = useState(user.profile || "");
@@ -51,7 +54,9 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       region: user.region ,
       country_code: user.country_code,
       utc: user.utc,
-      created_at: user.created_at
+      created_at: user.created_at,
+      effect_on: user.effect_on === true,
+      darkmode: user.darkmode
     });
 
     setLocalProfile(res.user_info.profile);

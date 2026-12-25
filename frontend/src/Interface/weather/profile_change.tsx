@@ -184,9 +184,25 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-300 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+     className="fixed inset-0 z-300 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+        {isDraggingFile && (
+          <div className="absolute inset-0 z-300 flex flex-col items-center justify-center bg-cyan-400/20 border-4 border-cyan-400 border-dashed backdrop-blur-md">
+             <img 
+               src="/Icon/weather icon/feature/darkmode/add_white.svg" 
+               className="w-24 h-24 mb-4 animate-bounce" 
+               alt="drop" 
+             />
+             <h1 className="text-4xl font-bold text-white drop-shadow-lg">
+               Drop Image Here
+             </h1>
+          </div>
+        )}
       <div
-        className={`animate-modal-pop relative p-6 rounded-2xl shadow-2xl w-full max-w-md mx-4 border border-white/10
+        className={`animate-modal-pop relative p-6 rounded-2xl shadow-2xl w-full max-w-md mx-4 border border-white/10 
           ${isDarkMode ? "bg-white text-black" : "bg-black text-white"}`}
       >
         <button
@@ -262,6 +278,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
 
             {/* Draggable circle */}
             <div
+        
               onMouseDown={handleCircleDown}
               onTouchStart={handleCircleDown}
               style={{
@@ -278,7 +295,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
               }}
             >
               <div
-                className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                className="absolute inset-0 flex items-center  justify-center pointer-events-none"
               >
                 <span className="text-cyan-400 text-shadow-lg/50 text-lg font-bold opacity-90">
                   drag me
@@ -294,7 +311,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
         )}
 
         {/* ACTIONS */}
-        <div className="flex justify-center gap-4 mt-5">
+        <div className="flex justify-center gap-4 mt-5 ">
           {imageUrl && (
             <button
               onClick={() => {
@@ -307,7 +324,7 @@ const ProfileChange: React.FC<ProfileChangeProps> = ({
                 active:border-b-0 active:translate-y-2 active:scale-95
                 ${isDarkMode ? "bg-gray-300 border-gray-500 text-black" : "bg-gray-700 border-gray-900 text-white"}`}
             >
-              Replace
+              Cancel
             </button>
           )}
 

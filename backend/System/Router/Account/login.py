@@ -16,7 +16,6 @@ from Security.Encryption.refresh_token import (
     create_refresh_token,
 
 )
-import asyncio
 
 router = APIRouter()
 
@@ -62,7 +61,11 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
     if not final_query:
         raise HTTPException(detail="Cannot find this account in our data! Please try again!", status_code=status.HTTP_400_BAD_REQUEST)
     
-
+    if not final_query.is_verified:
+        raise HTTPException(
+        status_code=403,
+        detail="Email not verified. Please verify your email first."
+    )
     if not verify_password(userAccount.password, final_query.password):
         raise HTTPException(detail="Invalid password or email. Please try again!", status_code=status.HTTP_400_BAD_REQUEST)
     
@@ -94,13 +97,12 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
         target_user = add_user_db
 
     await db.commit() 
-    await asyncio.sleep(0.5)
     await db.refresh(target_user)
     # save the personal info
     existing_personal = (await db.scalars(
     select(PersonalInfo).where(
         (func.lower(PersonalInfo.gmail) == final_query.gmail.lower()) &
-        (PersonalInfo.account_type) == final_query.title()
+        (func.lower(PersonalInfo.account_type) == final_query.account_type.lower())
         )
     )).first()
     if not existing_personal:
@@ -109,12 +111,13 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
             gmail=final_query.gmail.lower(),
             account_type="Regular",
             bio="",
+            
             profile="",
             change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
         ))
         await db.commit()
     #  auto save personal song   
-    query_Personal = await db.scalars(select(PersonalSong).where((func.lower(PersonalSong.gmail) == final_query.gmail.lower()) & (PersonalSong.account_type == final_query.account_type)))
+    query_Personal = await db.scalars(select(PersonalSong).where((func.lower(PersonalSong.gmail) == final_query.gmail.lower()) & (func.lower(PersonalSong.account_type) == final_query.account_type.lower())))
     final_query_Personal = query_Personal.first()    
     if not final_query_Personal:
        add_user_Personal = PersonalSong(
@@ -126,7 +129,7 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
        db.add(add_user_Personal)
        await db.commit()        
     existing_chat_user = (await db.scalars(
-        select(ChatAddedUser).where((ChatAddedUser.user_id == str(final_query.id)) & (ChatAddedUser.account_type == final_query.account_type))
+        select(ChatAddedUser).where((ChatAddedUser.user_id == str(final_query.id)) & (func.lower(ChatAddedUser.account_type) == final_query.account_type.lower()))
     )).first()
     if not existing_chat_user:
         db.add(ChatAddedUser(
@@ -138,9 +141,9 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
         ))
         await db.commit()   
     else:
-        existing_chat_user.user_id = str(add_user_db.id)
+        existing_chat_user.user_id = str(target_user.id)
         db.add(existing_personal)
-        db.commit()        
+        await db.commit()        
     # ៤. បង្កើត Token
     token_data = {
     "sub": str(target_user.id),

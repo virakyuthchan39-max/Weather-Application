@@ -91,7 +91,8 @@ async def Logout_Google_User(
             gmail=final_query.gmail,
             logout_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             is_active=False,
-            role=final_query.role
+            role=final_query.role,
+            account_type=final_query.account_type
         )
         db.add(add_user_logout)
         
@@ -153,6 +154,7 @@ async def Logout_Github_User(
             gmail=final_query.gmail,
             logout_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             is_active=False,
+            account_type=final_query.account_type,
             role=final_query.role
         )
         db.add(add_user_logout)
@@ -214,6 +216,7 @@ async def Logout_Facebook_User(
             gmail=final_query.gmail,
             logout_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             is_active=False,
+            account_type=final_query.account_type,
             role=final_query.role
         )
         db.add(add_user_logout)

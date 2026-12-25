@@ -24,6 +24,7 @@ from Router.OpenWeather.chat_user import router as chat_user_router
 from Security.ThirdParty.google.google_route import router as Google_Router
 from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
 from Security.ThirdParty.github.github_route import router as Github_Router
+from Security.Authication.forgetPassword import router as ForgetPassword_router
 import os
 # Service routers
 from Service.service_route import router as Service_Router
@@ -77,6 +78,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Including all routers
 app.include_router(Account_Router, tags=["Account Operation"])
+app.include_router(ForgetPassword_router,tags=["Account Operation"])
 app.include_router(OpenWeather_Router, tags=["Open Weather Operation"])
 app.include_router(Notification_Router, tags=["Notification Operation"])
 app.include_router(Service_Router, tags=["Weather app's Service"])
@@ -100,7 +102,5 @@ async def google_search():
         "ok":True
     }
 
-
-        
 if __name__ == "__main__":
     run(app, host="0.0.0.0", port=8000)

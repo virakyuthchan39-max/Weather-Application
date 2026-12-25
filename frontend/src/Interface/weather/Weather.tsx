@@ -22,7 +22,7 @@ import { deleteGithubAccount } from '../../Effect_Service/Api/ThirdParty/github_
 import { deleteFacebookAccount } from '../../Effect_Service/Api/ThirdParty/facebook_fetch.tsx';
 import { clearUserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
 import PersonalInfo from './personal.tsx';
-import {getPersonalSong } from '../../Effect_Service/Api/service/personal_fetch.tsx';
+import {getPersonalSong, savePersonalAccount } from '../../Effect_Service/Api/service/personal_fetch.tsx';
 import Feedback from './feedback.tsx';
 // summary
 import Summary from './summary.tsx';
@@ -34,7 +34,7 @@ import TextWeather from './texture.tsx';
 interface WeatherProps {
   ttl: number;
   hasUnread: boolean;
-  onUnreadChange?: (v: boolean) => void;   // ✅ ថ្មី
+  onUnreadChange?: (v: boolean) => void;
   user: {
     id: number;
     gmail: string;
@@ -46,6 +46,9 @@ interface WeatherProps {
     country:string
     region: string
     country_code:string
+    darkmode: boolean;
+    bio:string;
+    effect_on:boolean;
     utc:string;
     profile_ok:boolean
   };
@@ -61,7 +64,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
   const username = user.full_name;
   const profile_user = user.profile
   const [notifRefresh, setNotifRefresh] = useState(0);
-  console.log(user)
   // share the music
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const {
@@ -116,15 +118,15 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
   }, [settingClick]);
 
  
- 
+
   const [isCelsius,setIsCelsius] = useState(true);
   const [isKevin,setIsKevin] = useState(false);
   const [isfarh,setIsfarh] = useState(false);
   const [islocalHour,setIsLocalHours]  = useState(false);
   const [isForecastOn, setIsForecastOn] = useState(true);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(user.darkmode);
   const [isMusicStart, setMusicStart] = useState(false);
-  const [isEffectOn, setEffectOn] = useState(true);
+  const [isEffectOn, setEffectOn] = useState(user.effect_on);
   const [isKm,setKm] = useState(false)
   const [isMeter,setMeter] = useState(true);
   const [isMile,setMile] =useState(false)
@@ -278,27 +280,76 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         setMile(false);
       }
     }
-    const handleEffectClick = () => {
-    const next = !isEffectOn;
-    setEffectOn(next);
-  
-    if (next) {
-      // turning ON → resume
-      setSoundEffectsEnabled(true);
-      playSlideOn();               // feedback tone
-    } else {
-      // turning OFF → pause immediately
-      playSlideOff();              // short "off" click
-      setSoundEffectsEnabled(false);
-      stopCurrentSfx();            // kill the slide-off sound right away
-      stopWeatherSound();          // also stop background weather SFX if any
-    }
-  };
-    const handleModeClick = () =>{
-      if(isDarkMode) playSlideOn()
-      setIsDarkMode(!isDarkMode);
-      playSlideOff()
-    }
+  const handleEffectClick = async () => {
+  const nextEffectOn = !isEffectOn;
+  setEffectOn(nextEffectOn);
+
+  if (nextEffectOn) {
+    setSoundEffectsEnabled(true);
+    playSlideOn();
+  } else {
+    playSlideOff();
+    setSoundEffectsEnabled(false);
+    stopCurrentSfx();
+    stopWeatherSound();
+  }
+
+  try {
+    const res = await savePersonalAccount({
+      id: user.id,
+      full_name: user.full_name || user.username || "User",
+      gmail: user.gmail,
+      account_type: user.account_type,
+      bio: user.bio,
+      profile: user.profile,
+      region: user.region,
+      country_code: user.country_code,
+      utc: user.utc,
+      created_at: user.created_at,
+      effect_on: nextEffectOn,   
+      darkmode: isDarkMode,     
+    });
+    setEffectOn(res.user_info.effect_on);
+    setIsDarkMode(res.user_info.darkmode);
+
+  } catch (err) {
+    console.log("Failed to save personal effect on", err);
+    setEffectOn(!nextEffectOn);  
+  }
+};
+   const handleModeClick = async () => {
+  const nextDarkMode = !isDarkMode;
+  setIsDarkMode(nextDarkMode);
+
+  if (nextDarkMode) {
+    playSlideOn();
+  } else {
+    playSlideOff();
+  }
+
+  try {
+    const res = await savePersonalAccount({
+      id: user.id,
+      full_name: user.full_name || user.username || "User",
+      gmail: user.gmail,
+      account_type: user.account_type,
+      bio: user.bio,
+      profile: user.profile,
+      region: user.region,
+      country_code: user.country_code,
+      utc: user.utc,
+      created_at: user.created_at,
+      effect_on: isEffectOn,     // ✅ រក្សា effect_on ដដែល (មិនប្តូរ)
+      darkmode: nextDarkMode,    // ✅ ប្តូរតែ darkmode
+    });
+    setEffectOn(res.user_info.effect_on);
+    setIsDarkMode(res.user_info.darkmode);
+      
+  } catch (err) {
+    console.log("Failed to save personal mode", err);
+    setIsDarkMode(!nextDarkMode);  // ត្រឡប់តែ darkmode វិញ
+  }
+};
     const handleHourClick = () =>{
       if(islocalHour) playSlideOn()
       setIsLocalHours(!islocalHour);
@@ -476,9 +527,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         },
         territory: weather.location.territory
       }); 
-      console.log(weather.temperature.kelvin)
-      console.log(weather.temperature.fahrenheit)
-      console.log(weather.temperature.celsius)
+   
       setFavList(res.fav_list);
     } catch (err) {
       console.error("Failed to fetch favorites", err);
@@ -656,7 +705,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       if (favList && favList.length === 0 && !error.toLowerCase().includes("failed the connection!")) 
       {
       setError("There is no favorite city to refresh data")
-      console.log(error)
+   
       return
         }
       if (error.includes("429"))  return
@@ -900,11 +949,12 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
 },[weather?.weather.climate,weather?.weather.daytime])
   return (
-<div className={`relative font-weather overflow-y-auto overflow-x-none mt-20 min-h-screen w-full font-welcome transition-colors duration-500
-   ${!isDarkMode ? "bg-black":"bg-white"} ${isDeleting ? "anim-fade-page" : ""}`}>
+<div className={`relative font-weather overflow-y-auto overflow-x-hidden mt-20 min-h-screen w-full font-welcome transition-colors duration-500
+   ${!isDarkMode ? "bg-black":"bg-white"}
+
+    ${isDeleting ? "anim-fade-page" : ""}`}>
       <Background climate={weather?.weather.climate || "clear_sky"} daytime={daytime} isEffectOn={isEffectOn} />
        <div className={`fixed inset-0   ${!isDarkMode ? "bg-black/15":"bg-white/20"}`} />
-
          <TextWeather
                   isMuteNotif={isMuteNotif}
                   handleFormSubmit={handleFormSubmit}
@@ -1066,7 +1116,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         user={user}
     />
 
-  <ChatSocketProvider
+<ChatSocketProvider
       isActive={showChat}
       currentUserId={user.id.toString()}
       userGmail={user.gmail}
@@ -1092,6 +1142,5 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
   
   );
 }
-
 
 export default Weather;

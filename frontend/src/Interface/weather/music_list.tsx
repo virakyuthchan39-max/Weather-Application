@@ -379,7 +379,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                       max-[900px]:left-38 max-[900px]:top-82 \
                       max-[800px]:top-83 \
                       max-[700px]:top-87 \
-                      max-[500px]:top-91 max-[500px]:left-22 \
+                      max-[500px]:top-90 max-[500px]:left-22 \
                       max-[400px]:left-15 \
                       "
                   }`}
@@ -519,7 +519,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                           max-[1000px]:right-[-125%] max-[900px]:right-[-110%] \
                           max-[800px]:right-[-90%] \
                           max-[700px]:right-[-53%] max-[650px]:top-30 max-[650px]:right-18 \
-                          max-[500px]:top-30 max-[500px]:right-20 max-[400px]:-bottom-24">
+                          max-[500px]:top-30 max-[500px]:right-18 max-[400px]:-bottom-24">
                               <VibeCueDisplay
                                 audioRef={audioRef}
                                 isDarkMode={isDarkMode}
@@ -559,7 +559,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                     </span>
                     {ALL_TRACKS.map((track)=>
                       currentTrack === track.path ? <span  
-                      className ="text-nowrap text-lg text-cyan-400 absolute top-15 left-22" 
+                      className ="text-nowrap text-lg text-cyan-400 absolute top-15 left-22 max-[500px]:text-[0.95rem]" 
                       key ={track.id}>{track.name}</span>
                       :
                       undefined
@@ -567,10 +567,10 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                   
                 
                 </div> 
-            <div className = "flex gap-15 overflow-y-auto w-screen no-scrollbar relative h-full  border-t-3 border-white/20 pt-4 mt-5   \
+            <div className = "flex gap-15 overflow-y-auto w-screen no-scrollbar relative h-full  border-t-3 border-white/20 pt-4    \
             max-[800px]:gap-3 max-[800px]:block  max-[650px]:mt-30 \
             max-[2000px]:grid max-[2000px]:grid-cols-3 max-[2000px]:justify-items-center max-[1800px]:content-normal \
-            max-[1200px]:grid max-[1200px]:grid-cols-2 max-[400px]:right-5 max-[400px]:scale-90">
+            max-[1200px]:grid max-[1200px]:grid-cols-2 max-[400px]:right-5 max-[400px]:scale-90 max-[400px]:mt-0">
                 <ul className="flex flex-col gap-4  mb-10">
                   <span className = {`text-center ${!isDarkMode ? "text-white drop-shadow-black":"text-black"} text-shadow-lg/20  text-2xl
                   max-[500px]:mb-5`}

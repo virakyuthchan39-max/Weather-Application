@@ -254,8 +254,8 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
         </section>
 
         <section className="mb-4">
-          <h3 className="text-xl font-bold flex text-nowrap mb-2 w-35 border-b-2 pb-2">
-            Learn More  <img src="/Icon/weather icon/feature/daymode/detail_black.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
+          <h3 className="text-xl font-bold flex text-nowrap mb-2 w-30 border-b-2 pb-2">
+            My Social<img src="/Icon/weather icon/feature/daymode/detail_black.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
           </h3>
           <nav className="text-md gap-5 grid grid-cols-4 my-10 justify-items-center leading-relaxed opacity-90
           max-[800px]:grid-cols-2 max-[800px]:gap-10">
@@ -277,7 +277,10 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                   `}
               />
               </picture>
-              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:-left-18 max-[400px]:-left-5">Thank you for visiting ❤️</span>
+              <span className="relative left-10 text-xl max-[500px]:-bottom-10 max-[500px]:-left-18 max-[400px]:-left-5">Thank you for visiting </span>
+              <span className = "text-2xl relative left-10 top-1.5 drop-shadow-red-400 drop-shadow-lg/50  animate-[bounce_1.5s_linear_infinite] \
+              max-[500px]:top-10  max-[500px]:-left-18 max-[400px]:-left-5  \
+              ">❤️</span>
           </p>     
         </div>
       </div> 

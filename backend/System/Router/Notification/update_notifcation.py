@@ -66,7 +66,7 @@ async def send_Update_notification(
     notification_id = str(uuid.uuid4())
 
     # 2. Get current full date and local time format (e.g., "Friday 30 October 2026, 04:51 PM")
-    current_time_utc = await deal_timezone()
+
 
     # 3. Build the notification payload matching your JSON requirements
     title = "The New System update!"
@@ -76,7 +76,10 @@ async def send_Update_notification(
     )
     notification_type = "update"
     color = "green"
-    query_update_title = await db.scalars(select(NotificationMessage).where((func.lower(NotificationMessage.gmail) == gmail.lower()) & (func.lower((NotificationUser.account_type) == account_type.lower())))).first()
+    current_time_utc = await deal_timezone(db_user,gmail,account_type)
+    
+    formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
+    query_update_title = (await db.scalars(select(NotificationMessage).where((func.lower(NotificationMessage.gmail) == gmail.lower()) & (func.lower(NotificationMessage.account_type) == account_type.lower())))).first()
     if not query_update_title:
         new_notification = NotificationUser(
                 gmail=gmail,
@@ -85,18 +88,14 @@ async def send_Update_notification(
                 notification_id=notification_id,
                 time_live=ttl,
                 account_type=account_type,
-                sended_at=await deal_timezone(db_user,gmail,account_type),
+                sended_at=formatted_date_time,
                 type_msg=notification_type,
                 color=color,  
             )
 
         db.add(new_notification)
         await db.flush() 
-    else:
-        query_update_title.time_live = ttl
-        query_update_title.sended_at = await deal_timezone(db_user,gmail,account_type)
-        db.add(query_update_title)    
-    query_update = await db.scalars(select(NotificationMessage).where((func.lower(NotificationMessage.gmail) == gmail.lower()) & (func.lower((NotificationUser.account_type) == account_type.lower()))))
+    query_update = await db.scalars(select(NotificationMessage).where((func.lower(NotificationMessage.gmail) == gmail.lower()) & (func.lower(NotificationMessage.account_type) == account_type.lower())))
     final_query_update = query_update.first()
     if not final_query_update:   
         new_message = NotificationMessage(notification_id=notification_id, message=message,gmail=new_notification.gmail,account_type =new_notification.account_type)
@@ -109,7 +108,7 @@ async def send_Update_notification(
             type= notification_type,
             color= color,
             gmail= gmail,
-            sended_at= await deal_timezone(db_user,gmail,account_type),
+            sended_at=formatted_date_time,
             time_live= ttl,
             account_type= account_type,
     )

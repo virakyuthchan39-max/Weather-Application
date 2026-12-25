@@ -36,7 +36,7 @@ async def FeedBack_User(
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
     final_query = await verify_user(db,userAccount.id,userAccount.gmail,userAccount.account_type)
-    query_FeedBack = await db.scalars(select(FeedBackByUser).where(func.lower(FeedBackByUser.gmail) == userAccount.gmail.lower()) & (func.lower(FeedBackByUser.account_type) == userAccount.account_type.lower()))
+    query_FeedBack = await db.scalars(select(FeedBackByUser).where((func.lower(FeedBackByUser.gmail) == userAccount.gmail.lower()) & (func.lower(FeedBackByUser.account_type) == userAccount.account_type.lower())))
     final_query_FeedBack = query_FeedBack.first()
     
     if final_query_FeedBack:

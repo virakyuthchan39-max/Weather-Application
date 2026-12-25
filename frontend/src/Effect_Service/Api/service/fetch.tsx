@@ -1,6 +1,6 @@
 
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = ""https://weather-application-backend-5fb0.onrender.com"
 
 /* ---------- Request / Response types ---------- */
 export interface CreateUserRequest {
@@ -27,6 +27,11 @@ export interface UserInfo {
   country:string;
   login_at?: string;
 }
+export interface CreateAccountResponse {
+  detail: string;
+  email: string;
+}
+
 
 export interface AuthResponse {
   detail: string;
@@ -61,9 +66,8 @@ async function request<T>(path: string, body: unknown): Promise<T> {
 }
 
 /* ---------- API calls ---------- */
-export const createAccount = (payload: CreateUserRequest): Promise<AuthResponse> =>
-  request<AuthResponse>("/createAccount", payload);
-
+export const createAccount = (payload: CreateUserRequest): Promise<CreateAccountResponse> =>
+  request<CreateAccountResponse>("/createAccount", payload);
 export const loginAccount = (payload: LoginUserRequest): Promise<AuthResponse> =>
   request<AuthResponse>("/loginAccount", payload);
 
@@ -423,3 +427,61 @@ function isTokenExpired(token: string): boolean {
     return true;   // parse បរាជ័យ → សន្មតថាអស់អាយុ
   }
 }
+
+
+// otp verify
+export interface VerifyOtpRequest {
+  gmail: string;
+  otp: string;
+}
+
+export interface VerifyOtpResponse {
+  detail: string;
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  user_info: UserInfo;
+}
+
+export interface ResendOtpRequest {
+  gmail: string;
+  purpose?: "verify" | "reset";
+}
+
+export interface BasicResponse {
+  detail: string;
+}
+
+// Verify OTP after Sign Up
+export const verifyOtp = (payload: VerifyOtpRequest): Promise<VerifyOtpResponse> =>
+  request<VerifyOtpResponse>("/verify-otp", payload);
+
+// Resend OTP
+export const resendOtp = (payload: ResendOtpRequest): Promise<BasicResponse> =>
+  request<BasicResponse>("/resend-otp", payload);
+
+
+
+//forget password request
+/* ---------- Forgot Password Types & API ---------- */
+export interface ForgotPasswordRequest {
+  gmail: string;
+}
+
+export interface ResetPasswordRequest {
+  gmail: string;
+  otp: string;
+  new_password: string;
+}
+
+// ស្នើសុំ OTP ទៅ Email (ប្រើ /forgot-password)
+export const forgotPassword = (payload: ForgotPasswordRequest): Promise<BasicResponse> =>
+  request<BasicResponse>("/forgot-password", payload);
+
+// បញ្ជាក់ OTP និងប្តូរ Password ថ្មី (ប្រើ /reset-password)
+export const resetPassword = (payload: ResetPasswordRequest): Promise<BasicResponse> =>
+  request<BasicResponse>("/reset-password", payload);
+
+// Resend OTP សម្រាប់ Reset (ប្រើ /resend-otp ជាមួយ purpose="reset")
+export const resendResetOtp = (payload: ResendOtpRequest): Promise<BasicResponse> =>
+  request<BasicResponse>("/resend-otp", payload);

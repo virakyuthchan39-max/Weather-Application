@@ -105,7 +105,7 @@ const SideBarElement:React.FC<SideBarProp> = ({
             Weather Application
           </h2>
         </div>
-        <div className="flex flex-col gap-1 text-lg overflow-y-auto  no-scrollbar h-full">
+        <div className="flex flex-col gap-1 text-lg overflow-y-auto overflow-x-hidden pl-1 no-scrollbar h-full">
           <span className = {` flex text-xl border-dashed  font-bold mb-5 border-b-5 pb-2 justify-center ${!isDarkMode ? "text-white":"text-black "} `}>Preference
              <img 
                alt = "preference settings"

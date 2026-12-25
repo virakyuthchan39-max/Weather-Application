@@ -103,7 +103,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           <div className="w-110 h-50  absolute top-45  rounded-2xl overflow-hidden
            
             max-[900px]:w-120 max-[900px]:h-60 max-[900px]:right-15 
-            max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-15
+            max-[600px]:w-100 max-[600px]:h-50 max-[600px]:right-10
             max-[500px]:w-95 max-[500px]:h-50 max-[500px]:right-0
             max-[400px]:w-75 max-[400px]:h-50 max-[400px]:left-3">
             <MapContainer
@@ -150,7 +150,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
           </div>
 
           <div className="w-full h-auto relative top-85 right-3
-            max-[900px]:top-95 max-[700px]:top-75 max-[500px]:top-70 max-[500px]:-right-3 max-[400px]:right-4">
+            max-[900px]:top-95 max-[700px]:top-75 max-[500px]:top-70 max-[500px]:-right-3 max-[400px]:right-0 max-[350px]:right-[5%]">
             <WeatherStats
               isLocalHour={isLocalHour}
               isWindySecond={isWindySecond}

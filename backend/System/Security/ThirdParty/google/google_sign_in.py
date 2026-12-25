@@ -17,7 +17,7 @@ from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
 
 from pathlib import Path
-import asyncio
+
 
 root_dir = Path(__file__).resolve().parents[3]
 env_path = root_dir / "DevOp" / ".env.api"
@@ -75,7 +75,6 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
             raise HTTPException(detail="This Google's gmail had used !",status_code=status.HTTP_400_BAD_REQUEST)
         add_google_user = GoogleSignIn(username=str(name).title(),profile=profile,gmail=email,is_active=True,role="user",create_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),password="GooglePassword")    
         db.add(add_google_user)
-        await asyncio.sleep(0.4)
         await db.commit()
         await db.refresh(add_google_user)   
           # save the personal info
@@ -123,7 +122,7 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         else:
                  existing_chat_user.user_id = str(add_google_user.id)
                  db.add(existing_personal)
-                 db.commit()                                  
+                 await db.commit()                                  
         dicts = {
             "sub": str(add_google_user.id),
             "gmail": add_google_user.gmail,

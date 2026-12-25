@@ -83,6 +83,7 @@ def clean_territory_name(name: str):
         "department of ",
         "district of ",
         "county of ",
+       
     ]
 
     # Loop and strip prefix case-insensitively
@@ -149,7 +150,9 @@ def clean_territory_name(name: str):
         " shi",
         " xian",
         " zhen",
-        " capital"
+        " capital",
+        " community",
+        " community (khmer kampuchea kroum)".lower()
     ]
 
     cleaned_lower = cleaned.lower()

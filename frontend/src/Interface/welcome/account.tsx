@@ -7,6 +7,7 @@ import AnimeShock from "/Icon/Welcome/kita_shock.avif"
 import AnimeMad from "/Icon/Welcome/Kita_mad.avif"
 import AnimeSign from "/Icon/Welcome/Kita_sign.avif"
 import SignUp from './signup';
+import ForgotPassword from './forgetPassword';
 import Login from './login';
 import "./account.css";
  
@@ -18,7 +19,7 @@ import DataStreaming from '../../Effect_Service/Api/service/data_streaming';
 import { getGithubCodeFromUrl, getGithubIntent,clearGithubCodeFromUrl,clearGithubIntent } from '../../Effect_Service/Api/ThirdParty/github_fetch';
 
 
-type AuthView = 'welcome' | 'signup' | 'login' | 'streaming';
+type AuthView = 'welcome' | 'signup' | 'login' | 'streaming' | "forgot";
 
 // បន្ថែម Prop ថ្មី
 interface AccountProps {
@@ -208,7 +209,7 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
           {/* ---------- WELCOME VIEW ---------- */}
           {view === 'welcome' && (
             <div className="relative mx-4 w-full max-w-xl rounded-2xl border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-[-1px] md:p-10 animate-account">
-              <h1 className="mb-2 text-nowrap text-2xl font-extrabold tracking-tight animate-pulse transition-all duration-2500 text-cyan-400
+              <h1 className="mb-2 text-nowrap text-2xl font-extrabold tracking-tight text-cyan-400
               max-[500px]:text-xl">
                 ☀ Welcome to Weather Application
               </h1>
@@ -228,13 +229,13 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
                 <img
                       src={animeImg}            
                       onClick={handleAnimeClick}
-                      className={`absolute top-20 left-70 h-auto opacity-90 drop-shadow-red-900/90 drop-shadow-lg/100  cursor-pointer active:scale-99
+                      className={`absolute top-20 left-70 h-auto opacity-90 drop-shadow-red-900/90 drop-shadow-lg/100  cursor-pointer
                         max-[800px]:top-20 m-2
                         max-[500px]:relative max-[500px]:top-0 max-[500px]:left-10
                         ${
                           animeImg === AnimeShock
                             ? "w-30 scale-98 max-[3000px]:w-45  max-[3000px]:left-80  max-[3000px]:top-23   \
-                            max-[800px]:active:scale-89 max-[800px]:top-20.5 max-[800px]:w-45 max-[800px]:left-77.5 \
+                            max-[800px]:top-20.5 max-[800px]:w-45 max-[800px]:left-77.5 \
                             max-[600px]:w-37 max-[600px]:top-22 max-[600px]:left-76.5 \
                             max-[500px]:w-37 max-[500px]:left-13 max-[500px]:m-5 "
                             : animeImg === AnimeMad
@@ -342,13 +343,24 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
                   githubCode={githubCode} 
                 />
               )}
-
+             {view === 'forgot' && (
+                <ForgotPassword
+                  onSwitchToLogin={() => transitionTo('login')}
+                  onSwitchToHome={() => transitionTo('welcome')}
+                 onResetSuccess={(userData) => {
+                      setUser(userData);
+                      setUsername(userData.full_name);
+                      transitionTo('streaming');
+                    }}
+                />
+              )}
               {view === 'login' && (
                 <Login
                   onSwitchToSignUp={() => transitionTo('signup')}
                   onSwitchToHome={() => transitionTo('welcome')}
+                  onSwitchToForgotPassword={() => transitionTo("forgot")}
                   onSuccess={(userData) => {             
-                    setUser(userData); // ✅ រក្សាទុក Object
+                    setUser(userData);
                     setUsername(userData.full_name);
                     transitionTo('streaming');
                   }}

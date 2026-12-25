@@ -75,7 +75,7 @@ async def get_chat_users(
     account_type: str | None = None,
     db: AsyncSession = Depends(get_session),
 ):
-    verify_token(credentials)
+    await verify_token(credentials)
     conditions = [ChatUserFriends.owner_id == user_id]
     if account_type and account_type.strip():
         conditions.append(
@@ -159,7 +159,7 @@ async def block_users(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     db: AsyncSession = Depends(get_session),
 ):
-    verify_token(credentials)
+    await verify_token(credentials)
     
     # ✅ រក row
     row = (await db.scalars(
@@ -291,7 +291,7 @@ async def clear_history(
     data: ClearRequest,
     db: AsyncSession = Depends(get_session)
     ):
-    verify_token(credentials)
+    await verify_token(credentials)
     current = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
     user_acc = _norm_acc_type(data.account_type_a)
@@ -537,7 +537,7 @@ async def add_user(
     data: AddUserRequest,
     db: AsyncSession = Depends(get_session)):
     
-    verify_token(credentials)
+    await verify_token(credentials)
     target_acc = _norm_acc_type(data.friend_account_type)
     owner_acc = _norm_acc_type(data.owner_account_type)
     # ✅ បើ user_id + account_type ដូចគ្នា → មិនអាច add ខ្លួនឯង
@@ -734,7 +734,7 @@ async def private_history(
     reader_account_type: str | None = None,
     db: AsyncSession = Depends(get_session),
 ):
-    verify_token(credentials)
+    await verify_token(credentials)
     acc_a = _norm_acc_type(account_type_a)
     acc_b = _norm_acc_type(account_type_b)
 
@@ -921,7 +921,7 @@ async def public_history(
     reader_account_type: str,
     db: AsyncSession = Depends(get_session),
 ):
-    verify_token(credentials)
+    await verify_token(credentials)
     rows = (await db.scalars(
         select(ChatMessage)
         .where(ChatMessage.message_type == "public")
@@ -1068,7 +1068,7 @@ async def get_user_info(
     account_type: str,
     db: AsyncSession = Depends(get_session),
 ):
-    verify_token(credentials)
+    await verify_token(credentials)
     added = (await db.scalars(
         select(ChatAddedUser).where(
             (ChatAddedUser.gmail == gmail) &

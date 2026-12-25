@@ -236,7 +236,6 @@ async def websocket_endpoint(
     await websocket.accept()
     try:
         auth_msg = await websocket.receive_json()
-        print(auth_msg)
         if auth_msg.get("type") != "auth":
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return

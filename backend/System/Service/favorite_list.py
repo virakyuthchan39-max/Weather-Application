@@ -141,7 +141,7 @@ async def Favorite_City(
 
     existing_fav_result = await db.scalars(
         select(FavoriteCity)
-        .where(func.lower(FavoriteCity.gmail) == input.gmail.lower())
+        .where(func.lower(FavoriteCity.gmail) == input.email.lower())
         .where(func.lower(FavoriteCity.account_type) == input.account_type.lower())
         .where(FavoriteCity.city == input.city)
         .where(FavoriteCity.country == input.country)
@@ -203,7 +203,7 @@ async def Favorite_City(
         
     await db.commit()
     
-    all_favs = await db.scalars(select(FavoriteCity).where(func.lower(FavoriteCity.gmail) == input.gmail.lower() &  (func.lower(FavoriteCity.account_type) == input.account_type.lower())))
+    all_favs = await db.scalars(select(FavoriteCity).where((func.lower(FavoriteCity.gmail) == input.email.lower()) &  (func.lower(FavoriteCity.account_type) == input.account_type.lower())))
     
     fav_list = [map_to_schema(f) for f in all_favs.all()]
     
@@ -217,12 +217,11 @@ async def Favorite_List(
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
-  
 ):
     await verify_user(db_user, user_id, email, account_type)
 
     # Fetch from Database
-    all_favs = await db.scalars(select(FavoriteCity).where(func.lower(FavoriteCity.gmail) == email.lower()) & func.lower(FavoriteCity.account_type) == account_type.lower())
+    all_favs = await db.scalars(select(FavoriteCity).where((func.lower(FavoriteCity.gmail) == email.lower()) & (func.lower(FavoriteCity.account_type) == account_type.lower())))
     fav_list = [map_to_schema(f) for f in all_favs.all()]
     
     return FavoriteResponse(fav_list=fav_list)
@@ -245,8 +244,9 @@ async def Delete_favorite(
     target = await db.scalars(
         select(FavoriteCity)
         .where(FavoriteCity.fav_id == fav_id)
-        .where(func.lower(FavoriteCity.gmail) == email.lower())
-        .where(func.lower(FavoriteCity.account_type) == account_type.lower())
+        .where(
+        (func.lower(FavoriteCity.gmail) == email.lower()) & (func.lower(FavoriteCity.account_type) == account_type.lower())
+         )
     )
     target_fav = target.first()
     
@@ -273,7 +273,12 @@ async def Delete_favorite_all(
     await Check_Valid_Token(credential)
 
     # Find all favorites for this user
-    all_favs = await db.scalars(select(FavoriteCity).where((func.lower(FavoriteCity.gmail) == email.lower())) &  (func.lower(FavoriteCity.account_type) == account_type.lower()))
+    all_favs = await db.scalars(
+        select(FavoriteCity).where(
+            (func.lower(FavoriteCity.gmail) == email.lower()) & 
+            (func.lower(FavoriteCity.account_type) == account_type.lower())
+        )
+    )
     favs_to_delete = all_favs.all()
     
     # Delete each one

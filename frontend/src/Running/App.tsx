@@ -128,6 +128,8 @@ export const App: React.FC = () => {
           region: personal.user_info.region || "",
           country_code: personal.user_info.country_code ,
           utc: personal.user_info.utc,
+          darkmode: personal.user_info.darkmode,
+          effect_on:personal.user_info.effect_on,
           created_at: personal.user_info.created_at,
           profile_ok: personal.user_info.profile_ok,
           full_name: personal.user_info.full_name || userData.full_name || userData.username || "",
@@ -159,6 +161,8 @@ export const App: React.FC = () => {
                 country_code: personal.user_info.country_code || "",
                 utc: personal.user_info.utc,
                 created_at: personal.user_info.created_at,
+                effect_on:personal.user_info.effect_on,
+                darkmode: personal.user_info.darkmode,
                 profile_ok: personal.user_info.profile_ok,
                 full_name: personal.user_info.full_name || user.full_name || user.username || "",
               };

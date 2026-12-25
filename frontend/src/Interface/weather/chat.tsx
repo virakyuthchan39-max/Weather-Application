@@ -840,7 +840,7 @@ useEffect(() => {
 
  const handleAddUser = async (user: ChatUser|ChatUserInfo) => {
     playAnimeClick();
-    console.log(currentUserId)
+
     try {
       await addChatUser(currentUserId, user.user_id,userAccountType,user.account_type);
       const refreshed = await fetchChatUsers(currentUserId,userGmail,userAccountType);
@@ -1132,8 +1132,6 @@ const handleClearHistory = async () => {
   ? onlineUsers.has(`${currentChatUser.user_id}|${(currentChatUser.account_type || "").toLowerCase()}`)
   : false;
 
-
-  console.log(lastPublicSenderName)
   if(!isOpen) return null
   return (
     <div onClick={() => {
@@ -1179,6 +1177,11 @@ const handleClearHistory = async () => {
               onChange={(e) => setFriendSearchQuery(e.target.value)}
               className={`w-full px-3 py-2 text-sm relative top-2 rounded-lg ${!isDarkMode ? "bg-gray-800 text-white border-gray-600/20":"text-black bg-gray-400"} border  focus:outline-none focus:border-cyan-400 `}
             />
+             <img 
+                src="/Icon/weather icon/feature/darkmode/search_white.svg" 
+                className={`w-6 h-6  relative left-[85%] -top-6  scale-120   ${isDarkMode ? "invert":""} max-[700px]:left-[90%] `} 
+                alt="Search icon" 
+              />
           </div>
 
           {/* User List */}
@@ -1401,7 +1404,7 @@ const handleClearHistory = async () => {
             <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-black transition-transform duration-500 ${!isCurrentChatUserOnline ? "scale-0":"scale-100"}` }/>
           )}
          
-          <span className={`absolute top-8 left-12  rounded ${isCurrentChatUserOnline ? "text-emerald-400 bg-emerald-500/50":"text-gray-400 bg-gray-500/50"} px-3 py-0 border-2 text-sm border-black transition-transform duration-500 scale-90 ` }>{isCurrentChatUserOnline ? "◉ Online":"◯ Offline"}</span>
+          <span className={`absolute top-8 left-12  rounded ${isCurrentChatUserOnline ? "text-emerald-400 bg-emerald-500/50": !isDarkMode ? "text-gray-400 bg-gray-500/50":"text-gray-300 bg-gray-500/80"} px-3 py-0  text-sm transition-transform duration-500 scale-90 ` }>{isCurrentChatUserOnline ? "◉ Online":"◯ Offline"}</span>
        
         </div>
         
@@ -1581,7 +1584,7 @@ const handleClearHistory = async () => {
                 src={
                   (msg.sender_profile && msg.sender_profile !== "")
                     ? msg.sender_profile
-                    : "/Icon/weather icon/feature/darkmode/profile_white.svg"
+                    : !isDarkMode ? "/Icon/weather icon/feature/darkmode/profile_white.svg":"/Icon/weather icon/feature/daymode/profile_black.svg"
                 }
                 className="w-5 h-5 rounded-full border-2 relative top-5 -left-1 border-cyan-400/50 scale-200 ml-2.5 mr-3 mb-2"
                 alt={msg.sender_name}
@@ -1616,7 +1619,7 @@ const handleClearHistory = async () => {
               <img
                   src={(!isDarkMode ? "/Icon/weather icon/feature/darkmode/profile_white.svg":"/Icon/weather icon/feature/daymode/profile_black.svg")}
                   className="w-5 h-5 rounded-full border-2 relative top-5 left-1 border-cyan-400/50 scale-200 ml-2.5  mr-3 mb-2"
-                  alt="System"
+                  alt="User no profile"
                 />
                 )}
                  {isMine && msg.sender_id === currentUserId ? (

@@ -63,7 +63,7 @@ async def delete_notification_by_id(
             stmt_msg.notification_id=None
             await db.delete(stmt_msg)
     stmt = select(NotificationUser).where(
-        (NotificationUser.notification_id == notification_id) & (NotificationUser.gmail == gmail) &  (func.lower(NotificationMessage.account_type) == account_type.lower())
+        (NotificationUser.notification_id == notification_id) & (NotificationUser.gmail == gmail) &  (func.lower(NotificationUser.account_type) == account_type.lower())
     )
     result = await db.scalars(stmt)
     notification = result.first()
@@ -102,7 +102,7 @@ async def delete_all_notifications(
 
     user_notifs = (
         await db.scalars(
-            select(NotificationUser).where((NotificationUser.gmail == gmail) &  (func.lower(NotificationMessage.account_type) == account_type.lower()))
+            select(NotificationUser).where((NotificationUser.gmail == gmail) &  (func.lower(NotificationUser.account_type) == account_type.lower()))
         )
     ).all()
     notif_ids = [n.notification_id for n in user_notifs]

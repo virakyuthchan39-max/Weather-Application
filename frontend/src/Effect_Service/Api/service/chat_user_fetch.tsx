@@ -1,6 +1,6 @@
 import { ensureFreshToken, fetchWithAuth,SessionExpiredError} from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = ""https://weather-application-backend-5fb0.onrender.com"
 
 export interface ChatUser {
   user_id: string;
@@ -210,7 +210,7 @@ export async function fetchPrivateHistory(
   readerId: string, 
   readerAccountType:string
 ): Promise<any[]> {
-  const res = await fetch(
+  const res = await fetchWithAuth(
     `${BASE_URL}/chat/history?user_a=${encodeURIComponent(userA)}&user_b=${encodeURIComponent(userB)}&account_type_a=${encodeURIComponent(account_type_a)}&account_type_b=${encodeURIComponent(account_type_b)}&gmail_a=${encodeURIComponent(gmail_a)}&gmail_b=${encodeURIComponent(gmail_b)}&reader_id=${readerId}&reader_account_type=${encodeURIComponent(readerAccountType)}`,
     {
       method: "GET",

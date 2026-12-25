@@ -27,6 +27,8 @@ class PersonalRequest(BaseModel):
     account_type:str
     bio: Annotated[str, Field(default="",max_length=255)]
     profile: Annotated[str, Field(default="")]
+    effect_on: bool
+    darkmode: bool
 class PersonalSchema(BaseModel):
     id: int
     full_name: Annotated[str, Field(default=None, max_length=50, min_length=3)]
@@ -42,6 +44,8 @@ class PersonalSchema(BaseModel):
     local_time: Annotated[str,Field(default="")]
     created_at: Annotated[str,Field(default="")]
     profile_ok: Annotated[bool,Field(default=False)]
+    effect_on: bool
+    darkmode: bool
 
 class PersonalSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default="This user Personal account successfully! ✅")]
@@ -94,6 +98,8 @@ async def Personal_User(
         final_query_Personal.bio = userAccount.bio
         final_query_Personal.profile = userAccount.profile
         final_query_Personal.full_name = userAccount.full_name
+        final_query_Personal.effect_on = userAccount.effect_on
+        final_query_Personal.darkmode = userAccount.darkmode
         db.add(final_query_Personal)
     else:
         add_user_Personal = PersonalInfo(
@@ -104,7 +110,9 @@ async def Personal_User(
             change_at=datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"),
             profile=userAccount.profile,
             region=final_query_Personal.region,
-            country_code=final_query_Personal.country_code
+            country_code=final_query_Personal.country_code,
+            effect_on=userAccount.effect_on,
+            darkmode=userAccount.darkmode,
         )
         db.add(add_user_Personal)
 
@@ -124,7 +132,9 @@ async def Personal_User(
         offset=final_query_Personal.offset,
         local_time=now,
         created_at= final_query.create_at,
-        profile_ok=profile_ok
+        profile_ok=profile_ok,
+        effect_on=final_query_Personal.effect_on,
+        darkmode= final_query_Personal.darkmode
     )
     return PersonalSchemaResponse(
         detail="This user Personal account successfully! ✅",
@@ -200,7 +210,9 @@ async def Get_Personal_User(
         utc= final_query_Personal.utc,
         offset= final_query_Personal.offset,
         local_time=now,
-        profile_ok=profile_ok
+        effect_on=final_query_Personal.effect_on,
+        profile_ok=profile_ok,
+        darkmode=final_query_Personal.darkmode,
     
     )
     

@@ -90,12 +90,10 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
       stopWeatherSound();
     };
   }, [climate,daytime, isEffectOn]);
-
-  
   return (
     <>
     <div className="absolute inset-0 z-0 pointer-events-none">
-      <video
+      {videoName !== "" && videoName && <video
         key={videoName}
         preload="metadata"
         autoPlay
@@ -107,7 +105,7 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
         <source src={`/Audio/Video/webm/${videoName}.webm`} type="video/webm" />
         <source src={`/Audio/Video/mp4/${videoName}.mp4`} type="video/mp4" />
         Your browser does not support the video tag.
-      </video>
+      </video>}
     </div>
     </>
   );

@@ -35,7 +35,7 @@ async def Read_Notification(
     await verify_user(db_user,user_id,gmail,account_type)
     
     query_notification = (await db.scalars(
-        select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.notification_id == notification_id) & (func.lower((NotificationUser.account_type) == account_type.lower())))
+        select(NotificationUser).where((NotificationUser.gmail == gmail) & (NotificationUser.notification_id == notification_id) & (func.lower(NotificationUser.account_type) == account_type.lower()))
     )).first()
     
     if not query_notification:
@@ -74,7 +74,7 @@ async def Read_All_Notification(
     
     # ✅ ប្រើ .all() ដើម្បីទាញយកទាំងអស់
     query_notifications = (await db.scalars(
-        select(NotificationUser).where((NotificationUser.gmail == gmail ) & (func.lower((NotificationUser.account_type) == account_type.lower())))
+        select(NotificationUser).where((NotificationUser.gmail == gmail ) & (func.lower(NotificationUser.account_type) == account_type.lower()))
     )).all()
     
     if not query_notifications:

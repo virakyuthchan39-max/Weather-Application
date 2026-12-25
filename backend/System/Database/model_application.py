@@ -64,6 +64,8 @@ class PersonalInfo(SQLModel, table=True, ):
     local_time: Annotated[str,Field(default="")]
     utc: Annotated[str,Field(default="")]
     offset: Annotated[int,Field(default=0)]
+    effect_on: Annotated[bool,Field(default=False)]
+    darkmode: Annotated[bool,Field(default=True)]
     
 class PersonalSong(SQLModel,table=True):
     __tablename__ = "personal_song"

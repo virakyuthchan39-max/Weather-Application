@@ -16,7 +16,7 @@ from Security.Encryption.token import create_access_token
 
 from pathlib import Path
 from dotenv import load_dotenv
-import asyncio
+
 router = APIRouter()
 
 root_dir = Path(__file__).resolve().parents[3]
@@ -95,8 +95,7 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
                 role=user.role,
                 is_active=user.is_active,
             )
-            db.add(add_google_user)
-        await asyncio.sleep(0.4)    
+            db.add(add_google_user) 
         await db.commit()   
         #  save personal info
         existing_personal = (await db.scalars(
@@ -143,7 +142,7 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         else:
                  existing_chat_user.user_id = str(user.id)
                  db.add(existing_personal)
-                 db.commit()                    
+                 await db.commit()                    
         dicts = {
                    "sub": str(user.id),
                    "gmail": user.gmail,

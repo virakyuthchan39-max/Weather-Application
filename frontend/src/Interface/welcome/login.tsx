@@ -15,14 +15,15 @@ import {
 interface LoginProps {
   onSwitchToSignUp: () => void;
   onSwitchToHome: () => void;
-  onSuccess?: (user:UserInfo,token:string,refresh_token:string) => void;
+  onSwitchToForgotPassword?: () => void; // ✅ បន្ថែមតែមួយនេះ
+  onSuccess?: (user: UserInfo, token: string, refresh_token: string) => void;
   githubCode?: string | null;
   onSubmit?: (data: Record<string, string>) => void;
 }
-
 const Login: React.FC<LoginProps> = ({
   onSwitchToSignUp,
   onSwitchToHome,
+  onSwitchToForgotPassword,
   githubCode,
   onSuccess,
   onSubmit,
@@ -38,12 +39,16 @@ const Login: React.FC<LoginProps> = ({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const [facebookLoading, setFacebookLoading] = useState(false);
-    const [showPassword, setShowPassword] = useState(false); // hide password or show password
+  const [showPassword, setShowPassword] = useState(false); // hide password or show password
   const hasExchanged = useRef(false);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-    
+    const handleForgotPassword = () => {
+    playButtonSound();
+    onSwitchToForgotPassword?.();
+  };
+      
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -233,7 +238,7 @@ const Login: React.FC<LoginProps> = ({
           />
         </div>
 
-        <div className="relative">
+        <div className="relative  max-[500px]:left-8 max-[400px]:left-0 ">
             <label className={reuse_label}>Password</label>
             <input
               autoComplete="new-password"
@@ -244,12 +249,12 @@ const Login: React.FC<LoginProps> = ({
               value={formData.password}
               onChange={handleChange}
               required
-              className={`${reuse_form} pr-12`}
+              className={`${reuse_form}  pr-12`}
             />
             <button
               type="button"
               onClick={() => setShowPassword(prev => !prev)}
-              className="absolute right-3 top-9 cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+              className="absolute right-3 top-9 cursor-pointer hover:scale-110 active:scale-95 transition-transform max-[500px]:right-[20%] max-[400px]:right-3"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               <img
@@ -262,6 +267,14 @@ const Login: React.FC<LoginProps> = ({
                 className="w-5 h-5 scale-110  relative top-1 opacity-90"
               />
             </button>
+            {
+              <button
+            type="button"
+            onClick={handleForgotPassword}
+             className= "font-bold relative left-1 top-2 cursor-pointer italic text-nowrap  hover:text-blue-900 text-cyan-400 hover:underline animate-[pulse_3s_linear_infinite]"
+             >Forget Password?
+             </button>
+            }
       </div>
 
         
@@ -271,10 +284,6 @@ const Login: React.FC<LoginProps> = ({
               :
                <p className="text-center text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90 ">{errorMsg}</p>
             }
-         
-
-         
-
             <button
               type="submit"
               disabled={loading}
@@ -295,7 +304,7 @@ const Login: React.FC<LoginProps> = ({
         <button
           type="button"
           onClick={handleSwitch}
-          className="font-bold  italic text-cyan-400   hover:text-blue-900 hover:underline animate-pulse transition-all duration-300"
+          className="font-bold  italic text-cyan-400   hover:text-blue-900 hover:underline animate-[pulse_3s_linear_infinite]"
         >
           Continue to Sign Up
         </button>
@@ -305,7 +314,7 @@ const Login: React.FC<LoginProps> = ({
           <button
           type="button"
           onClick={handleToHome}
-           className="font-bold px-32 italic text-nowrap  hover:text-blue-900 text-cyan-400 mt-4 hover:underline animate-pulse transition-all duration-300
+           className="font-bold px-32 italic text-nowrap  hover:text-blue-900 text-cyan-400 mt-4 hover:underline animate-[pulse_3s_linear_infinite]
            max-[500px]:px-32
            max-[450px]:px-30
            max-[400px]:px-20

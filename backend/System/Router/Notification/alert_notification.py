@@ -64,7 +64,7 @@ async def send_alert_notification(
     user = await return_username(db_user, user_id, gmail, account_type)
     
     notification_id = str(uuid.uuid4())
-    current_time_utc = await deal_timezone()
+    current_time_utc = await deal_timezone(db,gmail,account_type)
     formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")
   
     alert_info = generate_weather_alert_content(weather_payload)

@@ -2,7 +2,7 @@
 import "./account.css";
 import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 import SignupEmoji from "/Icon/Welcome/account_emoji2.avif";
-import { createAccount, saveToken, saveUserInfo, type CreateUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
+import { createAccount,verifyOtp, resendOtp,saveRefreshToken , saveToken, saveUserInfo, type CreateUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
 
 // fetch the google, github, facebook auth
 import { googleSignIn, requestGoogleIdToken } from '../../Effect_Service/Api/ThirdParty/google_fetch';
@@ -14,22 +14,19 @@ import {
   githubSignIn,
 } from '../../Effect_Service/Api/ThirdParty/github_fetch';
 import { facebookSignIn, requestFacebookToken } from '../../Effect_Service/Api/ThirdParty/facebook_fetch';
-// save refresh token
-import { saveRefreshToken } from '../../Effect_Service/Api/service/fetch';
+
 interface SignUpProps {
   onSwitchToLogin: () => void;
   onSwitchToHome: () => void;
   onSuccess: (name:UserInfo ,token:string,refresh_token:string) => void;
   githubCode?: string | null;
-  onSubmit?: (data: Record<string, string>) => void;
 }
 
 export const SignUp: React.FC<SignUpProps> = ({ 
   onSwitchToLogin, 
   onSwitchToHome, 
   githubCode, 
-  onSuccess, 
-  onSubmit 
+  onSuccess,  
 }) => {
   const [formData, setFormData] = useState({
     firstName: '',
@@ -43,6 +40,12 @@ export const SignUp: React.FC<SignUpProps> = ({
   const [successMsg, setSuccessMsg] = useState('');
   const { executeRecaptcha } = useGoogleReCaptcha();
   const [showPassword, setShowPassword] = useState(false);
+  const [step, setStep] = useState<"form" | "otp">("form");
+  const [otp, setOtp] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -59,11 +62,9 @@ export const SignUp: React.FC<SignUpProps> = ({
     }
 
     setLoading(true);
-
+  
     try {
-      // 2. Execute reCAPTCHA INSIDE the try block
       const recaptchaToken = await executeRecaptcha('signin_action');
-      
       const payload: CreateUserRequest = {
         first_name: formData.firstName,
         last_name: formData.lastName,
@@ -71,22 +72,70 @@ export const SignUp: React.FC<SignUpProps> = ({
         password: formData.password,
         recaptcha_token: recaptchaToken
       };
-      const res = await createAccount(payload);
-      saveToken(res.access_token);
-      saveRefreshToken(res.refresh_token)
-      setSuccessMsg("Account created successfully!");
-      saveUserInfo(res.user_info);
-      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-      onSubmit?.(formData);
-
+      const res = await createAccount(payload); // ឥឡូវ return { detail, email }
+      setRegisteredEmail(res.email);
+      setSuccessMsg("OTP sent to your email. Please verify.");
+      setStep("otp"); // ប្តូរទៅ OTP Container
     } catch (err) {
-      // 3. This now catches BOTH reCAPTCHA errors and API errors
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
-      // 4. ALWAYS runs, no matter what
       setLoading(false);
-    }
   };
+}
+  // verify the email 
+      const handleVerifyOtp = async (e: React.SubmitEvent) => {
+      e.preventDefault();
+      setErrorMsg('');
+      setSuccessMsg('');
+      if (otp.length !== 6) {
+        setErrorMsg("Please enter the 6-digit code.");
+        return;
+      }
+      setOtpLoading(true);
+    
+      try {
+        const res = await verifyOtp({ gmail: registeredEmail, otp });
+        saveToken(res.access_token);
+        saveRefreshToken(res.refresh_token);
+        saveUserInfo(res.user_info);
+        setSuccessMsg("Email verified successfully!");
+        onSuccess?.(res.user_info, res.access_token, res.refresh_token);
+  
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Verification failed');
+      } finally {
+        setOtpLoading(false);
+      }
+    };
+
+    const handleResendOtp = async () => {
+      setErrorMsg('');
+      setSuccessMsg('');
+      if (resendCooldown > 0) return;
+      setOtpLoading(true);
+      try {
+        await resendOtp({ gmail: registeredEmail, purpose: "verify" });
+        setSuccessMsg("A new OTP has been sent.");
+        setResendCooldown(60); // ៦០ វិនាទី
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to resend OTP');
+      } finally {
+        setOtpLoading(false);
+      }
+    };
+
+    // Countdown effect សម្រាប់ Resend cooldown
+    useEffect(() => {
+      if (resendCooldown <= 0) return;
+      const timer = setInterval(() => {
+        setResendCooldown(prev => {
+          if (prev <= 1) { clearInterval(timer); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }, [resendCooldown]);
+
   const handleSwitch = () => {
     playButtonSound();
     onSwitchToLogin();
@@ -203,7 +252,68 @@ export const SignUp: React.FC<SignUpProps> = ({
   const reuse_form:string = "w-full rounded-lg drop-shadow-lg/90 drop-shadow-blue-600  border border-white/20 bg-white/10 px-4 py-2 text-white placeholder-gray-400 \
              focus:border-cyan-400 focus:drop-shadow-cyan-600 focus:drop-shadow-lg/60 focus:outline-none focus:border-3"
    const reuse_label:string = "mb-1 block text-md font-semibold text-gray-300"
+  if (step === "otp") {
+  return (
+    <div className="block font-welcome mx-auto w-full max-w-md rounded-2xl p-6 bg-black/40 text-white shadow-2xl backdrop-blur-[-1px] max-[500px]:ml-1">
+      <h2 className="mb-6 text-center text-3xl font-bold text-cyan-400 max-[500px]:text-2xl">
+        Verify Email
+      </h2>
+      <p className="text-center text-gray-300 mb-4">
+        Enter the 6-digit code sent to <span className="text-cyan-400 font-bold">{registeredEmail}</span>
+      </p>
 
+      <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4">
+        <div>
+          <label className={reuse_label}>Passcode / OTP</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            name="otp"
+            placeholder="Enter 6-digit code"
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+            required
+            className={`${reuse_form} text-center tracking-widest text-xl`}
+          />
+        </div>
+
+        {successMsg ? (
+          <p className='text-center text-xl italic font-bold text-green-400 drop-shadow-green-700 drop-shadow-md/90'>{successMsg}</p>
+        ) : (
+          <p className="text-center text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90">{errorMsg}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={otpLoading}
+          onClick={playButtonSound}
+          className="block items-center mt-6 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all hover:bg-green-400 hover:border-b-6 hover:translate-y-2 hover:duration-300 hover:delay-150 hover:drop-shadow-green-500 hover:drop-shadow-lg/30 active:scale-[0.98] active:border-b-0 active:translate-y-4 active:bg-green-400 active:text-blue-500 active:duration-100 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {otpLoading ? 'Verifying…' : 'Verify OTP'}
+        </button>
+      </form>
+
+      <div className="mt-4 flex justify-center gap-4">
+        <button
+          type="button"
+          onClick={handleResendOtp}
+          disabled={resendCooldown > 0 || otpLoading}
+          className="text-sm italic text-cyan-400 hover:text-blue-900 hover:underline transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend OTP"}
+        </button>
+        <button
+          type="button"
+          onClick={() => { setStep("form"); setOtp(""); setErrorMsg(""); setSuccessMsg(""); }}
+          className="text-sm italic text-cyan-400 hover:text-blue-900 hover:underline transition-all"
+        >
+          Back to Sign Up
+        </button>
+      </div>
+    </div>
+  );
+}
   return (
      <div className="block font-welcome  mx-auto w-full max-w-md rounded-2xl  p-6 bg-black/40  text-white shadow-2xl backdrop-blur-[-1px]
       max-[500px]:ml-1 ">
@@ -364,7 +474,7 @@ export const SignUp: React.FC<SignUpProps> = ({
         <button
           type="button"
           onClick={handleSwitch}
-           className="font-bold  italic text-cyan-400 hover:underline hover:text-blue-900 animate-pulse transition-all duration-300"
+           className="font-bold  italic text-cyan-400 hover:underline hover:text-blue-900 animate-[pulse_3s_linear_infinite]"
         >
           Continue to Login
         </button>
@@ -373,7 +483,7 @@ export const SignUp: React.FC<SignUpProps> = ({
           <button
           type="button"
           onClick={handleToHome}
-           className="font-bold px-35 text-nowrap italic text-cyan-400 mt-4 hover:underline animate-pulse transition-all duration-300
+           className="font-bold px-35 text-nowrap italic text-cyan-400 mt-4 hover:underline animate-[pulse_3s_linear_infinite]
            hover:text-blue-900
            max-[500px]:px-32
            max[450px]:px-30
@@ -384,6 +494,7 @@ export const SignUp: React.FC<SignUpProps> = ({
         </button>
     </div>
   );
+
 };
 
 export default SignUp;

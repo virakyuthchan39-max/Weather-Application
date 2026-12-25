@@ -1,7 +1,7 @@
 
 import { getToken,fetchWithAuth,SessionExpiredError, ensureFreshToken } from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = ""https://weather-application-backend-5fb0.onrender.com"
 export interface PersonalRequest {
   id: number;
   full_name: string;
@@ -11,7 +11,9 @@ export interface PersonalRequest {
   profile: string;
   region: string;
   country_code: string;
+  effect_on: boolean;
   utc:string;
+  darkmode: boolean;
   created_at:string
 }
 
@@ -26,7 +28,9 @@ export interface PersonalUserInfo {
   region: string;
   country_code: string;
   utc:string;
+  effect_on: boolean;
   created_at: string;
+  darkmode: boolean
   profile_ok: boolean
 }
 

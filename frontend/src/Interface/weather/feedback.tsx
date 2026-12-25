@@ -155,7 +155,10 @@ const Feedback: React.FC<FeedbackProps> = ({ isOpen, onClose, isDarkMode, user }
         <div
           onClick={(e) => e.stopPropagation()}
           ref={boxRef}
-          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md w-full mx-4 border border-white/10
+          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl max-w-md scale-150  w-full mx-4 border border-white/10
+           max-[700px]:scale-140
+           max-[600px]:scale-115
+            max-[500px]:scale-100
           ${isDarkMode ? "bg-white/60 text-black" : "bg-black/60 text-white"}`}
         >
           <button
@@ -174,7 +177,7 @@ const Feedback: React.FC<FeedbackProps> = ({ isOpen, onClose, isDarkMode, user }
             {/* Upload Button */}
             <button
               onClick={() => { playButtonSound(); fileInputRef.current?.click(); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg border font-bold transition-all duration-300
+              className={`flex items-center gap-2 px-4  cursor-pointer py-2 rounded-lg border font-bold transition-all duration-300
                 ${isDarkMode ? "bg-gray-200 border-gray-400 text-black hover:bg-gray-300" : "bg-gray-800 border-gray-600 text-white hover:bg-gray-700"}`}
             >
               <img 
@@ -251,7 +254,7 @@ const Feedback: React.FC<FeedbackProps> = ({ isOpen, onClose, isDarkMode, user }
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className={`px-8 py-2 rounded-xl border-b-6 font-bold
+              className={`px-8 py-2 rounded-xl border-b-6 font-bold cursor-pointer
               transition-all duration-300
               hover:translate-y-1 hover:border-b-4
               active:border-b-0 active:translate-y-2 active:scale-95

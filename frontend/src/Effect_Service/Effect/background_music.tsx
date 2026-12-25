@@ -37,7 +37,6 @@ export const BackgroundMusic: React.FC<BackgroundMusicStop> = ({ stop = false })
     return () => {
       window.removeEventListener('click', handleFirstInteraction);
       window.removeEventListener('keydown', handleFirstInteraction);
-
       audioRefs.current.forEach((audio) => {
         audio.pause();
         audio.currentTime = 0;

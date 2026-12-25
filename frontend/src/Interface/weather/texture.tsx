@@ -250,8 +250,10 @@ const TextWeather:React.FC<TextWeatherProp> = ({
        <div className ={`absolute top-40 right-2 cursor-move rounded-2xl w-120 h-150 ${!isDarkMode ? "bg-black/20":"bg-white/20"}  backdrop-blur-sm
     
         max-[900px]:overflow-y-hidden  max-[900px]:top-150  max-[900px]:w-150 max-[900px]:left-20 
-        max-[600px]:top-130 max-[600px]:left-10 max-[600px]:w-120
-        max-[500px]:left-0 max-[500px]:top-120 max-[400px]:top-150
+        max-[800px]:left-15
+        max-[700px]:left-[2%]
+        max-[600px]:top-150 max-[600px]:left-10 max-[600px]:w-120
+        max-[500px]:left-0 max-[500px]:top-160 max-[400px]:top-150
      
         ${!isForecastOn ? "showForecast":"hideForecast "}
       `}>

@@ -126,11 +126,11 @@ const WeatherStats: React.FC<WeatherStatsProps> = ({
     const level = weather.temperature.feel_like_level?.toLowerCase() || "";
     const modePath = isDarkMode ? "daymode" : "darkmode";
     if (level === "hot" || level === "extremely hot") {
-      setFeelLike("/Icon/weather icon/feature/hot.svg");
+     setFeelLike("/Icon/weather icon/feature/hot.svg");
     } else if (level === "cold" || level === "extremely cold") {
       setFeelLike("/Icon/weather icon/feature/cold.svg");
-    } else if (level === "average") {
-      setFeelLike(`/Icon/weather icon/feature/${modePath}/average_${isDarkMode ? "black" : "white"}.svg`);
+    } else {
+       setFeelLike(`/Icon/weather icon/feature/${modePath}/average_${isDarkMode ? "black" : "white"}.svg`);
     }
   }, [weather, isDarkMode]);
 
@@ -267,7 +267,7 @@ useEffect(() => {
       </div>
       <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm">Feels Like
-            <img src={feelLikeIcon} alt="Feels Like icon" className="ml-2 w-5.5 h-5.5"/>
+            <img src={feelLikeIcon || `/Icon/weather icon/feature/${isDarkMode ? "darkmode" : "daymode"}/average_${isDarkMode ? "black" : "white"}.svg`} alt="Feels Like icon" className="ml-2 w-5.5 h-5.5"/>
         </span>
         <span className="font-bold text-sm">{feelLike}</span>
       </div>
@@ -335,7 +335,7 @@ useEffect(() => {
       </div>
        <div className={`flex justify-between border-b ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <span className="font-semibold flex text-sm"> Moon Phase
-            <img src={moon}
+            <img src={moon || "/Icon/weather icon/feature/full_moon.sv"}
                 alt="Moon icon" className={`ml-2 w-6.5 h-6.5 scale-120 relative pb-1.5 ${rotateMoon}`}/>
         </span>
         <span className="font-bold text-sm">
