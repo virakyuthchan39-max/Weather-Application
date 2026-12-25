@@ -1,6 +1,6 @@
 
 
-const BASE_URL = ""https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 
 /* ---------- Request / Response types ---------- */
 export interface CreateUserRequest {

@@ -66,7 +66,7 @@ const DataStreaming: React.FC<DataStreamingProps> = ({ username, onContinue }) =
 };
 
 export default DataStreaming;
-const BASE_URL = ""https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
 export async function streamMessage(
   username: string,
   onChunk: (chunk: string) => void,
