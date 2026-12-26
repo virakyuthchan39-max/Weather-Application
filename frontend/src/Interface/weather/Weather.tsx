@@ -293,6 +293,13 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
     stopCurrentSfx();
     stopWeatherSound();
   }
+  useEffect(() => {
+  setSoundEffectsEnabled(isEffectOn);
+  if (!isEffectOn) {
+    stopCurrentSfx();
+    stopWeatherSound();
+  }
+}, [isEffectOn]);
 
   try {
     const res = await savePersonalAccount({

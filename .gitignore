@@ -1,7 +1,7 @@
 readme/
 infrastructure/
 ref/
-notebook.*
+notebook.txt
 image.*
 .gitignore
 .vscode/

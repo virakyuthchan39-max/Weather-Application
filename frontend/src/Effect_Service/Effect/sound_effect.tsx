@@ -13,7 +13,10 @@ let sfxEnabled = true;
 /** Call this when the user toggles Sound Effects ON/OFF. */
 export function setSoundEffectsEnabled(enabled: boolean) {
   sfxEnabled = enabled;
-  if (!enabled) stopCurrentSfx();   // ← pause anything that's playing right now
+  if (!enabled) {
+    stopCurrentSfx();
+    stopWeatherSound();   // ✅ បន្ថែមនេះ
+  }
 }
 
 /** Pause & rewind the currently playing one-shot SFX. */

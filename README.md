@@ -3,14 +3,15 @@
 # ☀️ Weather Application
 
 ### A Full-Stack Weather Platform with Authentication, Favorites, Chat, and Real-Time Data
-
 [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![SQLModel](https://img.shields.io/badge/SQLModel-FF6B6B?style=for-the-badge&logo=python&logoColor=white)](https://sqlmodel.tiangolo.com/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
-
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/Status-Active-success)]()
 
@@ -30,10 +31,10 @@ The goal is to demonstrate how a production-ready system is designed: from datab
 
 ## 📸 Screenshots
 
-![Home Page](Homepage.png)
-![Weather Dashboard](WeatherDashBoard.png)
-![Chat](ChatDashboard.png)
-![Music](MusicDashboard.png)
+![Home Page](frontend/public/README/Homepage.png)
+![Weather Dashboard](frontend/public/README/WeatherDashBoard.png)
+![Chat](frontend/public/README/ChatDashboard.png)
+![Music](frontend/public/README/MusicDashboard.png)
 
 ## ✨ Features
 
@@ -85,14 +86,17 @@ Before you begin, ensure you have the following installed:
    cd Weather-Application
    ```
 2. **Backend setup**
-    cd backend
+   ```bash
+    cd backend/System
     python -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
+    source venv/bin/activate        # On Linux/macOS
+    # On Windows (CMD):        venv\Scripts\activate
+    # On Windows (PowerShell): venv\Scripts\Activate.ps1
     python -m pip install -r requirements.txt
+    ```
 3.  **Environment creation**
     Environment Variables
-
-    Create a .env.secret file in the backend (backend/DevOp) folder  if doesn't had then create it new and add the required variables (see the next section).
+    Create a .env.secret,.env.api and .env.service file in the backend (backend/DevOp) folder  if doesn't had then create it new and add the required variables (see the next section).
 4. **Environment setup**
 ## 🔑 Environment Variables
 
@@ -113,7 +117,7 @@ Create this file in the backend root:
     BREVO_API_KEY=your_brevo_api_key
     BREVO_FROM_EMAIL=your_verified_email@gmail.com
     BREVO_FROM_NAME=Weather Application
-    ```
+
 Create a `.env.api` file in the backend root with the following variables:
      ```env
     # Google OAuth
@@ -136,7 +140,7 @@ Create a `.env.api` file in the backend root with the following variables:
     # reCAPTCHA
     RECAPTCHA_SECRET_KEY=your_recaptcha_secret_key
     RECAPTCHA_API_KEY=your_recaptcha_api_key
-     ```
+
 if you want run it on docker you should create a `.env.service` with following variable:
      ```env
     # Database
@@ -165,7 +169,7 @@ if you want run it on docker you should create a `.env.service` with following v
 
     # Weather API (duplicated for container use)
     OPEN_WEATHER_API_KEY=your_openweather_api_key
-    ```
+
 5. **Database Migration**
     # Make sure PostgreSQL is running and DATABASE_URL is set
     python -c "from Database.database import init_db; import asyncio; asyncio.run(init_db())"
@@ -174,12 +178,16 @@ if you want run it on docker you should create a `.env.service` with following v
    python -m uvicorn main:app --reload --port 8000
    python -m fastapi dev main.py (if uvicorn doesn't work)
 7. **Frontend setup**
+    ```bash
     cd frontend
     npm install
     npm run dev
 8. **Access the browser**
    Open http://localhost:5173 in your browser.
-
+9. **Docker Setup (Optional)**
+    If you prefer to run everything with Docker, create the .env.service file (see below) and run from the repository root:
+    ```bash
+     docker compose --env-file backend/System/DevOp/.env.service up --build
 ## 📚 API Documentation
 Once the backend is running, interactive API docs are available at:
 
@@ -220,32 +228,38 @@ Contributions are welcome and greatly appreciated! Whether you're fixing a bug, 
    cd Weather-Application
    
 3. **Create your new branch**
+    ```bash
     git checkout -b feature/your-feature-name
     # or
+    ```bash
     git checkout -b fix/your-bug-fix
 4. **Make your change**    
-    1. Follow the existing code style.
-    2. Test your changes locally.
-    3. Update documentation if needed.
+    - Follow the existing code style.
+    - Test your changes locally.
+    - Update documentation if needed.
 5. **Commit your change**
+    ```bash
     git commit -m "feat: add weather notification support"
     git commit -m "fix: resolve token refresh bug"
-    git commit -m "docs: update environment variables section"    
+    git commit -m "docs: update environment variables section" 
+
 6. **Push your code**
+    ```bash
    git push origin feature/your-feature-name 
 7. **Open a Pull Request**       
     Go to the original repository and click New Pull Request. Describe your changes clearly and reference any related issues.
 ### Commit Message Convention
     This project follows Conventional Commits:
-
-    Type | Description
-    feat | A new feature
-    fix	 | A bug fix
-    docs |	Documentation changes
-    style |	Code formatting (no logic change)
-    refactor |	Code restructuring
-    test |	Adding or updating tests
-    chore |	Maintenance tasks
+    | Command  | Function   |
+    |----------|------------|
+    | Type | Description |
+    | feat | A new feature |
+    | fix	| A bug fix |
+    | docs | Documentation changes |
+    | style | Code formatting (no logic change) |
+    | refactor | Code restructuring |
+    | test | Adding or updating tests |
+    | chore | Maintenance tasks |
 ### Reporting Issues
 If you find a bug or have a feature request, please open an issue with:
 
@@ -278,20 +292,16 @@ Thank you for contributing! 🎉
     Name: Chan Virakyuth
     GitHub: @virakyuthchan39-max
     Email: virakyuthchan39@gmail.com
-    Telegram: @virakyuthchan
+    Telegram: https://t.me/virakyuthchan
 ## 🙏 Acknowledgements
     FastAPI — Modern Python web framework
-
     React — Frontend library
-
     SQLModel — SQL databases in Python
+    SQLALCHEMY = Query and select database
     PostgresSQL - Standard/Relational Database 
     Brevo — Transactional email API
-
     OpenWeatherMap — Weather data API
-
     Render — Cloud deployment platform
-
     AI Assistants (Gemini, DeepSeek, ChatGPT) — Learning and debugging support
 ## 🗺 Roadmap
     ☑ User authentication (Regular, OAuth)
@@ -300,9 +310,8 @@ Thank you for contributing! 🎉
     ☑ Favorite cities management
     ☑ Real-time chat
     ☑ Dark mode & sound effects
+    ☑ Weather notifications
     □ Mobile app (React Native)
-    □ Weather notifications
     □ Multi-language support
-
 ## 📄 License
     This project is licensed under the MIT License. See the LICENSE file for details.
