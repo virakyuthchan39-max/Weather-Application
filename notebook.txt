@@ -5,3 +5,30 @@ docker compose --env-file backend/System/DevOp/.env.service up --build
 
 https://manus.im/app/fP47AnxWJW1CrlYGBJ5sEy?from=web (manus)
 "https://weather-application-backend-5fb0.onrender.com"
+
+
+README ដ៏ល្អគួរមានផ្នែកទាំងនេះ៖
+
+Header (ចំណងជើង និង Logo): ឈ្មោះ Project, Logo, និង Badges។
+
+Short Description: ពន្យល់យ៉ាងខ្លី (២-៣ បន្ទាត់) ថា Project ជាអ្វី។
+
+Demo / Screenshots / GIF: បង្ហាញរូបភាព ឬ GIF នៃ App។
+
+Features: បញ្ជីមុខងារសំខាន់ៗ។
+
+Tech Stack: បញ្ជីបច្ចេកវិទ្យាដែលប្រើ (Next.js, PostgreSQL, Docker ។ល។)។
+
+Installation / Setup: របៀបដំឡើង និងដំណើរការ Project នៅ Local។
+
+Environment Variables: បញ្ជីអថេរដែលត្រូវការ (ដោយមិនបង្ហាញតម្លៃសម្ងាត់)។
+
+API Documentation (បើមាន): បញ្ជី Endpoints សំខាន់ៗ។
+
+Project Structure: រចនាសម្ព័ន្ធ Folder (ជាជម្រើស)។
+
+Contributing: របៀបរួមចំណែក (បើអ្នកចង់ឱ្យអ្នកផ្សេងជួយ)។
+
+License: ប្រភេទ License (ឧ. MIT)។
+
+Contact / Author: ព័ត៌មានទំនាក់ទំនងរបស់អ្នក។
