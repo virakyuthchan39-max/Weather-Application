@@ -31,10 +31,10 @@ The goal is to demonstrate how a production-ready system is designed: from datab
 
 ## 📸 Screenshots
 
-![Home Page](frontend/public/README/Homepage.png)
-![Weather Dashboard](frontend/public/README/WeatherDashBoard.png)
-![Chat](frontend/public/README/ChatDashboard.png)
-![Music](frontend/public/README/MusicDashboard.png)
+![Home Page](frontend/public/asset/Homepage.png)
+![Weather Dashboard](frontend/public/asset/WeatherDashBoard.png)
+![Chat](frontend/public/asset/ChatDashboard.png)
+![Music](frontend/public/asset/MusicDashboard.png)
 
 ## ✨ Features
 
