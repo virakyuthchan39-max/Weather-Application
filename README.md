@@ -252,14 +252,14 @@ Contributions are welcome and greatly appreciated! Whether you're fixing a bug, 
     This project follows Conventional Commits:
     | Command  | Function   |
     |----------|------------|
-    | Type | Description |
-    | feat | A new feature |
-    | fix	| A bug fix |
-    | docs | Documentation changes |
-    | style | Code formatting (no logic change) |
-    | refactor | Code restructuring |
-    | test | Adding or updating tests |
-    | chore | Maintenance tasks |
+    | **Type** | Description |
+    | **feat** | A new feature |
+    | **fix**	| A bug fix |
+    | **docs** | Documentation changes |
+    | **style** | Code formatting (no logic change) |
+    | **refactor** | Code restructuring |
+    | **test** | Adding or updating tests |
+    | **chore** | Maintenance tasks |
 ### Reporting Issues
 If you find a bug or have a feature request, please open an issue with:
 

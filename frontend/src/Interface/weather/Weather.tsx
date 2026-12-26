@@ -280,50 +280,51 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         setMile(false);
       }
     }
-  const handleEffectClick = async () => {
-  const nextEffectOn = !isEffectOn;
-  setEffectOn(nextEffectOn);
+    const handleEffectClick = async () => {
+    const nextEffectOn = !isEffectOn;
+    setEffectOn(nextEffectOn);
 
-  if (nextEffectOn) {
-    setSoundEffectsEnabled(true);
-    playSlideOn();
-  } else {
-    playSlideOff();
-    setSoundEffectsEnabled(false);
-    stopCurrentSfx();
-    stopWeatherSound();
-  }
+    if (nextEffectOn) {
+      setSoundEffectsEnabled(true);
+      playSlideOn();
+    } else {
+      playSlideOff();
+      setSoundEffectsEnabled(false);
+      stopCurrentSfx();
+      stopWeatherSound();
+    }
+  
+    try {
+      const res = await savePersonalAccount({
+        id: user.id,
+        full_name: user.full_name || user.username || "User",
+        gmail: user.gmail,
+        account_type: user.account_type,
+        bio: user.bio,
+        profile: user.profile,
+        region: user.region,
+        country_code: user.country_code,
+        utc: user.utc,
+        created_at: user.created_at,
+        effect_on: nextEffectOn,   
+        darkmode: isDarkMode,     
+      });
+      setEffectOn(res.user_info.effect_on);
+      setIsDarkMode(res.user_info.darkmode);
+
+    } catch (err) {
+      console.log("Failed to save personal effect on", err);
+      setEffectOn(!nextEffectOn);  
+    }
+  };
   useEffect(() => {
-  setSoundEffectsEnabled(isEffectOn);
-  if (!isEffectOn) {
-    stopCurrentSfx();
-    stopWeatherSound();
-  }
-}, [isEffectOn]);
+    setSoundEffectsEnabled(isEffectOn);
+    if (!isEffectOn) {
+      stopCurrentSfx();
+      stopWeatherSound();
+    }
+  }, [isEffectOn]);
 
-  try {
-    const res = await savePersonalAccount({
-      id: user.id,
-      full_name: user.full_name || user.username || "User",
-      gmail: user.gmail,
-      account_type: user.account_type,
-      bio: user.bio,
-      profile: user.profile,
-      region: user.region,
-      country_code: user.country_code,
-      utc: user.utc,
-      created_at: user.created_at,
-      effect_on: nextEffectOn,   
-      darkmode: isDarkMode,     
-    });
-    setEffectOn(res.user_info.effect_on);
-    setIsDarkMode(res.user_info.darkmode);
-
-  } catch (err) {
-    console.log("Failed to save personal effect on", err);
-    setEffectOn(!nextEffectOn);  
-  }
-};
    const handleModeClick = async () => {
   const nextDarkMode = !isDarkMode;
   setIsDarkMode(nextDarkMode);
