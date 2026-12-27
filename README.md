@@ -1,17 +1,19 @@
 <div align="center">
 
-# ☀️ Weather Application
+# [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1000&width=435&lines=%E2%98%80%EF%B8%8F+Weather+Application)](https://git.io/typing-svg)
 
-### A Full-Stack Weather Platform with Authentication, Favorites, Chat, and Real-Time Data
-[![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![SQLModel](https://img.shields.io/badge/SQLModel-FF6B6B?style=for-the-badge&logo=python&logoColor=white)](https://sqlmodel.tiangolo.com/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
+### [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1000&width=435&lines=+A+Full-Stack+Weather+Platform+with+Authentication%2C+Favorites%2C+Chat%2C+and+Real-Time+Data)](https://git.io/typing-svg)
+  <div>
+    [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
+    [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+    [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+    [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+    [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+    [![SQLModel](https://img.shields.io/badge/SQLModel-FF6B6B?style=for-the-badge&logo=python&logoColor=white)](https://sqlmodel.tiangolo.com/)
+    [![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+    [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+    [![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
+  </div>  
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/Status-Active-success)]()
 
@@ -104,90 +106,96 @@ This project uses **three separate environment files** to keep secrets, API keys
 
 ### 1. `.env.secret` — Security & Email
 
-Create this file in the backend root:
+    Create this file in the backend root:
 
-    ```env
-    # Encryption & Security
-    SECRET_KEY=your_secret_key_here
-    ALGORITHM=HS256
-    ACCESS_TOKEN_EXPIRE_MINUTES=30
-    REFRESH_TOKEN_EXPIRE_DAYS=7
+        ```env
+        # Encryption & Security
+        SECRET_KEY=your_secret_key_here
+        ALGORITHM=HS256
+        ACCESS_TOKEN_EXPIRE_MINUTES=30
+        REFRESH_TOKEN_EXPIRE_DAYS=7
 
-    # Brevo (Transactional Email)
-    BREVO_API_KEY=your_brevo_api_key
-    BREVO_FROM_EMAIL=your_verified_email@gmail.com
-    BREVO_FROM_NAME=Weather Application
+        # Brevo (Transactional Email)
+        BREVO_API_KEY=your_brevo_api_key
+        BREVO_FROM_EMAIL=your_verified_email@gmail.com
+        BREVO_FROM_NAME=Weather Application
+        ```
+    Create a `.env.api` file in the backend root with the following variables:
+        ```env
+        # Google OAuth
+        GOOGLE_CLIENT_ID=your_google_client_id
+        GOOGLE_CLIENT_SECRET=your_google_client_secret
 
-Create a `.env.api` file in the backend root with the following variables:
-     ```env
-    # Google OAuth
-    GOOGLE_CLIENT_ID=your_google_client_id
-    GOOGLE_CLIENT_SECRET=your_google_client_secret
+        # GitHub OAuth
+        GITHUB_CLIENT_ID=your_github_client_id
+        GITHUB_CLIENT_SECRET=your_github_client_secret
 
-    # GitHub OAuth
-    GITHUB_CLIENT_ID=your_github_client_id
-    GITHUB_CLIENT_SECRET=your_github_client_secret
+        # Facebook OAuth
+        FACEBOOK_CLIENT_ID=your_facebook_client_id
+        FACEBOOK_CLIENT_SECRET=your_facebook_client_secret
 
-    # Facebook OAuth
-    FACEBOOK_CLIENT_ID=your_facebook_client_id
-    FACEBOOK_CLIENT_SECRET=your_facebook_client_secret
+        # OpenWeather API
+        OPEN_WEATHER_API_KEY=your_openweather_api_key
+        OPEN_WEATHER_BASE_URL=https://api.openweathermap.org/data/2.5/weather
+        WEATHER_CACHE_TTL=600
 
-    # OpenWeather API
-    OPEN_WEATHER_API_KEY=your_openweather_api_key
-    OPEN_WEATHER_BASE_URL=https://api.openweathermap.org/data/2.5/weather
-    WEATHER_CACHE_TTL=600
+        # reCAPTCHA
+        RECAPTCHA_SECRET_KEY=your_recaptcha_secret_key
+        RECAPTCHA_API_KEY=your_recaptcha_api_key
+         ```
+    if you want run it on docker you should create a `.env.service` with following variable:
+        ```env
+        # Database
+        DATABASE_HOST=127.0.0.1
+        DATABASE_CONTAINER_HOST=database
+        DATABASE_USERNAME=postgres
+        DATABASE_PASSWORD=your_database_password
+        DATABASE_NAME=weather_db
+        DATABASE_PORT=5432
+        DATABASE_CONTAINER_PORT=5432
+        DATABASE_CONTAINER_NAME=Postgres_Server
 
-    # reCAPTCHA
-    RECAPTCHA_SECRET_KEY=your_recaptcha_secret_key
-    RECAPTCHA_API_KEY=your_recaptcha_api_key
+        # Redis
+        REDIS_URL=redis://localhost:6379/0
+        REDIS_CONTAINER_URL=redis://memory-cache:6379/0
+        REDIS_CONTAINER_NAME=Redis_Cache
+        REDIS_PORT=6379
 
-if you want run it on docker you should create a `.env.service` with following variable:
-     ```env
-    # Database
-    DATABASE_HOST=127.0.0.1
-    DATABASE_CONTAINER_HOST=database
-    DATABASE_USERNAME=postgres
-    DATABASE_PASSWORD=your_database_password
-    DATABASE_NAME=weather_db
-    DATABASE_PORT=5432
-    DATABASE_CONTAINER_PORT=5432
-    DATABASE_CONTAINER_NAME=Postgres_Server
+        # Frontend
+        FRONTEND_PORT=5173
+        FRONTEND_CONTAINER_NAME=Frontend_Application
 
-    # Redis
-    REDIS_URL=redis://localhost:6379/0
-    REDIS_CONTAINER_URL=redis://memory-cache:6379/0
-    REDIS_CONTAINER_NAME=Redis_Cache
-    REDIS_PORT=6379
+        # Backend
+        BACKEND_PORT=8000
+        BACKEND_CONTAINER_NAME=Backend_Server
 
-    # Frontend
-    FRONTEND_PORT=5173
-    FRONTEND_CONTAINER_NAME=Frontend_Application
-
-    # Backend
-    BACKEND_PORT=8000
-    BACKEND_CONTAINER_NAME=Backend_Server
-
-    # Weather API (duplicated for container use)
-    OPEN_WEATHER_API_KEY=your_openweather_api_key
-
+        # Weather API (duplicated for container use)
+        OPEN_WEATHER_API_KEY=your_openweather_api_key
+         ```
 5. **Database Migration**
+    ```bash
     # Make sure PostgreSQL is running and DATABASE_URL is set
     python -c "from Database.database import init_db; import asyncio; asyncio.run(init_db())"
+     ```
 6. **Run the backend server**
+   ```bash
    cd backend/System
    python -m uvicorn main:app --reload --port 8000
    python -m fastapi dev main.py (if uvicorn doesn't work)
+    ```
 7. **Frontend setup**
     ```bash
     cd frontend
     npm install
     npm run dev
+     ```
 8. **Access the browser**
    Open http://localhost:5173 in your browser.
 9. **Docker Setup (Optional)**
     If you prefer to run everything with Docker, create the .env.service file (see below) and run from the repository root:
     ```bash
      docker compose --env-file backend/System/DevOp/.env.service up --build
+      ```
 ## 📚 API Documentation
 Once the backend is running, interactive API docs are available at:
 
@@ -204,10 +212,12 @@ ReDoc: http://localhost:8000/redoc
     │   ├── System/
     │   ├── DevOp/
     │   └── requirements.txt
+    |   └── docker.backend
     ├── frontend/
     │   ├── public/
     │   ├── src/
     │   └── package.json
+    |   └── docker.frontend
     ├── docker-compose.yml
     └── README.md
 
@@ -226,13 +236,13 @@ Contributions are welcome and greatly appreciated! Whether you're fixing a bug, 
    ```bash
    git clone https://github.com/YOUR_USERNAME/Weather-Application.git
    cd Weather-Application
-   
+    ```
 3. **Create your new branch**
     ```bash
     git checkout -b feature/your-feature-name
     # or
-    ```bash
     git checkout -b fix/your-bug-fix
+     ```
 4. **Make your change**    
     - Follow the existing code style.
     - Test your changes locally.
@@ -242,24 +252,27 @@ Contributions are welcome and greatly appreciated! Whether you're fixing a bug, 
     git commit -m "feat: add weather notification support"
     git commit -m "fix: resolve token refresh bug"
     git commit -m "docs: update environment variables section" 
-
+    ```
 6. **Push your code**
     ```bash
    git push origin feature/your-feature-name 
+    ```
 7. **Open a Pull Request**       
     Go to the original repository and click New Pull Request. Describe your changes clearly and reference any related issues.
 ### Commit Message Convention
-    This project follows Conventional Commits:
-    | Command  | Function   |
-    |----------|------------|
-    | **Type** | Description |
-    | **feat** | A new feature |
-    | **fix**	| A bug fix |
-    | **docs** | Documentation changes |
-    | **style** | Code formatting (no logic change) |
-    | **refactor** | Code restructuring |
-    | **test** | Adding or updating tests |
-    | **chore** | Maintenance tasks |
+
+This project follows [Conventional Commits](https://www.conventionalcommits.org/):
+
+| Type | Description |
+|------|-------------|
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation changes |
+| `style` | Code formatting (no logic change) |
+| `refactor` | Code restructuring |
+| `test` | Adding or updating tests |
+| `chore` | Maintenance tasks |
+
 ### Reporting Issues
 If you find a bug or have a feature request, please open an issue with:
 
