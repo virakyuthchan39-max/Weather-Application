@@ -4,20 +4,19 @@
 
 ### [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&size=23&duration=2000&pause=1000&repeat=false&width=1200&height=200&lines=+A+Full-Stack+Weather+Platform+with+Authentication%2C+Favorites%2C+Chat%2C+and+Real-Time+Data)](https://git.io/typing-svg)
 
-<!-- បន្ទាត់ទី ១: Frontend + Backend -->
 [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 
-<!-- បន្ទាត់ទី ២: Database + DevOps -->
+
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![SQLModel](https://img.shields.io/badge/SQLModel-FF6B6B?style=for-the-badge&logo=python&logoColor=white)](https://sqlmodel.tiangolo.com/)
 [![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
 
-<!-- បន្ទាត់ទី ៣: Status -->
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/Status-Active-success)]()
 
@@ -103,14 +102,11 @@ Before you begin, ensure you have the following installed:
     Environment Variables
     Create a .env.secret,.env.api and .env.service file in the backend (backend/DevOp) folder  if doesn't had then create it new and add the required variables (see the next section).
 4. **Environment setup**
-## 🔑 Environment Variables
-
 This project uses **three separate environment files** to keep secrets, API keys, and infrastructure settings organized.
-
+## 🔑 Environment Variables
 ### 1. `.env.secret` — Security & Email
 
     Create this file in the backend root:
-
         ```env
         # Encryption & Security
         SECRET_KEY=your_secret_key_here
@@ -207,6 +203,7 @@ Swagger UI: http://localhost:8000/docs
 ReDoc: http://localhost:8000/redoc
 
 ## 📁 Main Project Structure
+
     Weather-Application/
     ├── backend/
     │   ├── Database/
@@ -277,6 +274,7 @@ This project follows [Conventional Commits](https://www.conventionalcommits.org/
 | `chore` | Maintenance tasks |
 
 ### Reporting Issues
+
 If you find a bug or have a feature request, please open an issue with:
 
 A clear and descriptive title
@@ -288,6 +286,7 @@ Expected vs actual behavior
 Screenshots or logs if applicable
 
 ### Code Style
+
 **Backend (Python)**: Follow PEP 8, use type hints, and keep functions small and focused.
 
 **Frontend (TypeScript/React)**: Use functional components, hooks, and consistent naming.
@@ -295,6 +294,7 @@ Screenshots or logs if applicable
 **Formatting**: Run your formatter before committing.
 
 ### Need Help?
+
 If you have questions or need guidance, feel free to reach out:
 
 Open a **GitHub Issue**
@@ -305,11 +305,14 @@ Thank you for contributing! 🎉
 
 
 ## 👤 Author
+
     Name: Chan Virakyuth
     GitHub: @virakyuthchan39-max
     Email: virakyuthchan39@gmail.com
     Telegram: https://t.me/virakyuthchan
+
 ## 🙏 Acknowledgements
+
     FastAPI — Modern Python web framework
     React — Frontend library
     SQLModel — SQL databases in Python
@@ -319,15 +322,19 @@ Thank you for contributing! 🎉
     OpenWeatherMap — Weather data API
     Render — Cloud deployment platform
     AI Assistants (Gemini, DeepSeek, ChatGPT) — Learning and debugging support
+
 ## 🗺 Roadmap
-    ☑ User authentication (Regular, OAuth)
-    ☑ OTP email verification
-    ☑ Weather data fetching
-    ☑ Favorite cities management
-    ☑ Real-time chat
-    ☑ Dark mode & sound effects
-    ☑ Weather notifications
-    □ Mobile app (React Native)
-    □ Multi-language support
+
+    - [x] User authentication (Regular, OAuth)
+    - [x] OTP email verification
+    - [x] Weather data fetching
+    - [x] Favorite cities management
+    - [x] Real-time chat
+    - [x] Dark mode & sound effects
+    - [x] Weather notifications
+    - [ ] Mobile app (React Native)
+    - [ ] Multi-language support
+
 ## 📄 License
+
     This project is licensed under the MIT License. See the LICENSE file for details.
