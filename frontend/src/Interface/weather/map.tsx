@@ -149,7 +149,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
             </MapContainer>
           </div>
 
-          <div className="w-full h-auto relative top-85 right-3
+          <div className="w-full h-auto relative top-85 right-3 overflow-hidden
             max-[900px]:top-95 max-[700px]:top-75 max-[500px]:top-70 max-[500px]:-right-3 max-[400px]:right-0 max-[350px]:right-[5%]">
             <WeatherStats
               isLocalHour={isLocalHour}
@@ -177,7 +177,7 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
                 loading="lazy"
                 src="/Icon/weather icon/feature/openweather-logo.svg"
                 className={`w-20 h-20 relative flex -top-6 ml-3
-                  ${!isDarkMode ? "drop-shadow-white drop-shadow-lg/30" : "drop-shadow-black drop-shadow-lg/80"}
+          
                   max-[600px]:w-18 max-[600px]:h-18 max-[600px]:left-0 max-[600px]:my-0
                   max-[400px]:left-0 max-[400px]:-top-6`}
                 alt="OpenWeather"
@@ -195,8 +195,8 @@ const WeatherMap: React.FC<WeatherMapProps> = ({
               <img
                 loading="lazy"
                 src="/Icon/weather icon/feature/openstreetmap.svg"
-                className={`w-6 h-6 relative flex top-1.5 ml-3
-                  ${!isDarkMode ? "drop-shadow-white drop-shadow-lg/30" : "drop-shadow-black drop-shadow-lg/80"}
+                className={`w-6 h-6 drop-shadow-lg/60 relative flex top-1.5 ml-3
+            
                   max-[600px]:w-7 max-[600px]:h-7 max-[600px]:left-0 max-[600px]:-my-1
                   max-[400px]:w-6 max-[400px]:h-6 max-[400px]:left-0 max-[400px]:top-0`}
                 alt="OpenStreetMap"

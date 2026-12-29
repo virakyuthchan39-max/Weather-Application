@@ -1,19 +1,15 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss()
-  ],
+  plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules')) {
-            return 'vendor'; 
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+            return 'react-vendor'
           }
         },
       },
@@ -21,9 +17,16 @@ export default defineConfig({
   },
   server: {
     allowedHosts: [
-      "vividly-greyhound-coffee.ngrok-free.dev",
-      "weather-application-t633.onrender.com",
-      ".onrender.com"
-    ]
+      'vividly-greyhound-coffee.ngrok-free.dev',
+      'weather-application-t633.onrender.com',
+      '.onrender.com',
+    ],
+    proxy: {
+      '/api': {
+        target: 'https://weather-application-backend-5fb0.onrender.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
   },
 })

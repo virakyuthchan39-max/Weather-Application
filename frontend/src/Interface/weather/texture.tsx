@@ -40,6 +40,7 @@ export interface TextWeatherProp{
     liveClock: string
     LevelIcon: string
     isMuteNotif: boolean;
+
 }
 
 const TextWeather:React.FC<TextWeatherProp> = ({
@@ -49,7 +50,7 @@ const TextWeather:React.FC<TextWeatherProp> = ({
     isCelsius,isfarh,isKevin,weather,hasUnreadNotif,notifPingColor,hasUnread,colorText,isKm,isMile,isWindySecond,mapCoord,Coord
 })=>{
     return(
-    <main className="relative z-10 font-welcome border-t border-t-white/10 overflow-y-auto no-scrollbar flex min-h-screen items-center justify-center p-8">
+    <main className="relative z-10 font-welcome border-t border-t-white/10 overflow-x-hidden w-full overflow-y-auto no-scrollbar flex min-h-screen items-center justify-center p-8">
         <form onSubmit={handleFormSubmit} className="pointer-events-auto fixed top-5 right-20 z-10 w-full max-w-md  mx-2
         max-[800px]:w-120
         max-[700px]:w-100
@@ -132,7 +133,7 @@ const TextWeather:React.FC<TextWeatherProp> = ({
           
          
             max-[500px]:left-10`}>
-          <h1 className={`text-4xl relative flex ${isDarkMode ? "text-black" : "text-white"}
+          <h1 className={`text-4xl  right-5 max-[1000px]:right-10 max-[600px]:right-6 max-[500px]:right-8 relative flex ${isDarkMode ? "text-black" : "text-white"}
           max-[1200px]:scale-80 max-[1200px]:right-15
           max-[900px]:right-10
           max-[500px]:text-2xl 
@@ -145,12 +146,13 @@ const TextWeather:React.FC<TextWeatherProp> = ({
               max-[800px]:-top-2
               max-[500px]:w-6 max-[500px]:h-6 max-[500px]:scale-150 max-[500px]:top-1.5
               `}/>
-            <span className = "relative top-3 ">
+            <span className = "relative top-3  ">
                {weather?.location.country_code === "" ? "Antarctica": weather?.location.city || <span className = {` ${!isDarkMode ? "bg-white":"bg-black"} px-50 py-1 rounded-sm animate-pulse durataion-400 transition-all max-[500px]:px-30`} ></span>}
-                    <span className = {` text-4xl relative py-4.5 scale-90 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
+                    <span className = {` text-4xl py-4.5 scale-90 flex drop-shadow-lg/60 text-shadow-none mt-4 bg-linear-to-t from-gray-400 via-gray-200 to-white bg-clip-text text-transparent  font-country \
+             
                 max-[900px]:text-[1.8rem] 
-                max-[800px]:py-2.5 max-[800px]:text-[1.6rem]
-                max-[600px]:-mx-1`}>
+       
+                max-[800px]:py-2.5 max-[800px]:text-[1.6rem]`}>
                   {(weather?.location.country.toLocaleUpperCase() === "N/A"? "": (weather?.location.country_code === "" ? "ANTARCTICA":weather?.location.country.toLocaleUpperCase()))
                    ||
                     <span className = {`px-20 mx-4.5  my-2 relative bottom-2.5 right-3 max-[600px]:right-6 rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
@@ -192,7 +194,7 @@ const TextWeather:React.FC<TextWeatherProp> = ({
                     <span className={`drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText} bg-clip-text text-transparent`}>{weather?.level}</span>
                     :
                     <span className = {`px-20 py-1  rounded-sm animate-pulse durataion-400 transition-all ${!isDarkMode ? "bg-white":"bg-black"}`}></span>}
-                {LevelIcon &&  (<img src={LevelIcon}  alt = "level status icon" className = "ml-2.5  w-8 h-8 drop-shadow-lg/40 max-[500px]:pb-1 "/>)}
+                {LevelIcon &&  (<img src={LevelIcon}  alt = "level status icon" className = "ml-2.5  w-8 h-8 drop-shadow-lg/40 relative top-1 max-[600px]:top-0 "/>)}
                 
                 </span>
           <h1 className={`text-[9rem] px-5 relative -top-15 mx-7 mb-15 mt-10 flex text-nowrap drop-shadow-lg/50 text-shadow-none bg-linear-to-t ${colorText}  bg-clip-text text-transparent 
@@ -253,11 +255,11 @@ const TextWeather:React.FC<TextWeatherProp> = ({
         max-[800px]:left-15
         max-[700px]:left-[2%]
         max-[600px]:top-150 max-[600px]:left-10 max-[600px]:w-120
-        max-[500px]:left-0 max-[500px]:top-160 max-[400px]:top-150
+        max-[500px]:left-0 max-[500px]:top-160 max-[400px]:top-150 max-[400px]:w-90
      
         ${!isForecastOn ? "showForecast":"hideForecast "}
       `}>
-            <div className = "absolute no-scrollbar overflow-y-auto left-2  top-0  pl-5 h-full">
+            <div className = "absolute no-scrollbar overflow-y-auto left-2  top-0  pl-5 h-full  overflow-x-hidden">
                 <WeatherMap 
                     isLocalHour = {islocalHour}
                     isWindySecond={isWindySecond}

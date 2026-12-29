@@ -1,6 +1,6 @@
 import { fetchWithAuth } from "../service/fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "/api"
 
 
 const GITHUB_CLIENT_ID = "Ov23liBQknBp1XcqjPs9";
@@ -109,8 +109,8 @@ export async function deleteGithubAccount(data: DeleteUserRequest): Promise<any>
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem("access_token") || ""}`,
     },
+    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error("Failed to delete github account");

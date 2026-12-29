@@ -152,6 +152,7 @@ def clean_territory_name(name: str):
         " zhen",
         " capital",
         " community",
+        " commuinity",
         " community (khmer kampuchea kroum)".lower()
     ]
 

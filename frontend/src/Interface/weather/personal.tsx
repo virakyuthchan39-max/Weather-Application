@@ -119,7 +119,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
       <div className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 backdrop-blur-sm">
         <div
           ref={boxRef}
-          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl  max-w-md  w-full max-[2000px]:scale-85 mx-4 border border-white/10
+          className={`animate-modal-pop relative p-8 rounded-2xl shadow-2xl  max-w-md  w-full max-[2000px]:scale-80 mx-4 border border-white/10
             max-[1000px]:scale-75  [@media(max-height:700px)]:scale-65
             ${isDarkMode ? "bg-white/50 text-black" : "bg-black/50 text-white"}`}
         >
@@ -147,7 +147,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
               alt="User profile"
               className={`w-24 h-24  ${isZoomed ? "scale-700 relative z-30 top-50 max-[500px]:scale-600 max-[400px]:scale-500" : "scale-100 relative z-0"} cursor-pointer duration-400
                transition-all ease-in-out rounded-full object-contain border-4
-               border-cyan-400 drop-shadow-cyan-500 shadow-lg/70 mb-3`}
+               border-cyan-400 drop-shadow-cyan-500 drop-shadow-lg/70 mb-3`}
             />
               
             <input 
@@ -172,7 +172,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
                   active:scale-95 transition-all duration-300`}
                   alt="Edite icon"/>
           </button>
-            <p className="text-md opacity-70">{user.gmail.toLowerCase() === "facebook" ? "":user.gmail}</p>
+            <p className="text-md opacity-70">{user.account_type.toLowerCase() === "facebook" ? "": user.gmail}</p>
           </div>
           {safeName.length < 3 ?   <span className = "text-red-500 text-nowrap text-center mx-6 my-5  relative bottom-4 left-4 text-lg  \
           max-[500px]:text-md max-[500px]:-left-1 max-[400px]:text-sm ">Your name would be at least 3 characters</span>

@@ -1,4 +1,4 @@
-from fastapi import (APIRouter, Depends, status, HTTPException)
+from fastapi import (APIRouter, Depends, status, HTTPException,Response,Request)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
@@ -18,11 +18,8 @@ from Database.model_application import (
     ChatMessage, ChatPrivateThread, PublicMessageRead,ChatUserPublic
 )
 from Database.database import get_session
-from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
-from Security.Encryption.refresh_token import decode_token
-from Memory.blacklist_token import blacklist_token
+from .logout_ThirdParty import Check_Valid_Token
 
-security = HTTPBearer()
 router = APIRouter()
 
 class deleteUserRequest(BaseModel):
@@ -42,27 +39,18 @@ class deleteSchemaResponse(BaseModel):
     detail: Annotated[str, Field(default="This user delete account successfully! ✅")]
     user_info: deleteSchema
 
-# check the token
-async def Check_Valid_Token(credentials:str):
-    if credentials is None or not credentials.credentials:
-        raise HTTPException(
-        detail="Not authenticated.",
-        status_code=status.HTTP_401_UNAUTHORIZED,
-    )
-    token = credentials.credentials           
-    try:
-        await decode_token(token, expected_type="access")
-    except HTTPException:
-        raise
-    await blacklist_token(token)
 
 @router.delete("/delete_google", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
 async def delete_Google_User(
-    userAccount: deleteUserRequest, 
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)], 
+     userAccount: deleteUserRequest, 
+     request:Request,
+     response:Response,
     db: Annotated[AsyncSession, Depends(get_session)]
 ):
-    await Check_Valid_Token(credentials)
+    await Check_Valid_Token(request)
+
+    
+    
     
     acc_norm = (userAccount.account_type or "").strip().lower()
     
@@ -276,10 +264,13 @@ async def delete_Google_User(
 
 @router.delete("/delete_github", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
 async def delete_Github_User(  
-    userAccount: deleteUserRequest, db: Annotated[AsyncSession, Depends(get_session)],
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
+     userAccount: deleteUserRequest, 
+      request:Request,
+      response:Response,db: Annotated[AsyncSession, Depends(get_session)],
 ):
-    await Check_Valid_Token(credentials)
+    await Check_Valid_Token(request)
+    
+    
     acc_norm = (userAccount.account_type or "").strip().lower()
        
        # 1. Fetch UserSignIn
@@ -494,10 +485,14 @@ async def delete_Github_User(
 
 @router.delete("/delete_facebook", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
 async def delete_Facebook_User(
-    userAccount: deleteUserRequest, db: Annotated[AsyncSession, Depends(get_session)],
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
+     userAccount: deleteUserRequest, 
+request:Request,
+response:Response,db: Annotated[AsyncSession, Depends(get_session)],
+
 ):
-        await Check_Valid_Token(credentials)
+        await Check_Valid_Token(request)
+        
+        
         acc_norm = (userAccount.account_type or "").strip().lower()
         print(userAccount)
            # 1. Fetch UserSignIn

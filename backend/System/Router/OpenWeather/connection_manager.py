@@ -11,12 +11,10 @@ from pydantic import BaseModel
 
 
 def _now_display() -> str:
-    """សម្រាប់បង្ហាញ (display)"""
     return datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
 
 def _now_iso() -> str:
-    """សម្រាប់គណនា (ISO)"""
     return datetime.now(timezone.utc).isoformat()
 
 

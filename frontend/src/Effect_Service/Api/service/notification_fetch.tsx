@@ -1,6 +1,6 @@
 import { WeatherResponse } from "./open_weather";
 import { fetchWithAuth,SessionExpiredError } from "./fetch";
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "/api"
 
 export interface NotificationData {
   notification_id: string;
@@ -38,32 +38,31 @@ export async function fetchWelcomeLogin(user_id: number, gmail: string, account_
   return res.json();
 }
 
-export async function deleteNotificationById(notification_id: string, user_id: number, gmail: string, account_type: string,token:string) {
+export async function deleteNotificationById(notification_id: string, user_id: number, gmail: string, account_type: string) {
   const res = await fetchWithAuth(`${BASE_URL}/delete/${notification_id}?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
     method: "DELETE",
     headers: { 
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`
     },
+      credentials: "include",
   });
 if (res.status === 401) {
-        // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
+       
         throw new SessionExpiredError();
       }
   if (!res.ok) throw new Error("Failed to delete notification");
   return res.json();
 }
 
-export async function deleteAllNotifications(user_id: number, gmail: string, account_type: string,token:string) {
+export async function deleteAllNotifications(user_id: number, gmail: string, account_type: string) {
   const res = await fetchWithAuth(`${BASE_URL}/delete_all?user_id=${user_id}&gmail=${gmail}&account_type=${account_type}`, {
     method: "DELETE",
     headers: { 
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`
     },
+      credentials: "include",
   });
   if (res.status === 401) {
-          // fetchWithAuth បាន retry ម្តងហើយ — 401 ម្តងទៀត = session អស់ពិត
           throw new SessionExpiredError();
         }
   if (!res.ok) throw new Error("Failed to delete all notifications");

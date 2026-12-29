@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Request,Response
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from sqlmodel import select
@@ -16,6 +16,9 @@ from Security.Encryption.token import create_access_token
 
 from pathlib import Path
 from dotenv import load_dotenv
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter()
 
@@ -24,6 +27,7 @@ env_path = root_dir / "DevOp" / ".env.api"
 
 load_dotenv(dotenv_path=env_path)
 
+SECURE_COOKIE = os.getenv("SECURE_COOKIE", "false").lower() == "true"
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID","")
 
 class GoogleTokenRequest(BaseModel):
@@ -49,7 +53,8 @@ class GoogleSchemaResponse(BaseModel):
     user_info: GoogleSchema
 
 @router.post("/google_login", response_model=GoogleSchemaResponse)
-async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
+@limiter.limit("5/hour")
+async def google_auth(response:Response,request: Request,payload: GoogleTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
     try:
         # Verify Google ID Token
         idinfo = id_token.verify_oauth2_token(
@@ -60,7 +65,6 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
 
         email = idinfo.get("email")
         profile=idinfo.get("picture","")
-        name = idinfo.get("name", "Google User")
         if not email:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, 
@@ -150,8 +154,24 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
                }
         token = create_access_token(dicts)
         refresh_token = create_refresh_token(dicts)
-
-       
+        response.set_cookie(
+                        key="access_token",
+                        value=token,
+                        httponly=True,
+                        secure=SECURE_COOKIE,          # ត្រូវការ HTTPS
+                        samesite="strict",    # ការពារ CSRF
+                        max_age=15 * 60,      # ១៥ នាទី
+                        path="/",
+                    )
+        response.set_cookie(
+                        key="refresh_token",
+                        value=refresh_token,
+                        httponly=True,
+                        secure=SECURE_COOKIE,
+                        samesite="strict",
+                        max_age=7 * 24 * 3600,  
+                        path="/",
+                    )
         result_response = GoogleSchema(
             id=user.id,
             full_name=user.username.title(),
@@ -170,7 +190,7 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
             token_type="Bearer",
             user_info=result_response
         )
-        
+            
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

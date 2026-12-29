@@ -1,5 +1,4 @@
-import os
-import json
+import os, json,time
 from typing import Optional
 from pathlib import Path
 from dotenv import load_dotenv
@@ -46,3 +45,28 @@ async def cache_exists(key: str) -> bool:
     except Exception as e:
         print(f"[cache_exists] {e}")
         return False
+    
+    
+
+
+
+CHAT_RATE_LIMIT = 15       
+CHAT_RATE_WINDOW = 60       
+
+async def is_chat_rate_limited(user_id: str, account_type: str) -> bool:
+    key = f"chat_rl:{user_id}:{account_type.lower()}"
+    now = time.time()
+    window_start = now - CHAT_RATE_WINDOW
+
+    pipe = redis_client.pipeline()
+    pipe.zremrangebyscore(key, 0, window_start)  # លុបសារចាស់ចេញពី Window
+    pipe.zcard(key)                              # រាប់សារក្នុង Window
+    _, count = await pipe.execute()
+
+    if count >= CHAT_RATE_LIMIT:
+        return True   # លើសកំណត់ → បដិសេធ
+
+    # បន្ថែម Timestamp ថ្មី
+    await redis_client.zadd(key, {str(now): now})
+    await redis_client.expire(key, CHAT_RATE_WINDOW)
+    return False

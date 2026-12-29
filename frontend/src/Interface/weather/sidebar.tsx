@@ -30,6 +30,8 @@ export interface SideBarProp{
     textRef: React.RefObject<HTMLSpanElement | null>; 
     textContainerRef: React.RefObject<HTMLParagraphElement | null>; 
     logouting: boolean;
+    isDarkmodeSaving: boolean;
+    isEffectActive: boolean;
     toggleSidebar: ()=> void;
     closeSidebar: ()=> void;
     handleMeassureClick: ()=> void;
@@ -63,8 +65,8 @@ const SideBarElement:React.FC<SideBarProp> = ({
     closeSidebar,toggleSidebar,handleForecastClick,handleSettingClick,handleTemperatureClick,handleMeassureClick,handleEffectClick,setShowFeedback,
     handleHourClick,handleWindySpeedClick,handleModeClick,handleOpenHistory,handleChangeMusic,handleMusicClick,setShowSummary,setSettingClick,
     setShowLogoutModal,setShowPersonalInfo,setCurrentMusic,handleConfirmLogout,handleDeclineButton,
-    isDarkMode,isCelsius,isfarh,isKevin,open,isWindySecond,isMeter,isKm,isMile,isForecastOn,islocalHour,isEffectOn,volume,isMusicStart,Loop
-    ,random,profile_user,username,scrollDistance,settingsRef,currentMusic,audioRef,textRef,settingClick,textContainerRef,showLogoutModal,logouting
+    isDarkMode,isCelsius,isfarh,isKevin,open,isWindySecond,isMeter,isKm,isMile,isForecastOn,islocalHour,isEffectOn,volume,isMusicStart,Loop,isDarkmodeSaving
+    ,random,profile_user,username,scrollDistance,isEffectActive,settingsRef,currentMusic,audioRef,textRef,settingClick,textContainerRef,showLogoutModal,logouting
 })=>{
     
 
@@ -99,9 +101,9 @@ const SideBarElement:React.FC<SideBarProp> = ({
           max-[400px]:w-60 max-[400px]:text-[0.8rem] max-[400px]:border
         `}
       >
-        <div className= {`flex mb-10 mt-20 text-[1.4em]  font-extrabold text-nowrap ${!isDarkMode ? "text-white":"text-black"} max-[400px]:mt-15 max-[400px]:text-[1.1rem] relative max-[400px]:right-2 `}>
+        <div className= {`flex mb-10 -right-3 mt-20 text-[1.2em]  font-extrabold text-nowrap ${!isDarkMode ? "text-white":"text-black"} max-[400px]:mt-15 max-[400px]:text-[1rem] relative max-[400px]:-right-2 `}>
           <span className="animate-[spin_2s_linear_infinite] -left-1  transition-all duration-400 absolute">☀</span>
-          <h2 className="ml-6 border-b-2  border-dashed text-linear-to-r from-cyan-400 to-blue-600">
+          <h2 className="ml-6 border-b-2   border-dashed text-linear-to-r from-cyan-400 to-blue-600">
             Weather Application
           </h2>
         </div>
@@ -189,14 +191,14 @@ const SideBarElement:React.FC<SideBarProp> = ({
                src =  "/Icon/weather icon/feature/darkmode/light_white.svg"
               className = {`${isDarkMode ? "invert":""} w-10 h-10 pb-3 ml-1`}/>
           </span>     
-           <div onClick={handleModeClick} className= "relative flex cursor-pointer w-35 my-5 p-3 items-center justify-center rounded-full bg-gray-600  shadow-inner">
+           <button type = "button" disabled={isDarkmodeSaving} onClick={handleModeClick} className= "relative flex cursor-pointer w-35 my-5 p-3 items-center justify-center rounded-full bg-gray-600  shadow-inner">
                   <div className = {`absolute h-9 w-17 rounded-full  
                      shadow-md drop-shadow-lg/90 p-5 transition-transform duration-500 ease-in-out 
                      ${isDarkMode ? "-translate-x-8 bg-linear-to-r  from-cyan-400 to-blue-600":"translate-x-8 bg-linear-to-l  from-black/80 via-white/5 to-black/90"}`}
                      />           
                     <img src ="/Icon/weather icon/feature/darkmode/light_white.svg" className = {`${!isDarkMode ? "invert":""} w-7 h-7 z-20 mr-8`} alt= "Daymode Icon"/>
                     <img src ="/Icon/weather icon/feature/daymode/darkmoon.svg" className = {`w-7 h-7 z-20 ${!isDarkMode ? "invert":""}`} alt= "Darkmode Icon" />
-            </div>
+            </button>
           <span className ={` font-bold flex  my-10 ${!isDarkMode ? "text-white":"text-black"} `}>Favorite
                <img
                alt= "Yellow Star"
@@ -205,10 +207,10 @@ const SideBarElement:React.FC<SideBarProp> = ({
                <button  className = "cursor-pointer transition-all duration-300" onClick={handleOpenHistory}  type = "button">
                     <img src = "/Icon/weather icon/feature/darkmode/history_white.svg"
                     alt= "History Icon"
-                    className = {`w-8 h-8 pb-0  relative left-25 -top-0.5 
+                    className = {`w-8 h-8 pb-0  relative left-20 top-0
                     ${isDarkMode ? "invert":""}
                     active:scale-90 hover:scale-95
-                    max-[400px]:left-10`}/>
+                    max-[400px]:left-9`}/>
                 </button>
           </span>   
              <span className ={` font-bold flex ${!isDarkMode ? "text-white":"text-black"} `}>Music
@@ -221,10 +223,10 @@ const SideBarElement:React.FC<SideBarProp> = ({
                     <img 
                     alt = "Switch icon"
                     src = "/Icon/weather icon/feature/darkmode/change_music_white.svg"
-                    className = {`w-8 h-8 pb-0  relative left-30 -top-0.5
+                    className = {`w-8 h-8 pb-0  relative left-25 -top-0.5
                       ${isDarkMode ? "invert":""}
                     active:scale-90 hover:scale-95
-                    max-[400px]:left-16`}/>
+                    max-[400px]:left-14`}/>
                   </button>
              </span>     
                   <div onClick={handleMusicClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600 shadow-inner">
@@ -257,12 +259,12 @@ const SideBarElement:React.FC<SideBarProp> = ({
                      -top-0.5 relative pl-1 ml-1 w-9 pb-1.5 h-9`}
                     />              
             </span>
-             <div onClick={handleEffectClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
+             <button type="button" disabled={isEffectActive} onClick={handleEffectClick} className= "relative flex cursor-pointer w-35 my-5 items-center justify-center rounded-full bg-gray-600  shadow-inner">
                   <div className = {`absolute h-9 w-17 rounded-full  from-cyan-400
                     to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${isEffectOn ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
                   <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2 font-bold transition-colors  ${isEffectOn ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>ON</div>
                   <div className={`relative left-6 z-10 flex w-1/2 items-center ml-5 justify-center py-2 font-bold transition-colors  ${!isEffectOn ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>OFF</div>
-             </div>   
+             </button>   
          
 
               <span className={`flex  justify-center border-t-5 border-dashed pt-5 font-bold text-xl text-center  ${!isDarkMode ? "text-white":"text-black"} `}>About

@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException,Response,Request
 from pydantic import BaseModel, EmailStr, Field
 from typing import Annotated
 from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select, func
-
+import os
 from Database.model_account import UserSignIn
 from Database.model_application import ChatAddedUser, PersonalInfo, PersonalSong
 from Database.database import get_session
@@ -12,7 +12,7 @@ from Security.Encryption.hash import hash_password
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
 from .otc_service import generate_otp, otp_expiry, send_otp_email
-
+SECURE_COOKIE = os.getenv("SECURE_COOKIE", "false").lower() == "true"
 router = APIRouter()
 
 class VerifyOtpRequest(BaseModel):
@@ -44,6 +44,7 @@ class TokenResponse(BaseModel):
 # ---------- ១. VERIFY OTP (Sign Up) ----------
 @router.post("/verify-otp", response_model=TokenResponse)
 async def verify_otp(
+    response: Response,
     body: VerifyOtpRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
@@ -123,7 +124,24 @@ async def verify_otp(
     dicts = {"sub": str(user.id), "gmail": user.gmail.lower(), "role": user.role}
     token = create_access_token(dicts)
     refresh = create_refresh_token(dicts)
-
+    response.set_cookie(
+            key="access_token",
+            value=token,
+            httponly=True,
+            secure=SECURE_COOKIE,          # ត្រូវការ HTTPS
+            samesite="strict",    # ការពារ CSRF
+            max_age=15 * 60,      # ១៥ នាទី
+            path="/",
+        )
+    response.set_cookie(
+            key="refresh_token",
+            value=refresh,
+            httponly=True,
+            secure=SECURE_COOKIE,
+            samesite="strict",
+            max_age=7 * 24 * 3600,  
+            path="/",
+        )
     return TokenResponse(
         detail="Email verified successfully ✅",
         access_token=token,

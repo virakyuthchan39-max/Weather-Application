@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException,Request,Response
 from pydantic import BaseModel, Field, EmailStr
 from typing import Annotated
 from datetime import datetime, timezone
@@ -9,11 +9,14 @@ from Database.database import get_session
 from Security.Encryption.hash import hash_password
 from Security.ThirdParty.recaptcha.recaptcha import verify_recaptcha
 from Security.Authication.otc_service import generate_otp, otp_expiry, send_otp_email
+from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import refresh_access_token
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
+
 router = APIRouter()
 
-class RefreshRequest (BaseModel):
-    refresh_token: str
 
 class CreateUserRequest(BaseModel):
     first_name: Annotated[str, Field(max_length=25, min_length=3)]
@@ -30,7 +33,9 @@ def full_name(first: str, last: str):
     return f"{first} {last}"
 
 @router.post("/createAccount", status_code=status.HTTP_201_CREATED, response_model=CreateSchemaResponse)
+@limiter.limit("5/hour")
 async def Create_User(
+    request: Request,
     userAccount: CreateUserRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
@@ -80,5 +85,25 @@ async def Create_User(
 
     return CreateSchemaResponse(email=userAccount.gmail.lower())
 @router.post("/refreshToken")
-async def refresh(payload: RefreshRequest):
-    return await refresh_access_token(payload.refresh_token)
+async def refresh_token(request: Request, response: Response, db=Depends(get_session)):
+    refresh_token = request.cookies.get("refresh_token")
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="No refresh token")
+
+    user = await refresh_access_token(refresh_token,response)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+    new_access_token = create_access_token(user)
+
+    # ✅ កំណត់ Cookie ថ្មី
+    response.set_cookie(
+        key="access_token",
+        value=new_access_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        max_age=3600,
+    )
+
+    return {"access_token": new_access_token}

@@ -3,18 +3,15 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select,or_,func
 from Service.favorite_list import verify_user
-from fastapi import APIRouter, status, Depends, HTTPException
+from fastapi import APIRouter, status, Depends, HTTPException,Request,Response
 from typing import Annotated
 from Database.database import get_session, get_application
 from Database.model_application import NotificationUser,NotificationMessage
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from pydantic import BaseModel
-
 from Router.Account.logout_ThirdParty import Check_Valid_Token
-from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
-
+from Security.Encryption.refresh_token import get_current_user_from_cookie
 router = APIRouter()
-security = HTTPBearer()
 
 class DeleteResponse(BaseModel):
     detail: str
@@ -41,9 +38,9 @@ async def return_username(db_user: AsyncSession, user_id: int, email: str, accou
 
 @router.delete("/delete/{notification_id}", status_code=status.HTTP_200_OK, response_model=DeleteResponse)
 async def delete_notification_by_id(
+    request: Request,
     db: Annotated[AsyncSession, Depends(get_application)],
     db_user: Annotated[AsyncSession, Depends(get_session)],
-    credential: Annotated[HTTPAuthorizationCredentials,Depends(security)],
     notification_id: str,
     user_id: int,
     gmail: str,
@@ -52,7 +49,7 @@ async def delete_notification_by_id(
     """
     Deletes a specific notification by its ID after verifying the user's authentication token.
     """
-    await Check_Valid_Token(credential)
+    await get_current_user_from_cookie(request)
     
     await verify_user(db_user, user_id, gmail, account_type)
     await return_username(db_user, user_id, gmail, account_type)
@@ -85,9 +82,10 @@ async def delete_notification_by_id(
 
 @router.delete("/delete_all", status_code=status.HTTP_200_OK, response_model=DeleteResponse)
 async def delete_all_notifications(
+    request: Request,
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_application)],
     db_user: Annotated[AsyncSession, Depends(get_session)],
-    credential: Annotated[HTTPAuthorizationCredentials,Depends(security)],
     user_id: int,
     gmail: str,
     account_type: str
@@ -96,7 +94,10 @@ async def delete_all_notifications(
     Deletes all notifications belonging to the authenticated user.
     """
     
-    await Check_Valid_Token(credential)
+    await Check_Valid_Token(request)
+    
+    
+    
     await verify_user(db_user, user_id, gmail, account_type)
     await return_username(db_user, user_id, gmail, account_type)
 

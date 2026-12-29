@@ -20,7 +20,6 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   
-  const token = localStorage.getItem("access_token") || "";
   const loadNotifications = async () => {
      try{
       const res = await fetchNotificationsList(user.gmail,user.account_type);
@@ -107,7 +106,7 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
   const handleDelete = async (id: string) => {
     playAnimeClick();
     try {
-      await deleteNotificationById(id, user.id, user.gmail, user.account_type, token);
+      await deleteNotificationById(id, user.id, user.gmail, user.account_type);
       setNotifications(prev => prev.filter(n => n.notification_id !== id));
       setReadIds(prev => {
       const next = new Set(prev);
@@ -125,7 +124,7 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
   const handleDeleteAll = async () => {
     playAnimeClick();
     try {
-      await deleteAllNotifications(user.id, user.gmail, user.account_type, token);
+      await deleteAllNotifications(user.id, user.gmail, user.account_type);
       setNotifications([]);
       
     } catch (err) {
@@ -153,8 +152,8 @@ export const Notification: React.FC<NotificationProps> = ({time_live, isOpen, re
            max-[700px]:left-[60%] max-[600px]:left-[55%] max-[500px]:top-15 max-[500px]:scale-80 max-[500px]:left-2">
                             <div className = {`absolute h-8 w-16.5 rounded-full  from-cyan-400
                               to-blue-500  shadow-md drop-shadow-lg/90 transition-transform duration-500 ease-in-out ${!isMuteNotif ? "-translate-x-8 bg-linear-to-r":"translate-x-8 bg-linear-to-l"}`}/>
-                            <div className = {`relative left-3 z-10 flex w-0.5  items-center justify-center py-2.5 font-bold transition-colors  ${!isMuteNotif  ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>Unmute</div>
-                            <div className={`relative left-6 z-10 flex w-1/2 items-center ml-5 justify-center py-2.5 font-bold transition-colors  ${isMuteNotif  ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>Mute</div>
+                            <div className = {`relative left-3 z-10 flex w-0.5 text-sm items-center justify-center py-2.5 font-bold transition-colors  ${!isMuteNotif  ? "text-white":"text-gray-400 text-shadow-gray-900 text-shadow-lg/80"}`}>Unmute</div>
+                            <div className={`relative left-6 z-10 flex w-1/2 text-sm items-center ml-5 justify-center py-2.5 font-bold transition-colors  ${isMuteNotif  ? 'text-white' : 'text-gray-400 text-shadow-gray-900 text-shadow-lg/80'}`}>Mute</div>
             </div>    
           <button onClick={() => { playAnimeClick(); onClose(); }} className="text-2xl font-bold hover:text-red-500 active:scale-90 cursor-pointer transition-transform">
               <img src="/Icon/weather icon/feature/exit.svg" className={` ${!isDarkMode ? "invert":""} w-10 h-10 ml-2`} alt="Close icon" />

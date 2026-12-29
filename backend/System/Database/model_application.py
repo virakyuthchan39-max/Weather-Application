@@ -147,7 +147,7 @@ class ChatOnlineUser(SQLModel, table=True):
     account_type: Annotated[str, Field(default="",index=True)]
     created_at_iso: Annotated[str,Field(default_factory=lambda:datetime.now(timezone.utc).isoformat())]
     connected_at: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
-    last_seen: Annotated[str, Field(default_factory=lambda: datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)"))]
+    last_seen: Annotated[str, Field(default_factory=lambda:datetime.now(timezone.utc).isoformat())]
     is_online: Annotated[bool,Field(default=False,index=True)]
 class ChatPrivateThread(SQLModel, table=True):
     """

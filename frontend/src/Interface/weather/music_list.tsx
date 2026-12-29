@@ -235,7 +235,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
     onClose();
   }
   const [isHide,setHide]= useState<boolean>(true)
-  const [iconVisible,setIconVisible] =useState<string>("/Icon/weather icon/feature/visible_disabled.svg")
+  const [iconVisible,setIconVisible] =useState<string>("/Icon/weather icon/feature/darkmode/visible_white.svg")
   const handleHiddenClick = ()=>{
       playAnimeClick();
       if(isHide) 

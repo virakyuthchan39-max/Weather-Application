@@ -10,16 +10,19 @@ const slideOn        = '/Audio/Effect/button/on.mp3';
 // ---------- global sound-effects switch ----------
 let sfxEnabled = true;
 
-/** Call this when the user toggles Sound Effects ON/OFF. */
+
 export function setSoundEffectsEnabled(enabled: boolean) {
+
   sfxEnabled = enabled;
   if (!enabled) {
     stopCurrentSfx();
-    stopWeatherSound();   // ✅ បន្ថែមនេះ
-  }
-}
+    stopWeatherSound();  
+  }}
 
 /** Pause & rewind the currently playing one-shot SFX. */
+
+// ---------- shared one-shot player ----------
+let currentSfx: HTMLAudioElement | null = null;
 export function stopCurrentSfx() {
   if (currentSfx) {
     currentSfx.pause();
@@ -27,9 +30,6 @@ export function stopCurrentSfx() {
     currentSfx = null;
   }
 }
-
-// ---------- shared one-shot player ----------
-let currentSfx: HTMLAudioElement | null = null;
 
 function playSfx(path: string, volume: number) {
   if (!sfxEnabled) return;          // ← user turned SFX off → do nothing

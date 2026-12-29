@@ -1,6 +1,6 @@
 import { playAnimeClick } from "../../Effect/sound_effect";
 import { ensureFreshToken} from "./fetch";
-const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
+const WS_BASE_URL = "http://127.0.0.1:8000";
 
 export interface ChatPayload {
   type: "public" | "private" | "system";
@@ -42,7 +42,8 @@ export async function createChatSocket(
   onMessage: (msg: ChatMessage) => void,
   onError?: (err: Event) => void,
   onClose?: () => void,
-  onAuthError?: () => void,   // ← បន្ថែម callback
+  onAuthError?: () => void,   
+  onRateLimit?: (msg: string) => void,
 ) {
   // ✅ ធានាថា token នៅមានសុពលភាព
   let token: string;
@@ -57,10 +58,9 @@ export async function createChatSocket(
   const socket = new WebSocket(
   `${WS_BASE_URL}/ws/${encodeURIComponent(userId)}?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}&user_name=${encodeURIComponent(user_name || "")}`
 );
-
+  
   socket.onopen = () => {
     console.log(`[chat] connected as ${userId}`);
-    // ✅ ផ្ញើ auth message ជាមួយ token ថ្មី
     socket.send(JSON.stringify({ type: "auth", token }));
   };
   
@@ -77,10 +77,14 @@ export async function createChatSocket(
   let payload: any;
   try {
     payload = JSON.parse(event.data);
-  } catch {
+  } catch { 
     console.warn("[chat] non-JSON frame", event.data);
-    return;
-  }
+    return;}
+  if (payload.type === "error" && payload.code === 429) {
+      onRateLimit?.(payload.message || "You're sending too fast.");
+      return;
+    }
+
 
   // skip online_users envelope
   if (payload.kind === "online_users") return;

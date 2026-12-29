@@ -43,13 +43,13 @@ async def list_notifications(
     # ២. ទាញយក Message សម្រាប់ Notification នីមួយៗ
     final_list = []
     for n in notifs:
-        msg_query = await db.scalars(
-            select(NotificationMessage).where(
-                (NotificationMessage.notification_id == n.notification_id) &
-                (func.lower(NotificationMessage.gmail) == n.gmail.lower()) & 
-                (func.lower(NotificationMessage.account_type) == n.account_type.lower()))
-        )
+        msg_query = await db.scalars( select(NotificationMessage)
+                .where(NotificationMessage.notification_id == n.notification_id)
+                .where((func.lower(NotificationMessage.gmail) == n.gmail.lower()) & (func.lower(NotificationMessage.account_type) == n.account_type.lower())))
+        
+        
         msg_obj = msg_query.first()
+        print(msg_obj)
         msg_text = msg_obj.message if msg_obj else ""
 
         final_list.append(NotificationItem(

@@ -1,4 +1,4 @@
-from fastapi import (APIRouter, Depends, status, HTTPException)
+from fastapi import (APIRouter, Depends, status, HTTPException,Request,Response)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
@@ -8,7 +8,7 @@ from sqlmodel import select,func
 from Database.model_account import UserLogin, UserSignIn
 from Database.model_application import ChatAddedUser, PersonalInfo,PersonalSong
 from Database.database import get_session
-
+import os
 
 from Security.Encryption.hash import verify_password
 from Security.Encryption.token import create_access_token
@@ -16,7 +16,11 @@ from Security.Encryption.refresh_token import (
     create_refresh_token,
 
 )
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
 
+SECURE_COOKIE = os.getenv("SECURE_COOKIE", "false").lower() == "true"
 router = APIRouter()
 
 
@@ -47,7 +51,8 @@ class LoginSchemaResponse(BaseModel):
 
 
 @router.post("/loginAccount", status_code=status.HTTP_200_OK, response_model=LoginSchemaResponse)
-async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, Depends(get_session)]):
+@limiter.limit("5/hour")
+async def login_User(request: Request,response: Response, userAccount: LoginUserRequest,db: Annotated[AsyncSession, Depends(get_session)]):
     """
     ***Login Account user Operation!***
     Here! in this operation, they require most of gmail and password for access the application here
@@ -153,6 +158,26 @@ async def login_User(userAccount: LoginUserRequest,db: Annotated[AsyncSession, D
 
     access = create_access_token(token_data)
     refresh = create_refresh_token(token_data)
+    
+    response.set_cookie(
+        key="access_token",
+        value=access,
+        httponly=True,
+        secure=SECURE_COOKIE,          # ត្រូវការ HTTPS
+        samesite="strict",    # ការពារ CSRF
+        max_age=15 * 60,      # ១៥ នាទី
+        path="/",
+    )
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh,
+        httponly=True,
+        secure=SECURE_COOKIE,
+        samesite="strict",
+        max_age=7 * 24 * 3600,  
+        path="/",
+    )
+    
     result_response = LoginSchema(
         id=final_query.id, 
         full_name=final_query.username, 

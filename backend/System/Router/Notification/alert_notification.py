@@ -31,24 +31,6 @@ class Welcome_Response(BaseModel):
     detail: str
     notifcation_info: Notification_Alert
     
-async def return_username(db_user: AsyncSession, user_id: int, gmail: str, account_type: str):
-    account_type = account_type.lower()
-    if account_type == "regular":
-               stmt = select(UserSignIn).where((UserSignIn.id == user_id) & (UserSignIn.gmail == gmail))
-    elif account_type == "google":
-        stmt = select(GoogleSignIn).where((GoogleSignIn.id == user_id) & (GoogleSignIn.gmail == gmail))
-    elif account_type == "facebook":
-        stmt = select(FacebookSignIn).where((FacebookSignIn.id == user_id) & (FacebookSignIn.gmail == gmail))
-    elif account_type == "github":
-        stmt = select(GithubSignIn).where((GithubSignIn.id == user_id) & (GithubSignIn.gmail == gmail))
-    else:
-        raise HTTPException(detail="Invalid account type!", status_code=status.HTTP_400_BAD_REQUEST)
-
-    result = await db_user.scalars(stmt)
-    final_result = result.first()
-    if not final_result:
-        raise HTTPException(detail=f"This {account_type} account isn't found!", status_code=status.HTTP_404_NOT_FOUND)
-    return final_result
 
 @router.post("/weather_notification_alert", status_code=status.HTTP_200_OK, response_model=Welcome_Response)
 async def send_alert_notification(
@@ -61,8 +43,6 @@ async def send_alert_notification(
     weather_payload: WeatherResponse = Body() 
 ):
     await verify_user(db_user, user_id, gmail, account_type)
-    user = await return_username(db_user, user_id, gmail, account_type)
-    
     notification_id = str(uuid.uuid4())
     current_time_utc = await deal_timezone(db,gmail,account_type)
     formatted_date_time = current_time_utc.strftime("%a %d %b %Y, %I:%M %p")

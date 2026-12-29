@@ -1,5 +1,5 @@
 import os,httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Request,Response
 from datetime import datetime,timezone
 from pydantic import BaseModel
 from sqlmodel import select
@@ -12,12 +12,12 @@ from Database.database import get_session
 from Database.model_account import GoogleSignIn
 from dotenv import load_dotenv
  
- 
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
-
 from pathlib import Path
-
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
 
 root_dir = Path(__file__).resolve().parents[3]
 env_path = root_dir / "DevOp" / ".env.api"
@@ -25,7 +25,7 @@ env_path = root_dir / "DevOp" / ".env.api"
 # Load តាមរយៈ Path ដែលបានកំណត់ច្បាស់លាស់
 load_dotenv(dotenv_path=env_path)
 router = APIRouter()
-
+SECURE_COOKIE = os.getenv("SECURE_COOKIE", "false").lower() == "true"
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID","")
 
 class GoogleTokenRequest(BaseModel):
@@ -53,7 +53,8 @@ class GoogleSchemaResponse(BaseModel):
     user_info: GoogleSchema
 
 @router.post("/google_signin",response_model = GoogleSchemaResponse)
-async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
+@limiter.limit("5/hour")
+async def google_auth(response:Response,request: Request,payload: GoogleTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
     try:
         # Verify Google ID Token
         idinfo = id_token.verify_oauth2_token(
@@ -130,6 +131,24 @@ async def google_auth(payload: GoogleTokenRequest, db: Annotated[AsyncSession, D
         }
         token = create_access_token(dicts)
         refresh_token = create_refresh_token(dicts)
+        response.set_cookie(
+                        key="access_token",
+                        value=token,
+                        httponly=True,
+                        secure=SECURE_COOKIE,          # ត្រូវការ HTTPS
+                        samesite="strict",    # ការពារ CSRF
+                        max_age=15 * 60,      # ១៥ នាទី
+                        path="/",
+                    )
+        response.set_cookie(
+                        key="refresh_token",
+                        value=refresh_token,
+                        httponly=True,
+                        secure=SECURE_COOKIE,
+                        samesite="strict",
+                        max_age=7 * 24 * 3600,  
+                        path="/",
+                    )        
         result_response = GoogleSchema(
             id=add_google_user.id,
             full_name=add_google_user.username,

@@ -2,8 +2,8 @@
 import "./account.css";
 import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 import SignupEmoji from "/Icon/Welcome/account_emoji2.avif";
-import { createAccount,verifyOtp, resendOtp,saveRefreshToken , saveToken, saveUserInfo, type CreateUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
-
+import { createAccount,verifyOtp, resendOtp, saveUserInfo, type CreateUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
+import { useRateLimit } from './requestLimit';
 // fetch the google, github, facebook auth
 import { googleSignIn, requestGoogleIdToken } from '../../Effect_Service/Api/ThirdParty/google_fetch';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
@@ -46,6 +46,24 @@ export const SignUp: React.FC<SignUpProps> = ({
   const [resendCooldown, setResendCooldown] = useState(0);
   const [registeredEmail, setRegisteredEmail] = useState("");
 
+  const { remaining, isLimited, trigger, clear } = useRateLimit();
+
+
+
+  function formatCountdown(totalSeconds: number): string {
+  if (totalSeconds <= 0) return "0s";
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const parts: string[] = [];
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
+  parts.push(`${seconds}s`);
+
+  return parts.join(" ");
+}
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -54,6 +72,7 @@ export const SignUp: React.FC<SignUpProps> = ({
     e.preventDefault();
     setSuccessMsg('');
     setErrorMsg('');
+
     
     // 1. Check if reCAPTCHA is ready BEFORE setting loading
     if (!executeRecaptcha) {
@@ -72,12 +91,24 @@ export const SignUp: React.FC<SignUpProps> = ({
         password: formData.password,
         recaptcha_token: recaptchaToken
       };
-      const res = await createAccount(payload); // ឥឡូវ return { detail, email }
-      setRegisteredEmail(res.email);
+      const res = await createAccount(payload); 
+       clear();
+      setRegisteredEmail(res.user_info.gmail);
       setSuccessMsg("OTP sent to your email. Please verify.");
       setStep("otp"); // ប្តូរទៅ OTP Container
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
+    } catch (err:any) {
+      const msg = err instanceof Error ? err.message : 'Something went wrong';
+      const is429 =
+      err?.status === 429 ||
+      err?.data?.detail?.toLowerCase?.().includes("too many") ||
+      err?.data?.detail?.toLowerCase?.().includes("rate limit") ||
+      msg.includes("429") ||
+      msg.toLowerCase().includes("too many") ||
+      msg.toLowerCase().includes("rate limit");
+
+    if (is429) {
+      trigger();
+    }
     } finally {
       setLoading(false);
   };
@@ -95,8 +126,6 @@ export const SignUp: React.FC<SignUpProps> = ({
     
       try {
         const res = await verifyOtp({ gmail: registeredEmail, otp });
-        saveToken(res.access_token);
-        saveRefreshToken(res.refresh_token);
         saveUserInfo(res.user_info);
         setSuccessMsg("Email verified successfully!");
         onSuccess?.(res.user_info, res.access_token, res.refresh_token);
@@ -158,12 +187,20 @@ export const SignUp: React.FC<SignUpProps> = ({
     try {
       const googleToken = await requestGoogleIdToken();
       const res = await googleSignIn(googleToken);
-      saveToken(res.access_token);
-      saveRefreshToken(res.refresh_token)
       setSuccessMsg("Account created successfully!");
       onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
+    } catch (err:any) {
+       const msg = err instanceof Error ? err.message : 'Something went wrong';
+          setErrorMsg(msg);
+          
+          const is429 =
+            err?.status === 429 ||
+            msg.includes("429") ||
+            msg.toLowerCase().includes("too many") ||
+            msg.toLowerCase().includes("rate limit");
+          if (is429) {
+            trigger();
+          }
     } finally {
       setGoogleLoading(false);
     }
@@ -190,12 +227,10 @@ export const SignUp: React.FC<SignUpProps> = ({
       setGithubLoading(true);
       try {
         const res = await githubSignIn(githubCode);
-        saveToken(res.access_token);
-        saveRefreshToken(res.refresh_token)
         setSuccessMsg("Account created successfully!");
         clearGithubIntent();
         onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-      } catch (err) {
+      } catch (err:any) {
         hasExchanged.current = false;
         const errMsg = err instanceof Error ? err.message : "";
         if (errMsg.includes("bad_verification_code")) {
@@ -204,7 +239,17 @@ export const SignUp: React.FC<SignUpProps> = ({
         else if (errMsg.toLowerCase().includes("connection")) {setErrorMsg("Something went wrong with connection!")}
         else if (errMsg.includes("400")){setErrorMsg(errMsg.slice(34))}
         else {
-          setErrorMsg(err instanceof Error ? err.message: "Something went wrong");
+          const msg = err instanceof Error ? err.message : 'Something went wrong';
+          setErrorMsg(msg);
+          
+          const is429 =
+            err?.status === 429 ||
+            msg.includes("429") ||
+            msg.toLowerCase().includes("too many") ||
+            msg.toLowerCase().includes("rate limit");
+          if (is429) {
+            trigger();
+          }
         }
       } finally {
         setGithubLoading(false);
@@ -225,11 +270,11 @@ export const SignUp: React.FC<SignUpProps> = ({
     try {
       const fbToken = await requestFacebookToken();
       const res = await facebookSignIn(fbToken);
-      saveToken(res.access_token);
+
       setSuccessMsg("Account created successfully!");
       
       onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-    } catch (err) {
+    } catch (err:any) {
       const errMsg = err instanceof Error ? err.message : "";
       if (errMsg.includes("bad_verification_code")) {
           setErrorMsg("");
@@ -237,7 +282,17 @@ export const SignUp: React.FC<SignUpProps> = ({
         else if (errMsg.toLowerCase().includes("connection")) {setErrorMsg("Something went wrong with connection!")}
         else if (errMsg.includes("400")){setErrorMsg(errMsg.slice(37))}
         else {
-          setErrorMsg(err instanceof Error ? err.message: "Something went wrong");
+           const msg = err instanceof Error ? err.message : 'Something went wrong';
+          setErrorMsg(msg);
+          
+          const is429 =
+            err?.status === 429 ||
+            msg.includes("429") ||
+            msg.toLowerCase().includes("too many") ||
+            msg.toLowerCase().includes("rate limit");
+          if (is429) {
+            trigger();
+          }
         }
     } finally {
       setFacebookLoading(false);
@@ -246,9 +301,10 @@ export const SignUp: React.FC<SignUpProps> = ({
 
    
 
-  const reuse_button_logo:string = "flex h-12 w-12 items-center drop-shadow-lg/50 drop-shadow-blue-600 justify-center border-b-4 border-gray-500 rounded-full bg-white transition-all \
-  hover:scale-110 hover:duration-150 \
-  active:scale-95 active:border-b-0 active:translate-y-2 hover:duration:-100"
+   const reuse_button_logo:string = "flex h-12 w-12 items-center drop-shadow-lg/50 drop-shadow-blue-600 justify-center border-b-4 border-gray-500 rounded-full bg-white transition-all \
+                                    hover:scale-110 hover:duration-150 \
+                                    active:scale-95 active:border-b-0 active:translate-y-2 hover:duration:-100 \
+                                    disabled:opacity-50 disabled:translate-none disabled:cursor-not-allowed disabled:scale-none disabled:border-b-4"
   const reuse_form:string = "w-full rounded-lg drop-shadow-lg/90 drop-shadow-blue-600  border border-white/20 bg-white/10 px-4 py-2 text-white placeholder-gray-400 \
              focus:border-cyan-400 focus:drop-shadow-cyan-600 focus:drop-shadow-lg/60 focus:outline-none focus:border-3"
    const reuse_label:string = "mb-1 block text-md font-semibold text-gray-300"
@@ -339,7 +395,7 @@ export const SignUp: React.FC<SignUpProps> = ({
        <div className="mb-6 flex justify-center border-b-4 pb-4 border-dashed gap-4">
        <button
             type="button"
-            disabled={googleLoading}
+            disabled={googleLoading || remaining > 0}
             onClick={handleGoogleSignIn}
             className={reuse_button_logo}
           >
@@ -347,7 +403,7 @@ export const SignUp: React.FC<SignUpProps> = ({
         </button>
         <button
             type="button"
-            disabled={githubLoading}
+            disabled={githubLoading || isLimited && remaining > 0}
             onClick={handleGithubSignIn}
             className={reuse_button_logo}
           >
@@ -355,7 +411,7 @@ export const SignUp: React.FC<SignUpProps> = ({
           </button>
         <button
             type="button"
-            disabled={facebookLoading}
+            disabled={facebookLoading || isLimited && remaining > 0}
             onClick={handleFacebookSignIn}
             className={reuse_button_logo}
           >
@@ -450,22 +506,43 @@ export const SignUp: React.FC<SignUpProps> = ({
 
  
         
-        {successMsg ? 
-              <p className='text-center text-xl italic font-bold text-green-400  drop-shadow-green-700  drop-shadow-md/90'>{successMsg}</p>
-              :
-               <p className="text-center text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90 ">{errorMsg}</p>
-            }
+               
+          {successMsg ? (
+            <p className="text-center text-xl italic font-bold text-green-400 drop-shadow-green-700 drop-shadow-md/90">
+              {successMsg}
+            </p>
+          ) : (
+            <div className="text-center">
+              <p className="text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90">
+                {errorMsg.includes("429")
+                  ? ``
+                  : errorMsg.includes("connection")
+                    ? "Something went wrong with connection"
+                    : errorMsg}
+              </p>
+              {isLimited && remaining > 0 && (
+                <p className="text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90">
+                      Too many requests! Please wait
+                </p>
+              )}
+            </div>
+          )}
             <button
-              type="submit"
-              disabled={loading}
-              onClick={playButtonSound}
-              className="block items-center mt-6 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all \
-              hover:bg-green-400 hover:border-b-6 hover:translate-y-2 hover:duration-300 hover:delay-150 hover:drop-shadow-green-500 hover:drop-shadow-lg/30 \
-              active:scale-[0.98] active:border-b-0 active:translate-y-4 active:bg-green-400 active:text-blue-500 active:duration-100 \
-              disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Signing up…' : 'Sign Up'}
-            </button>
+                  type="submit"
+                  disabled={loading || remaining > 0}
+                  onClick={playButtonSound}
+                  className="block items-center mt-6 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all \
+                  hover:bg-green-400 hover:border-b-6 hover:translate-y-2 hover:duration-300 hover:delay-150 hover:drop-shadow-green-500 hover:drop-shadow-lg/30 \
+                  active:scale-[0.98] active:border-b-0 active:translate-y-4 active:bg-green-400 active:text-blue-500 active:duration-100 \
+                  disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                 
+                {loading
+                  ? 'Signing up…'
+                  : isLimited && remaining > 0
+                    ? `Wait ${formatCountdown(remaining)}`
+                    : 'Sign Up'}
+                </button>
       </form>
 
       {/* Toggle Link */}

@@ -1,7 +1,7 @@
 
-import { getToken,fetchWithAuth,SessionExpiredError, ensureFreshToken } from "./fetch";
+import { fetchWithAuth,SessionExpiredError} from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "/api"
 export interface PersonalRequest {
   id: number;
   full_name: string;
@@ -40,13 +40,12 @@ export interface PersonalResponse {
 }
 
 export async function savePersonalAccount(data: PersonalRequest): Promise<PersonalResponse> {
-  const token = await  ensureFreshToken();
   const res = await fetchWithAuth(`${BASE_URL}/PersonalAccount`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${ token || ""}`,
     },
+    credentials: "include",
     body: JSON.stringify(data),
   });
 if (res.status === 401) {
@@ -61,7 +60,6 @@ export async function getPersonalAccount(
   account_type: string,
   user_id: number
 ): Promise<PersonalResponse> {
-  const token = getToken()
   const params = new URLSearchParams({
     gmail,
     account_type,
@@ -72,8 +70,9 @@ export async function getPersonalAccount(
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-       "Authorization": `Bearer ${token}`
     },
+      credentials: "include",
+
   });
 
   if (!res.ok) throw new Error("Failed to fetch personal info");

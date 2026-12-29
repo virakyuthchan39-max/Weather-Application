@@ -61,7 +61,7 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                   alt="User profile"
                   className={`w-24 h-24  ${isZoomed ? "scale-700 relative z-30 top-50 max-[500px]:scale-600 max-[400px]:scale-500" : "scale-100 relative z-0"} cursor-pointer duration-400
                    transition-all ease-in-out rounded-full object-contain border-4
-                   border-cyan-400 drop-shadow-cyan-500 shadow-lg/70 mb-3`}
+                   border-cyan-400 shadow-cyan-500 shadow-lg/70 mb-3`}
                 />
                 <p className="text-md opacity-90 mb-4">{user.user_name}</p>
                 <p className="text-md opacity-90 mb-5 flex">{user.account_type}
@@ -82,7 +82,13 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                 </p>
               </div>
     
-              <div className={`rounded-xl p-4 mb-4 ${isDarkMode ? "bg-gray-200" : "bg-gray-800"}`}>
+              {user.user_name === "Unknown" || !user.user_name || (user.bio === "" && user.region === "")  ? 
+              <div className="text-center text-xl text-gray-500 italic mb-50 relative top-15">
+                <p>This user's account has been deleted.</p>
+                <p className="text-lg mt-2">You can still view their past messages.</p>
+              </div>
+              :
+               <div className={`rounded-xl p-4 mb-4 ${isDarkMode ? "bg-gray-200" : "bg-gray-800"}`}>
                       <div className="mb-3">
                           <span className="text-sm font-bold opacity-70">User ID</span>
                           <p className="text-lg">#{user.user_id}</p>
@@ -128,8 +134,11 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                 </div>
     
               </div>
+              
+
+              }
              
-             <div className="flex text-nowrap justify-center gap-10 mt-6">
+             {user.user_name.toLowerCase() !== "unknown" ||  (user.bio === "" && user.region === "") && <div className="flex text-nowrap justify-center gap-10 mt-6">
                 {chatType === "public" && (
                   user.is_add ? (
                     <button
@@ -151,9 +160,8 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                     </button>
                   )
                 )}
-              </div>
-            </div>
-          
+              </div>}
+            </div>          
           </div>
           )
 }

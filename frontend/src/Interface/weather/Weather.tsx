@@ -14,7 +14,7 @@ import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorite
 import FetchSimilarCity, {SimilarSchemes} from '../../Effect_Service/Api/service/similar_city_fetch.tsx';
 
 // logout called
-import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook,  clearToken, ensureFreshToken } from '../../Effect_Service/Api/service/fetch.tsx';
+import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook, ensureFreshToken } from '../../Effect_Service/Api/service/fetch.tsx';
 import { ChatSocketProvider } from './chatSocketProvider.tsx';
 import { deleteAccount } from '../../Effect_Service/Api/service/fetch.tsx';
 import { deleteGoogleAccount } from '../../Effect_Service/Api/ThirdParty/google_fetch.tsx';
@@ -280,9 +280,13 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         setMile(false);
       }
     }
+    const [isEffectActive,setIsEffectActive] = useState<boolean>(false)
     const handleEffectClick = async () => {
+    if (isEffectActive) return 
+    setIsEffectActive(true)
     const nextEffectOn = !isEffectOn;
     setEffectOn(nextEffectOn);
+
 
     if (nextEffectOn) {
       setSoundEffectsEnabled(true);
@@ -307,25 +311,43 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         utc: user.utc,
         created_at: user.created_at,
         effect_on: nextEffectOn,   
-        darkmode: isDarkMode,     
+        darkmode: isDarkMode === true,     
       });
       setEffectOn(res.user_info.effect_on);
-      setIsDarkMode(res.user_info.darkmode);
+
 
     } catch (err) {
       console.log("Failed to save personal effect on", err);
       setEffectOn(!nextEffectOn);  
-    }
+      setIsEffectActive(false)
+    } finally {
+    // ✅ ៦. បើក Button វិញជានិច្ច
+    setIsEffectActive(false);
+  }
   };
-  useEffect(() => {
-    setSoundEffectsEnabled(isEffectOn);
-    if (!isEffectOn) {
-      stopCurrentSfx();
-      stopWeatherSound();
-    }
-  }, [isEffectOn]);
+ useEffect(() => {
+  console.log(isDeleting);
 
-   const handleModeClick = async () => {
+  if (logouting) {
+    setEffectOn(true);
+    setSoundEffectsEnabled(true);   
+    return;
+  }
+  if (isDeleting) {
+    setEffectOn(true);
+    setSoundEffectsEnabled(true);   
+    return;
+  }
+  setSoundEffectsEnabled(isEffectOn);
+  if (!isEffectOn) {
+    stopCurrentSfx();
+    stopWeatherSound();
+  }
+}, [isEffectOn, isDeleting, logouting]);
+  const [isDarkmodeSaving, setIsDarkmodeSaving] = useState<boolean>(false)
+  const handleModeClick = async () => {
+    if (isDarkmodeSaving) return
+    setIsDarkmodeSaving(true)
   const nextDarkMode = !isDarkMode;
   setIsDarkMode(nextDarkMode);
 
@@ -347,15 +369,17 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       country_code: user.country_code,
       utc: user.utc,
       created_at: user.created_at,
-      effect_on: isEffectOn,     // ✅ រក្សា effect_on ដដែល (មិនប្តូរ)
+      effect_on: isEffectOn === true,     // ✅ រក្សា effect_on ដដែល (មិនប្តូរ)
       darkmode: nextDarkMode,    // ✅ ប្តូរតែ darkmode
     });
     setEffectOn(res.user_info.effect_on);
-    setIsDarkMode(res.user_info.darkmode);
       
   } catch (err) {
     console.log("Failed to save personal mode", err);
-    setIsDarkMode(!nextDarkMode);  // ត្រឡប់តែ darkmode វិញ
+    setIsDarkMode(!nextDarkMode);  
+    setIsDarkmodeSaving(false)
+  }finally{
+      setIsDarkmodeSaving(false)
   }
 };
     const handleHourClick = () =>{
@@ -453,7 +477,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       }
 
       // បើជោគជ័យ -> លុប Token និងបិទ Modal
-      clearToken();
       setLogouting(false)
       setShowLogoutModal(false);
       if (onLogout) {
@@ -461,8 +484,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       }
     } catch (err) {
       console.error("Logout failed:", err);
-      // ទោះបី API Error ក៏ដោយ ក៏ត្រូវលុប Token ក្នុងម៉ាស៊ីនអ្នកប្រើចោលដែរ
-      clearToken();
       setLogouting(false)
       setShowLogoutModal(false);
       if (onLogout) {
@@ -892,7 +913,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
         await deleteAccount({ gmail: email, account_type: "Regular" });
       }
 
-      clearToken();
       clearUserInfo();
       localStorage.removeItem("weather_user");
       localStorage.removeItem("user_notification");
@@ -962,7 +982,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
 
     ${isDeleting ? "anim-fade-page" : ""}`}>
       <Background climate={weather?.weather.climate || "clear_sky"} daytime={daytime} isEffectOn={isEffectOn} />
-       <div className={`fixed inset-0   ${!isDarkMode ? "bg-black/15":"bg-white/20"}`} />
+       <div className={`fixed inset-0   ${!isDarkMode ? "bg-black/40":"bg-white/40"}`} />
          <TextWeather
                   isMuteNotif={isMuteNotif}
                   handleFormSubmit={handleFormSubmit}
@@ -1002,8 +1022,10 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
          />   
       
          <SideBarElement
+              isDarkmodeSaving={isDarkmodeSaving}
               open={open}
               isMeter={isMeter}
+              isEffectActive={isEffectActive}
               isKm={isKm}
               isMile={isMile}
               isWindySecond={isWindySecond}
@@ -1132,6 +1154,7 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
       currentUserName={user.full_name || user.username || "User"}
       onAuthError={() => {
   }}
+      
       >
         <ChatRoom
         error={error}

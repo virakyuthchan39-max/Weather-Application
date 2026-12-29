@@ -1,4 +1,4 @@
-from fastapi import (APIRouter, Depends, status, HTTPException)
+from fastapi import (APIRouter, Depends, status, HTTPException,Request,Response)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
@@ -14,11 +14,11 @@ from Database.model_application import (
 
 from Database.database import get_session
 
-from fastapi.security import HTTPAuthorizationCredentials
+
 from Security.Encryption.refresh_token import (
     decode_token,
     blacklist_token,
-    bearer_scheme,
+    get_token_from_cookie
 )
 
 router = APIRouter()
@@ -45,23 +45,17 @@ class DeleteSchemaResponse(BaseModel):
 @router.delete("/deleteAccount", status_code=status.HTTP_200_OK, response_model=DeleteSchemaResponse)
 async def Delete_User(
     userAccount: DeleteUserRequest,
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
+    request: Request,
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
-    if credentials is None or not credentials.credentials:
-        raise HTTPException(
-            detail="Not authenticated.",
-            status_code=status.HTTP_401_UNAUTHORIZED,
-        )
-    token = credentials.credentials
-
-    try:
-        await decode_token(token, expected_type="access")
-    except HTTPException:
-        raise
-
+    token = await get_token_from_cookie(request)  
+    await decode_token(token, expected_type="access") 
     await blacklist_token(token)
-
+    
+    
+    
+    
     acc_norm = (userAccount.account_type or "").strip().lower()
 
     # 1. Fetch UserSignIn

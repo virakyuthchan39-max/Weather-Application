@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Request,Response
 from datetime import datetime, timezone
 from pydantic import BaseModel, EmailStr
 from sqlmodel import select
@@ -15,13 +15,16 @@ from Security.Encryption.refresh_token import create_refresh_token
 
 from dotenv import load_dotenv
 from pathlib import Path
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
 
 root_dir = Path(__file__).resolve().parents[3]
 env_path = root_dir / "DevOp" / ".env.api"
 
 load_dotenv(dotenv_path=env_path)
 router = APIRouter(prefix="/auth/github", tags=["Github Authentication"])
-
+SECURE_COOKIE = os.getenv("SECURE_COOKIE", "false").lower() == "true"
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
 
@@ -71,7 +74,8 @@ async def exchange_code_for_token(code: str) -> str:
 
 
 @router.post("/github_signin", response_model=GithubSchemaResponse)
-async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
+@limiter.limit("5/hour")
+async def Github_auth(response:Response,request: Request,payload: GithubTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
     try:
         access_token = await exchange_code_for_token(payload.token)
         async with httpx.AsyncClient() as client:
@@ -191,6 +195,24 @@ async def Github_auth(payload: GithubTokenRequest, db: Annotated[AsyncSession, D
                     }
         token = create_access_token(dicts)
         refresh_token = create_refresh_token(dicts) 
+        response.set_cookie(
+                        key="access_token",
+                        value=token,
+                        httponly=True,
+                        secure=SECURE_COOKIE,          # ត្រូវការ HTTPS
+                        samesite="strict",    # ការពារ CSRF
+                        max_age=15 * 60,      # ១៥ នាទី
+                        path="/",
+                    )
+        response.set_cookie(
+                        key="refresh_token",
+                        value=refresh_token,
+                        httponly=True,
+                        secure=SECURE_COOKIE,
+                        samesite="strict",
+                        max_age=7 * 24 * 3600,  
+                        path="/",
+                    )        
         return GithubSchemaResponse(
             detail="Github user sign in successfully! ✅",
             access_token= token,

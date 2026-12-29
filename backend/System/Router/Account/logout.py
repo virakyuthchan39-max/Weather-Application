@@ -1,21 +1,21 @@
-from fastapi import (APIRouter, Depends, status, HTTPException)
+from fastapi import (APIRouter, Depends, status, HTTPException,Request,Response)
 from pydantic import BaseModel, Field, EmailStr
 from typing import Annotated
 from datetime import datetime, timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel import select
+from sqlmodel import select,func
 from Database.model_account import (UserLogout, UserSignIn,UserLogin)
 from Database.model_application import ChatAddedUser
 from Database.database import get_session
 
-# from Security.Encryption.hash import verify_password
-from fastapi.security import HTTPAuthorizationCredentials
 from Security.Encryption.refresh_token import (
     get_current_user,
+    get_current_user_from_cookie,
     decode_token,
+    get_token_from_cookie,
     blacklist_token,
-    bearer_scheme,
+    
 )
 router = APIRouter()
 
@@ -37,25 +37,18 @@ class LogoutSchemaResponse(BaseModel):
 
 @router.post("/logoutAccount", status_code=status.HTTP_200_OK, response_model=LogoutSchemaResponse)
 async def Logout_User(
+    request:Request,
+    response: Response,
     userAccount: LogoutUserRequest,
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
-    # ១. ទាញ token ពី header
-    if credentials is None or not credentials.credentials:
-        raise HTTPException(
-            detail="Not authenticated.",
-            status_code=status.HTTP_401_UNAUTHORIZED,
-        )
-    token = credentials.credentials  
-    try:
-        await decode_token(token, expected_type="access")
-    except HTTPException:
-        raise
 
-    # ៣. ដាក់ token ចូល Redis blacklist
-    await blacklist_token(token)
-
+    token = await get_token_from_cookie(request)
+    await decode_token(token, expected_type="access")
+    await blacklist_token(token)             
+    
+    
+    
     # ៤. DB update (ដូចដើម)
     query = await db.scalars(select(UserSignIn).where(UserSignIn.gmail == userAccount.gmail))
     final_query = query.first()
@@ -103,7 +96,7 @@ async def Logout_User(
   
     await db.commit()
     await db.refresh(target_user)
-    remove_is_active = (await db.scalars(select(ChatAddedUser).where((ChatAddedUser.gmail == target_user.gmail) & (ChatAddedUser.account_type == target_user.account_type.title())))).first()
+    remove_is_active = (await db.scalars(select(ChatAddedUser).where((ChatAddedUser.gmail == target_user.gmail) & (func.lower(ChatAddedUser.account_type) == target_user.account_type.lower())))).first()
     if remove_is_active:
         remove_is_active.is_active = False
         db.add(remove_is_active)

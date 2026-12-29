@@ -1,9 +1,8 @@
 # websocket.py
 from sqlalchemy import func
-from fastapi import APIRouter,status,Depends,HTTPException
+from fastapi import APIRouter,status
 from fastapi.websockets import WebSocket, WebSocketDisconnect
 from sqlmodel.ext.asyncio.session import AsyncSession
-from fastapi.security import HTTPAuthorizationCredentials,HTTPBearer
 from sqlmodel import select
 import json 
 from Router.OpenWeather.chat_user import is_blocked_between  
@@ -17,10 +16,11 @@ from Database.model_application import (
     )
 from Database.database import AsyncSessionLocal   
 from .connection_manager import ConnectionManager, _make_payload
+from Memory.localStorage import is_chat_rate_limited
 
 manager = ConnectionManager()
 router = APIRouter()
-security = HTTPBearer()
+
 
 async def _save_message(db: AsyncSession, data: dict):
     msg = ChatMessage(
@@ -130,7 +130,7 @@ async def _register_online(db, user_id, user_name, gmail="", account_type="Regul
             )
         )).first()
 
-        now = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+        now = datetime.now(timezone.utc).isoformat()
 
         if not online:
             db.add(ChatOnlineUser(
@@ -177,7 +177,7 @@ async def _unregister_online(db, gmail, user_id, account_type):
     )).first()
     if online:
         online.is_online = False
-        online.last_seen = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
+        online.last_seen =datetime.now(timezone.utc).isoformat()
         db.add(online)
 
     await db.commit()
@@ -230,7 +230,7 @@ async def websocket_endpoint(
     user_id: str,
     user_name: str = "Unknown",
     account_type: str = "Regular",
-    gmail: str = "",
+    gmail: str = ""
 ):
 
     await websocket.accept()
@@ -284,6 +284,8 @@ async def websocket_endpoint(
                     print(f"[ws] invalid auth message: {e}")
                     await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
                     return
+                
+
                 data = json.loads(raw)
                 
                 payload = _make_payload(
@@ -301,7 +303,13 @@ async def websocket_endpoint(
                     offset=sender_offset,
                     utc=sender_utc,
                 )
-                
+                if await is_chat_rate_limited(user_id, account_type):
+                        await websocket.send_json({
+                            "type": "error",
+                            "code": 429,
+                            "detail": "You're sending too fast. Please wait a moment!",
+                        })
+                        continue  
                 msg_id = await _save_message(db, payload)
                 if msg_id is None:
                     await websocket.send_json(_make_payload(

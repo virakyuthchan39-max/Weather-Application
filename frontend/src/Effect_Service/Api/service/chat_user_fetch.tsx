@@ -1,6 +1,6 @@
-import { ensureFreshToken, fetchWithAuth,SessionExpiredError} from "./fetch";
+import { fetchWithAuth,SessionExpiredError} from "./fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+const BASE_URL = "/api"
 
 export interface ChatUser {
   user_id: string;
@@ -21,13 +21,13 @@ export interface ChatUser {
 
 }
 
-const token =  await  ensureFreshToken();
 
 // Get list of users you have chatted with (or all online users)
 export async function fetchChatUsers(userId: string,gmail:string,account_type:string): Promise<ChatUser[]> {
   const res = await fetchWithAuth(`${BASE_URL}/chat/users?user_id=${userId}&gmail=${gmail}&account_type=${account_type}`, {
     method: "GET",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+    headers: { "Content-Type": "application/json"},
+    credentials: "include",
   });
   if (!res.ok) throw new Error("Failed to fetch chat users");
   
@@ -82,8 +82,8 @@ export async function searchChatFriends(
       method: "GET",
       headers: { 
         "Content-Type": "application/json",
-         "Authorization": `Bearer ${token}`
        },
+      credentials: "include",
     }
   );
   if (!res.ok) throw new Error("Failed to search friends");
@@ -93,7 +93,8 @@ export async function searchChatFriends(
 export async function clearPrivateHistory(userId: string, targetId: string,account_type_a:string,account_type_b:string) {
   const res = await fetchWithAuth(`${BASE_URL}/chat/clear_history`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+    headers: { "Content-Type": "application/json"},
+    credentials: "include",
     body: JSON.stringify({ user_id: userId, target_id: targetId,account_type_a:account_type_a,account_type_b:account_type_b }),
   });
   if (!res.ok) throw new Error("Failed to clear history");
@@ -103,7 +104,8 @@ export async function clearPrivateHistory(userId: string, targetId: string,accou
 export async function deletePrivateChat(userId: string, targetId: string,account_type_a:string,account_type_b:string) {
   const res = await fetchWithAuth(`${BASE_URL}/chat/delete_private`, {
     method: "DELETE",
-    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
+    headers: { "Content-Type": "application/json"},
+    credentials: "include",
     body: JSON.stringify({ user_id: userId, target_id: targetId,account_type_a:account_type_a,account_type_b:account_type_b}),
   });
   if (res.status === 401) {
@@ -129,14 +131,13 @@ export async function BlockUserChat(
   is_block: boolean,
   account_type_a?: string,
 ): Promise<BlockUserResponse> {
-  const token = ensureFreshToken();
   const res = await fetchWithAuth(
     `${BASE_URL}/chat/block_user?user_a=${encodeURIComponent(user_a)}&gmail_b=${encodeURIComponent(gmail_b)}&gmail_a=${encodeURIComponent(gmail_a)}&target_id=${encodeURIComponent(target_id)}&account_type_a=${encodeURIComponent(account_type_a || "")}&account_type_b=${encodeURIComponent(account_type_b)}&is_block=${is_block}`,
     {
       method: "PATCH",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
       },
     }
   );
@@ -148,7 +149,8 @@ export async function BlockUserChat(
 export async function addChatUser(userId: string, targetId: string,account_type_a:string,account_type_b:string): Promise<void> {
   const res = await fetchWithAuth(`${BASE_URL}/chat/add`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
+    headers: { "Content-Type": "application/json"},
+    credentials: "include",
     body: JSON.stringify({ user_id: userId, target_id: targetId.toString(),owner_account_type:account_type_a,friend_account_type:account_type_b}),
   });
   if (!res.ok) throw new Error("Failed to add user");
@@ -159,6 +161,8 @@ export interface EachUserOnline {
   gmail: string;
   account_type: string;
   is_online: boolean;
+  last_seen: string;
+  create_at_iso: string;
 }
 
 export interface UserOnline {
@@ -201,38 +205,43 @@ export async function toggleOnline(
 }
 
 export async function fetchPrivateHistory(
-  userA: string,
-  userB: string,
-  account_type_a:string,
+  user_a: string,
+  user_b: string,
+  account_type_a: string,
   account_type_b: string,
-  gmail_a:string,
-  gmail_b:string,
-  readerId: string, 
-  readerAccountType:string
-): Promise<any[]> {
-  const res = await fetchWithAuth(
-    `${BASE_URL}/chat/history?user_a=${encodeURIComponent(userA)}&user_b=${encodeURIComponent(userB)}&account_type_a=${encodeURIComponent(account_type_a)}&account_type_b=${encodeURIComponent(account_type_b)}&gmail_a=${encodeURIComponent(gmail_a)}&gmail_b=${encodeURIComponent(gmail_b)}&reader_id=${readerId}&reader_account_type=${encodeURIComponent(readerAccountType)}`,
-    {
-      method: "GET",
-     headers: {
-        "Content-Type": "application/json",
-         "Authorization": `Bearer ${token}`,
-        ...(account_type_a ? { "X-Account-Type": account_type_a } : {"X-Account-Type": account_type_b}),
-        ...(gmail_a ? { "X-Gmail": gmail_a } : {"X-Gmail":gmail_b}),
-      },
-    }
-  );
-  if (!res.ok) throw new Error("Failed to fetch history");
+  gmail_a: string,
+  gmail_b: string,
+  reader_id: string,
+  reader_account_type: string,
+  opts?: { limit?: number; offset?: number }
+) {
+  const limit  = opts?.limit  ?? 30;
+  const offset = opts?.offset ?? 0;
+  const params = new URLSearchParams({
+    user_a, user_b, gmail_a, gmail_b,
+    account_type_a, account_type_b,
+    reader_id, reader_account_type,
+    limit: String(limit),
+    offset: String(offset),
+  });
+  const res = await fetchWithAuth(`${BASE_URL}/chat/history?${params}`, { headers: {"Content-Type":"application/json"},credentials:"include"});
   return res.json();
 }
 
-// Fetch public chat history
-export async function fetchPublicHistory(reader_id:string,reader_account_type:string): Promise<any[]> {
-  const res = await fetchWithAuth(`${BASE_URL}/chat/public_history?reader_id=${encodeURIComponent(reader_id)}&reader_account_type=${encodeURIComponent(reader_account_type)}`, {
-    method: "GET",
-    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
+export async function fetchPublicHistory(
+  read_id: string,
+  account_type: string,
+  opts?: { limit?: number; offset?: number }
+) {
+  const limit  = opts?.limit  ?? 30;
+  const offset = opts?.offset ?? 0;
+  const params = new URLSearchParams({
+    reader_id: read_id,
+    reader_account_type: account_type,
+    limit: String(limit),
+    offset: String(offset),
   });
-  if (!res.ok) throw new Error("Failed to fetch public history");
+  const res = await fetchWithAuth(`${BASE_URL}/chat/public_history?${params}`,{ headers: {"Content-Type":"application/json"},credentials:"include"});
   return res.json();
 }
 
@@ -271,13 +280,17 @@ export interface ChatUserInfo {
   offset: number;
   utc: string;
 }
-export async function fetchChatUserInfo(userId: string,user_account_type:string,gmail:string,account_type:string): Promise<ChatUserInfo> {
+export async function fetchChatUserInfo(userId: string,sender_id:string,user_account_type:string,gmail:string,account_type:string): Promise<ChatUserInfo> {
 
-  const res = await fetchWithAuth(`${BASE_URL}/chat/user_info?user_id=${encodeURIComponent(userId)}&user_account_type=${encodeURIComponent(user_account_type)}&account_type=${encodeURIComponent(account_type)}&gmail=${encodeURIComponent(gmail)}`, {
+  const res = await fetchWithAuth(`${BASE_URL}/chat/user_info?user_id=${encodeURIComponent(userId)}&sender_id=${encodeURIComponent(sender_id)}&user_account_type=${encodeURIComponent(user_account_type)}&account_type=${encodeURIComponent(account_type)}&gmail=${encodeURIComponent(gmail)}`, {
     method: "GET",
-    headers: { "Content-Type": "application/json" , "Authorization": `Bearer ${token}`},
+    headers: { "Content-Type": "application/json" },
+     credentials: "include",
   });
-  if (!res.ok) throw new Error("Failed to fetch user info");
+  if(res.status === 401) {throw new SessionExpiredError()}
+  if (!res.ok) {
+    throw new Error("Failed to fetch user info")};
+
   return res.json();
 }
 

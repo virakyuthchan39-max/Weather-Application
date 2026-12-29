@@ -1,6 +1,6 @@
-import { fetchWithAuth,getToken } from "../service/fetch";
+import { fetchWithAuth } from "../service/fetch";
 
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com";
+const BASE_URL = "/api";
 const FACEBOOK_APP_ID = "1435360588551170";
 const FB_SDK_VERSION = "v26.0";
 
@@ -114,13 +114,12 @@ export interface DeleteUserRequest {
 }
 
 export async function deleteFacebookAccount(data: DeleteUserRequest): Promise<any> {
-  const accessToken = getToken();
   const res = await fetchWithAuth(`${BASE_URL}/delete_facebook`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
+    credentials: "include",
     body: JSON.stringify(data),
   });
 

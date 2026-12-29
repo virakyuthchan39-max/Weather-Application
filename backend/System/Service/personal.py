@@ -1,22 +1,13 @@
-from fastapi import (APIRouter, Depends, status, HTTPException)
+from fastapi import (APIRouter, Depends, status, HTTPException,Response,Request)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone,timedelta
 import httpx
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select,func
-from Database.model_account import ( UserSignIn,UserLogin)
 from Database.model_application import (PersonalInfo)
 from Database.database import get_session
-
-from fastapi.security import HTTPAuthorizationCredentials
-from Security.Encryption.token import create_access_token
-from Security.Encryption.refresh_token import (
-    get_current_user,
-    blacklist_token,
-    decode_token,
-    bearer_scheme,
-)
+from Router.OpenWeather.chat_user import verify_token
 from .favorite_list import verify_user
 router = APIRouter()
 
@@ -54,21 +45,13 @@ class PersonalSchemaResponse(BaseModel):
 
 @router.post("/PersonalAccount", status_code=status.HTTP_200_OK, response_model=PersonalSchemaResponse)
 async def Personal_User(
+    request: Request,
+    response: Response,
     userAccount: PersonalRequest,
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
-    # ១. ទាញ token ពី header
-    if credentials is None or not credentials.credentials:
-        raise HTTPException(
-            detail="Not authenticated.",
-            status_code=status.HTTP_401_UNAUTHORIZED,
-        )
-    token = credentials.credentials           
-    try:
-        await decode_token(token, expected_type="access")
-    except HTTPException:
-        raise
+    await verify_token(request)
+
     profile_url = (userAccount.profile or "").strip()
     profile_ok = False
 
@@ -144,25 +127,14 @@ async def Personal_User(
 
 @router.get("/PersonalInfo", status_code=status.HTTP_200_OK, response_model=PersonalSchemaResponse)
 async def Get_Personal_User(
+    request: Request,
+    response: Response,
     gmail: str,
     account_type: str,
     user_id: int,
-    credentials: Annotated[HTTPAuthorizationCredentials,Depends(bearer_scheme)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
-    if credentials is None or not credentials.credentials:
-                raise HTTPException(
-                    detail="Not authenticated.",
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                )
-    token = credentials.credentials  
-    try:
-        await decode_token(token, expected_type="access")
-    except HTTPException:
-        raise
-
-    # ៣. ដាក់ token ចូល Redis blacklist
-    await blacklist_token(token)    
+    await verify_token(request)
     
     final_query = await verify_user(db, user_id, gmail, account_type)
     

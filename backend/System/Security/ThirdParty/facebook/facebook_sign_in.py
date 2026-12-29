@@ -5,7 +5,7 @@ from typing import Annotated
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Request,Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select,func
@@ -15,6 +15,9 @@ from Database.model_account import FacebookSignIn
 from Database.model_application import ChatAddedUser, PersonalInfo, PersonalSong
 from Security.Encryption.refresh_token import create_refresh_token
 from Security.Encryption.token import create_access_token
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
 
 root_dir = Path(__file__).resolve().parents[3]
 env_path = root_dir / "DevOp" / ".env.api"
@@ -24,7 +27,7 @@ router = APIRouter(prefix="/auth/Facebook", tags=["Facebook Authentication"])
 
 FACEBOOK_CLIENT_ID = os.getenv("FACEBOOK_CLIENT_ID", "")
 FACEBOOK_CLIENT_SECRET = os.getenv("FACEBOOK_CLIENT_SECRET", "")
-
+SECURE_COOKIE = os.getenv("SECURE_COOKIE", "false").lower() == "true"
 
 
 class FacebookTokenRequest(BaseModel):
@@ -52,7 +55,10 @@ class FacebookSchemaResponse(BaseModel):
 
 
 @router.post("/Facebook_signin", response_model=FacebookSchemaResponse)
+@limiter.limit("5/hour")
 async def Facebook_auth(
+    request: Request,
+    response: Response,
     payload: FacebookTokenRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
@@ -60,15 +66,15 @@ async def Facebook_auth(
          
         async with httpx.AsyncClient() as client:
             graph_url = f"https://graph.facebook.com/v26.0/me?fields=id,name,email,picture&access_token={payload.token}"
-            response = await client.get(graph_url)
+            responses = await client.get(graph_url)
             
-            if response.status_code != status.HTTP_200_OK:
+            if responses.status_code != status.HTTP_200_OK:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Invalid or expired Facebook access token."
                 )
             
-            fb_data = response.json()
+            fb_data = responses.json()
             email = fb_data.get("id")
             name = fb_data.get("name","Facebook_User")
             profile = fb_data["picture"]["data"].get("url","")
@@ -186,7 +192,24 @@ async def Facebook_auth(
         }
         access_token = create_access_token(token_payload)
         refresh_token = create_refresh_token(token_payload)
-
+        response.set_cookie(
+                key="access_token",
+                value=access_token,
+                httponly=True,
+                secure=SECURE_COOKIE,         
+                samesite="strict",    # ការពារ CSRF
+                max_age=15 * 60,      # ១៥ នាទី
+                path="/",
+            )
+        response.set_cookie(
+                key="refresh_token",
+                value=refresh_token,
+                httponly=True,
+                secure=SECURE_COOKIE,
+                samesite="strict",
+                max_age=7 * 24 * 3600,  
+                path="/",
+            )
         return FacebookSchemaResponse(
             detail="Facebook user sign in successfully! ✅",
             access_token=access_token,

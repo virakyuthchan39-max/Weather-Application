@@ -11,7 +11,7 @@ import ForgotPassword from './forgetPassword';
 import Login from './login';
 import "./account.css";
  
-import { getRefreshToken, getToken } from '../../Effect_Service/Api/service/fetch.tsx';
+
 import { UserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
 // import the data streaming
 import DataStreaming from '../../Effect_Service/Api/service/data_streaming';
@@ -23,8 +23,8 @@ type AuthView = 'welcome' | 'signup' | 'login' | 'streaming' | "forgot";
 
 // បន្ថែម Prop ថ្មី
 interface AccountProps {
-  onLoginSuccess: (user: UserInfo,token:string,refresh_token:string) => void;
-  onRegisterSuccess:(user: UserInfo,token:string,refresh_token:string) => void;
+  onLoginSuccess: (user: UserInfo) => void;
+  onRegisterSuccess:(user: UserInfo) => void;
 }
 
 const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}) => {
@@ -54,19 +54,15 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
     // 1.5s fade → swap view
     setPageFade('anim-fade-page');
     window.setTimeout(() => {
-      const token = getToken()
-      const refresh_token = getRefreshToken()
-      if (!token || !refresh_token) return null
       setHideAll(true); 
-      onLoginSuccess(user,token,refresh_token);
-      onRegisterSuccess(user,token,refresh_token)
+      onLoginSuccess(user);
+      onRegisterSuccess(user)
       
       setPageFade('');
       setRedirecting(false);
     }, 1500);
   }, [redirecting, username, onLoginSuccess,onRegisterSuccess]);
-
-
+  
   const hasRouted = useRef(false);
   const [githubCode, setGithubCode] = useState<string | null>(null);
 
@@ -295,9 +291,9 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
               <p className="mb-8 text-lg px-2 leading-relaxed text-white/90">
                 Here, this is a self-project to practice real-world development (Frontend + Backend).
                 Create your account, or if you already have a Google account or email, click
-                <span className="font-semibold text-green-400 animate-pulse transition-all duration-200 italic"> "Continue to Sign Up"</span>.
+                <button onClick = {() => transitionTo("signup")} type = "button" className="font-semibold cursor-pointer text-green-400 animate-pulse transition-all duration-200 italic"> "Continue to Sign Up"</button>.
                 Otherwise, click
-                <span className="font-semibold text-red-400 animate-pulse transition-all duration-200 italic"> "Continue to Login"</span>.
+                <button onClick ={() => transitionTo("login")} type = "button" className="font-semibold cursor-pointer text-red-400 animate-pulse transition-all duration-200 italic"> "Continue to Login"</button>.
               </p>
 
               <div className="flex text-nowrap flex-col gap-8 sm:flex-row items-center">

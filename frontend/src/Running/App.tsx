@@ -1,6 +1,6 @@
 import React, { useState ,lazy,Suspense,useEffect} from 'react';
 import "leaflet/dist/leaflet.css";
-import { saveToken, saveUserInfo ,clearUserInfo,clearToken, saveRefreshToken} from '../Effect_Service/Api/service/fetch';
+import {  saveUserInfo ,clearUserInfo} from '../Effect_Service/Api/service/fetch';
 const Weather = lazy(() => import('../Interface/weather/Weather.tsx'));
 import Account from '../Interface/welcome/account.tsx';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
@@ -41,11 +41,9 @@ export const App: React.FC = () => {
     }, []);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const handleLoginSuccess = async (userData: any,token:string,refresh_token:string) => {
+  const handleLoginSuccess = async (userData: any) => {
     localStorage.setItem("weather_user", JSON.stringify(userData));
     setUser(userData);
-    saveToken(token);
-    saveRefreshToken(refresh_token);
     saveUserInfo(userData);
     await mergePersonalInfo(userData);
 
@@ -69,11 +67,10 @@ export const App: React.FC = () => {
     }
 
   };
-    const handleRegisterSuccess = async (userData: any,token:string,refresh_token:string) => {
+    const handleRegisterSuccess = async (userData: any) => {
     localStorage.setItem("weather_user", JSON.stringify(userData));
     setUser(userData);
-    saveToken(token);
-    saveRefreshToken(refresh_token)
+
     saveUserInfo(userData);
     await mergePersonalInfo(userData);
 
@@ -100,7 +97,6 @@ export const App: React.FC = () => {
         localStorage.removeItem("weather_user"); 
         setUser(null);
         setIsLoggingOut(false);
-        clearToken();
         clearUserInfo();
       }, 1000); 
     };
@@ -188,18 +184,18 @@ export const App: React.FC = () => {
     const timer = setTimeout(() => setIsLoading(false), 5000);   // ✅ 5s fallback
     return () => clearTimeout(timer);
   }, []);
+
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-black">
       {/* បង្ហាញ Loading Screen ដំបូងបង្អស់ */}
       {isLoading && (
         <LoadingScreen isDataLoaded={isDataLoaded} onComplete={() => setIsLoading(false)} />
       )}
-
+      
       {/* ពេល Loading ចប់ ទើបបង្ហាញ Content */}
       {!isLoading && (
         <div className={`w-full h-full transition-opacity duration-1000 ease-in-out ${isLoggingOut ? "opacity-0" : "opacity-100"}`}>
           
-          {/* ✅ 2. ប្រើ Suspense ដើម្បីបង្ហាញ Fallback ពេលកំពុងរង់ចាំ Download Component */}
           <Suspense>
             {user ? (
               <Weather 

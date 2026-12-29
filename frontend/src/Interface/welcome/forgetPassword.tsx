@@ -7,8 +7,6 @@ import {
   resetPassword,
   resendResetOtp,
   loginAccount,
-  saveRefreshToken,
-  saveToken,
   saveUserInfo,
   UserInfo
 } from '../../Effect_Service/Api/service/fetch.tsx';
@@ -93,8 +91,7 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({
 
     // Auto login
     const loginRes = await loginAccount({ gmail: email, password: newPassword });
-    saveToken(loginRes.access_token);
-    saveRefreshToken(loginRes.refresh_token);
+
     saveUserInfo(loginRes.user_info);
 
     // បន្តទៅ DataStreaming តាមរយៈ onResetSuccess
@@ -181,7 +178,7 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({
             type="submit"
             disabled={loading}
             onClick={playButtonSound}
-            className="block items-center mt-8 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all \
+            className="block cursor-pointer items-center mt-8 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all \
               hover:bg-green-400 hover:border-b-6 hover:translate-y-2 hover:duration-300 hover:delay-150 hover:drop-shadow-green-500 hover:drop-shadow-lg/30 \
               active:scale-[0.98] active:border-b-0 active:translate-y-4 active:bg-green-400 active:text-blue-500 active:duration-100 \
               disabled:opacity-60 disabled:cursor-not-allowed"
@@ -293,7 +290,7 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({
             type="button"
             onClick={handleResendOtp}
             disabled={resendCooldown > 0 || loading}
-            className="text-sm italic text-cyan-400 hover:text-blue-900 hover:underline transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="text-sm italic cursor-pointer text-cyan-400 hover:text-blue-900 hover:underline transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : "Resend OTP"}
           </button>
@@ -306,7 +303,7 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({
         <button
           type="button"
           onClick={handleSwitchToLogin}
-          className="font-bold italic text-cyan-400 hover:text-blue-900 hover:underline animate-[pulse_3s_linear_infinite]"
+          className="font-bold italic text-cyan-400 cursor-pointer hover:text-blue-900 hover:underline animate-[pulse_3s_linear_infinite]"
         >
           Continue to Login
         </button>
@@ -315,7 +312,7 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({
       <button
         type="button"
         onClick={handleToHome}
-        className="font-bold px-32 italic text-nowrap hover:text-blue-900 text-cyan-400 mt-4 hover:underline animate-[pulse_3s_linear_infinite] max-[500px]:px-32 max-[450px]:px-30 max-[400px]:px-20"
+        className="font-bold px-32 italic text-nowrap cursor-pointer hover:text-blue-900 text-cyan-400 mt-4 hover:underline animate-[pulse_3s_linear_infinite] max-[500px]:px-32 max-[450px]:px-30 max-[400px]:px-20"
       >
         Go to back home
       </button>

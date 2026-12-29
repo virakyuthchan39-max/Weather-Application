@@ -1,6 +1,6 @@
 import { Temperature } from "./open_weather";
-import { fetchWithAuth, getToken,SessionExpiredError } from "./fetch";
-const BASE_URL = "https://weather-application-backend-5fb0.onrender.com"
+import { fetchWithAuth,SessionExpiredError } from "./fetch";
+const BASE_URL = "/api"
 
 /* ---------- Types ---------- */
 
@@ -92,6 +92,7 @@ export async function getFavoriteList(
     const res = await fetch(`${BASE_URL}/favorite_list?${params.toString()}`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
+
     });
 
     const data = await res.json();
@@ -115,13 +116,12 @@ export async function deleteAllFavorites(
       email: payload.email,
       account_type: payload.account_type
     })
-    const token = getToken()
     const res = await fetchWithAuth(`${BASE_URL}/favorite_delete_all?${params}`, {
       method: "DELETE",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
       },
+        credentials: "include",
       body: JSON.stringify(payload),
     });
     if (res.status === 401) {
@@ -151,13 +151,13 @@ export async function deleteFavoriteById(
       email: payload.email,
       account_type: payload.account_type
     })
-    const token = getToken()
+      
     const res = await fetchWithAuth(`${BASE_URL}/favorite_delete/${fav_id}?${params}`, {
       method: "DELETE",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
       },
+      credentials: "include",
       body: JSON.stringify(payload),
     });
     if (res.status === 401) {

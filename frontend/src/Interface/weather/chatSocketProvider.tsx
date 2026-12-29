@@ -1,17 +1,17 @@
 // ChatSocketProvider.tsx
 import React, { createContext, useEffect, useRef, useState } from "react";
 import { createChatSocket, type ChatMessage } from "../../Effect_Service/Api/service/chat_fetch";
-import { SessionExpiredError } from "../../Effect_Service/Api/service/fetch";
+import { SessionExpiredError, refreshAccessToken } from "../../Effect_Service/Api/service/fetch";
 
 interface Ctx {
   connected: boolean;
   messages: ChatMessage[];
-  socketRef: React.RefObject<ReturnType<typeof createChatSocket> extends Promise<infer T> ? T | null : null>;
+  socketRef: React.RefObject<Awaited<ReturnType<typeof createChatSocket>> | null>;
   clearMessages: () => void;
+  chatError: string | null;
 }
 
 export const ChatSocketContext = createContext<Ctx | null>(null);
-
 export const ChatSocketProvider: React.FC<{
   isActive: boolean;
   currentUserId: string;
@@ -19,7 +19,7 @@ export const ChatSocketProvider: React.FC<{
   userAccountType: string;
   currentUserName: string;
   onIncoming?: (msg: ChatMessage) => void;
-  onAuthError?: () => void;   // ← បន្ថែម
+  onAuthError?: () => void;
   children?: React.ReactNode;
 }> = ({
   currentUserId,
@@ -34,6 +34,8 @@ export const ChatSocketProvider: React.FC<{
   const [connected, setConnected] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const socketRef = useRef<Awaited<ReturnType<typeof createChatSocket>> | null>(null);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const chatErrorTimerRef = useRef<number | null>(null);
   const onIncomingRef = useRef(onIncoming);
   onIncomingRef.current = onIncoming;
   const onAuthErrorRef = useRef(onAuthError);
@@ -41,22 +43,31 @@ export const ChatSocketProvider: React.FC<{
   const reconnectAttemptsRef = useRef(0);
   const MAX_RECONNECT_ATTEMPTS = 3;
   const isConnectingRef = useRef(false);
+
+  // ✅ ប្រើ useRef សម្រាប់ reconnectTimer និង connectRef
+  const reconnectTimerRef = useRef<number | null>(null);
+  const connectRef = useRef<(() => Promise<void>) | null>(null);
+
   useEffect(() => {
     if (!currentUserId) return;
+
     if (!isActive) {
+      reconnectAttemptsRef.current = 0;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
       socketRef.current?.close();
       socketRef.current = null;
       setConnected(false);
       return;
     }
-    
     let cancelled = false;
-    let reconnectTimer: number | null = null;
-
-    const connect = async () => {
+    async function connect() {
       if (cancelled) return;
-      if (isConnectingRef.current) return;   // ← ការពារ
-       isConnectingRef.current = true;
+      if (isConnectingRef.current) return;
+      isConnectingRef.current = true;
+
       try {
         const client = await createChatSocket(
           currentUserId,
@@ -70,56 +81,97 @@ export const ChatSocketProvider: React.FC<{
           (err) => console.error("[chat] socket error", err),
           () => {
             if (!cancelled) setConnected(false);
-          // ✅ ព្យាយាម reconnect ប្រសិនបើមិនទាន់លើស MAX
-          if (!cancelled && reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
-            reconnectAttemptsRef.current++;
-            reconnectTimer = window.setTimeout(() => {
-              if (!cancelled) connect();
-            }, 2000 * reconnectAttemptsRef.current);
-          }
+            if (!cancelled && reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
+              reconnectAttemptsRef.current++;
+              if (reconnectTimerRef.current) {
+                clearTimeout(reconnectTimerRef.current);
+              }
+              reconnectTimerRef.current = window.setTimeout(() => {
+                reconnectTimerRef.current = null;
+                if (!cancelled) connectRef.current?.();
+              }, 2000 * reconnectAttemptsRef.current);
+            }
           },
           () => {
-            // ✅ auth បរាជ័យ → ជូនដំណឹង parent
-            if (!cancelled) onAuthErrorRef.current?.();
+            handleAuthFailure();
+          },
+          (rateMsg) => {
+            setChatError(rateMsg);
+            if (chatErrorTimerRef.current) clearTimeout(chatErrorTimerRef.current);
+            chatErrorTimerRef.current = window.setTimeout(() => {
+              setChatError(null);
+              chatErrorTimerRef.current = null;
+            }, 5000);
           },
         );
-        
+
         if (cancelled) {
           client.close();
           return;
         }
-        reconnectAttemptsRef.current = 0; 
+
         socketRef.current = client;
         client.socket.addEventListener("open", () => {
-          if (!cancelled) setConnected(true);
-        });
-      }catch (err) {
-          if (cancelled) return;
-          console.error("[chat] failed to create socket:", err);
-          
-          // ✅ ព្យាយាម reconnect ប្រសិនបើមិនមែន SessionExpiredError
-          if (!(err instanceof SessionExpiredError) && reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
-            reconnectAttemptsRef.current++;
-            reconnectTimer = window.setTimeout(() => {
-              if (!cancelled) connect();
-            }, 2000 * reconnectAttemptsRef.current);
-          } else if (err instanceof SessionExpiredError) {
-            onAuthErrorRef.current?.();
+          if (!cancelled) {
+            setConnected(true);
+            reconnectAttemptsRef.current = 0;
           }
-        }finally {
-         isConnectingRef.current = false;   // ← បន្ថែម
-  }
-    };
-    
+        });
+      } catch (err) {
+        if (cancelled) return;
+        console.error("[chat] failed to create socket:", err);
+
+        if (err instanceof SessionExpiredError) {
+          handleAuthFailure();
+        } else if (reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
+          reconnectAttemptsRef.current++;
+          if (reconnectTimerRef.current) {
+            clearTimeout(reconnectTimerRef.current);
+          }
+          reconnectTimerRef.current = window.setTimeout(() => {
+            reconnectTimerRef.current = null;
+            if (!cancelled) connectRef.current?.();
+          }, 2000 * reconnectAttemptsRef.current);
+        }
+      } finally {
+        isConnectingRef.current = false;
+      }
+    }
+
+    async function handleAuthFailure() {
+      if (cancelled) return;
+      try {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          reconnectAttemptsRef.current = 0;
+          await connectRef.current?.();
+          return;
+        }
+      } catch (err) {
+        console.error("[chat] refresh token failed:", err);
+      }
+      onAuthErrorRef.current?.();
+    }
+
+    connectRef.current = connect;
     connect();
 
     return () => {
-    cancelled = true;
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    socketRef.current?.close();
-    socketRef.current = null;
-  };
-}, [currentUserId, isActive, userGmail, userAccountType, currentUserName]);
+      cancelled = true;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      socketRef.current?.close();
+      socketRef.current = null;
+      isConnectingRef.current = false;
+      if (chatErrorTimerRef.current) {
+        clearTimeout(chatErrorTimerRef.current);
+        chatErrorTimerRef.current = null;
+      }
+    };
+  }, [currentUserId, isActive, userGmail, userAccountType, currentUserName]);
+
   return (
     <ChatSocketContext.Provider
       value={{
@@ -127,6 +179,7 @@ export const ChatSocketProvider: React.FC<{
         messages,
         socketRef,
         clearMessages: () => setMessages([]),
+        chatError,
       }}
     >
       {children}

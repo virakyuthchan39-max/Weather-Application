@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, HTTPException, Request
+from fastapi import APIRouter, Depends, status, HTTPException, Request,Response
 from pydantic import BaseModel
 from typing import Annotated, List
 from sqlmodel import select,func
@@ -9,10 +9,9 @@ import httpx
 
 from Database.database import get_session,get_application
 from .temperature import TemperatureSchema, convert_temperature
-from Router.Account.logout_ThirdParty import Check_Valid_Token
+from Router.OpenWeather.chat_user import verify_token
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from Database.model_application import FavoriteCity
-from fastapi.security import HTTPAuthorizationCredentials,HTTPBearer
 
 # ---------- Pydantic Models ----------
 class FavoriteAddRequest(BaseModel):
@@ -55,7 +54,6 @@ class DeleteResponse(BaseModel):
     fav_delete: List[FavoriteSchemes]
 
 router = APIRouter()
-security = HTTPBearer()
 
 async def verify_user(db: AsyncSession, user_id: int, email: str, account_type: str):
     acc_type = account_type.lower()
@@ -110,9 +108,11 @@ def map_to_schema(db_fav: FavoriteCity) -> FavoriteSchemes:
 async def Favorite_City(
     input: FavoriteAddRequest, 
     request: Request,
+    response: Response,
     db_user: Annotated[AsyncSession , Depends(get_session)],
     db: Annotated[AsyncSession, Depends(get_application)]
-):
+):  
+    await verify_token(request)
     await verify_user(db_user, input.user_id, input.email, input.account_type)
 
     # IP Time Logic
@@ -229,16 +229,17 @@ async def Favorite_List(
 
 @router.delete("/favorite_delete/{fav_id}", response_model=DeleteResponse, status_code=status.HTTP_200_OK)
 async def Delete_favorite(
+    request: Request,
+    response: Response,
     fav_id: str,
     user_id: int, 
     email: str, 
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
-    credential: HTTPAuthorizationCredentials = Depends(security)
 ):
     await verify_user(db_user, user_id, email, account_type)
-    await Check_Valid_Token(credential)
+    await verify_token(request)
 
     # Find the specific city in the Database
     target = await db.scalars(
@@ -249,11 +250,9 @@ async def Delete_favorite(
          )
     )
     target_fav = target.first()
-    
     if not target_fav:
         raise HTTPException(detail="Favorite city not found!", status_code=status.HTTP_404_NOT_FOUND)
 
-    # Delete from Database
     await db.delete(target_fav)
     await db.commit()
 
@@ -262,15 +261,17 @@ async def Delete_favorite(
 
 @router.delete("/favorite_delete_all", status_code=status.HTTP_200_OK, response_model=DeleteResponse)
 async def Delete_favorite_all(
+    request: Request,
+    response: Response,
     user_id: int, 
     email: str,
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
-    credential: HTTPAuthorizationCredentials = Depends(security)
+
 ):
     await verify_user(db_user, user_id, email, account_type)
-    await Check_Valid_Token(credential)
+    await verify_token(request)
 
     # Find all favorites for this user
     all_favs = await db.scalars(

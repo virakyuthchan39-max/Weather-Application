@@ -1,4 +1,4 @@
-from fastapi import (APIRouter, Depends, status, HTTPException)
+from fastapi import (APIRouter, Depends, status,Request)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
@@ -7,6 +7,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select,func
 from Database.model_application import (FeedBackByUser)
 from Database.database import get_session
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+limiter = Limiter(key_func=get_remote_address)
 
 from .favorite_list import verify_user
 router = APIRouter()
@@ -31,7 +34,9 @@ class FeedBackSchemaResponse(BaseModel):
 
 
 @router.post("/FeedBack", status_code=status.HTTP_200_OK, response_model=FeedBackSchemaResponse)
+@limiter.limit("3/5 hour")
 async def FeedBack_User(
+    request: Request,
     userAccount: FeedBackRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
 ):

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import "./account.css";
 import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
 import LoginEmoji from "/Icon/Welcome/account_emoji.avif";
-import { loginAccount, saveToken,saveUserInfo, type LoginUserRequest ,UserInfo, saveRefreshToken} from '../../Effect_Service/Api/service/fetch';
+import { loginAccount, saveUserInfo, type LoginUserRequest ,UserInfo} from '../../Effect_Service/Api/service/fetch';
 import { googleLogin, requestGoogleIdToken } from '../../Effect_Service/Api/ThirdParty/google_fetch';
 import { facebookLogin, requestFacebookToken } from '../../Effect_Service/Api/ThirdParty/facebook_fetch';
 import {
@@ -11,6 +11,7 @@ import {
   clearGithubIntent,
   githubLogin,
 } from '../../Effect_Service/Api/ThirdParty/github_fetch';
+import { useRateLimit } from './requestLimit';
 
 interface LoginProps {
   onSwitchToSignUp: () => void;
@@ -41,6 +42,10 @@ const Login: React.FC<LoginProps> = ({
   const [facebookLoading, setFacebookLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false); // hide password or show password
   const hasExchanged = useRef(false);
+  const { remaining, isLimited, trigger, clear } = useRateLimit();
+
+ 
+  
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -48,32 +53,60 @@ const Login: React.FC<LoginProps> = ({
     playButtonSound();
     onSwitchToForgotPassword?.();
   };
-      
-  const handleSubmit = async (e: React.SubmitEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    setSuccessMsg('');
-    setLoading(true);
-
-    try {
-      const payload: LoginUserRequest = {
-        gmail: formData.email,
-        password: formData.password,
-      };
-      const res = await loginAccount(payload);
-      saveToken(res.access_token);
-      saveRefreshToken(res.refresh_token);
-      saveUserInfo(res.user_info);
-      setSuccessMsg("Account login success !");
-      onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-      onSubmit?.(formData);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setLoading(false);
-    }
-  };
   
+   
+     function formatCountdown(totalSeconds: number): string {
+     if (totalSeconds <= 0) return "0s";
+   
+     const hours = Math.floor(totalSeconds / 3600);
+     const minutes = Math.floor((totalSeconds % 3600) / 60);
+     const seconds = totalSeconds % 60;
+   
+     const parts: string[] = [];
+     if (hours > 0) parts.push(`${hours}h`);
+     if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
+     parts.push(`${seconds}s`);
+   
+     return parts.join(" ");
+   }   
+const handleSubmit = async (e: React.SubmitEvent) => {
+  e.preventDefault();
+  setErrorMsg('');
+  setSuccessMsg('');
+  setLoading(true);
+
+  try {
+    const payload: LoginUserRequest = {
+      gmail: formData.email,
+      password: formData.password,
+    };
+    const res = await loginAccount(payload);
+    clear();
+    saveUserInfo(res.user_info);
+    setSuccessMsg("Account login success !");
+    onSuccess?.(res.user_info, res.access_token, res.refresh_token);
+    onSubmit?.(formData);
+  } catch (err: any) {
+       
+    const msg = err instanceof Error ? err.message : 'Something went wrong';
+    setErrorMsg(msg);
+    
+    const is429 =
+      err?.status === 429 ||
+      msg.includes("429") ||
+      msg.toLowerCase().includes("too many") ||
+      msg.toLowerCase().includes("rate limit");
+      msg.toLowerCase().includes("too much")
+      
+    
+
+    if (is429) {
+      trigger();
+    }
+  } finally {
+    setLoading(false);
+  }
+};
   const handleSwitch = () => {
     playButtonSound();
     onSwitchToSignUp();
@@ -93,13 +126,26 @@ const Login: React.FC<LoginProps> = ({
     try {
       const googleToken = await requestGoogleIdToken();
       const res = await googleLogin(googleToken);
-      saveToken(res.access_token);
-      saveRefreshToken(res.refresh_token)
+
       setSuccessMsg("Account login success !");
       onSuccess?.(res.user_info,res.access_token,res.refresh_token);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
+    } catch (err: any) {
+       
+    const msg = err instanceof Error ? err.message : 'Something went wrong';
+    setErrorMsg(msg);
+    
+    const is429 =
+      err?.status === 429 ||
+      msg.includes("429") ||
+      msg.toLowerCase().includes("too many") ||
+      msg.toLowerCase().includes("rate limit");
+      
+    
+
+    if (is429) {
+      trigger();
+    }
+  }  finally {
       setGoogleLoading(false);
     }
   };
@@ -122,12 +168,11 @@ const Login: React.FC<LoginProps> = ({
       setGithubLoading(true);
       try {
         const res = await githubLogin(githubCode);
-        saveToken(res.access_token);
-        saveRefreshToken(res.refresh_token)
+
         setSuccessMsg("Account login success !");
         clearGithubIntent();
         onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-      } catch (err) {
+      } catch (err:any) {
         hasExchanged.current = false;
         const errMsg = err instanceof Error ? err.message : "";
         if (errMsg.includes("bad_verification_code")) {
@@ -135,8 +180,17 @@ const Login: React.FC<LoginProps> = ({
         }  
         else if (errMsg.toLowerCase().includes("connection")) {setErrorMsg("Something went wrong with connection!")}
          else {
-   
-          setErrorMsg(err instanceof Error ? err.message: "Something went wrong");
+          const msg = err instanceof Error ? err.message : 'Something went wrong';
+          setErrorMsg(msg);
+          
+          const is429 =
+            err?.status === 429 ||
+            msg.includes("429") ||
+            msg.toLowerCase().includes("too many") ||
+            msg.toLowerCase().includes("rate limit");
+          if (is429) {
+            trigger();
+          }
         }
       } finally {
         setGithubLoading(false);
@@ -144,7 +198,7 @@ const Login: React.FC<LoginProps> = ({
     };
     run();
   }, [githubCode]);
-
+  
   const handleFacebookLogin = async () => {
     playButtonSound();
     setErrorMsg('');
@@ -154,20 +208,31 @@ const Login: React.FC<LoginProps> = ({
     try {
       const fbToken = await requestFacebookToken();
       const res = await facebookLogin(fbToken);
-      saveToken(res.access_token);
-      saveRefreshToken(res.refresh_token)
       setSuccessMsg("Account login success !");
       onSuccess?.(res.user_info, res.access_token,res.refresh_token);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message.slice(36) : 'Something went wrong');
+    } catch (err:any) { 
+      const msg = err instanceof Error ? err.message : 'Something went wrong';
+      setErrorMsg(msg);
+      
+      const is429 =
+        err?.status === 429 ||
+        msg.includes("429") ||
+        msg.toLowerCase().includes("too many") ||
+        msg.toLowerCase().includes("rate limit");
+      if (is429) {
+        trigger();
+    }
     } finally {
       setFacebookLoading(false);
     }
   };
 
+
+
   const reuse_button_logo:string = "flex h-12 w-12 items-center drop-shadow-lg/50 drop-shadow-blue-600 justify-center border-b-4 border-gray-500 rounded-full bg-white transition-all \
                                     hover:scale-110 hover:duration-150 \
-                                    active:scale-95 active:border-b-0 active:translate-y-2 hover:duration:-100"
+                                    active:scale-95 active:border-b-0 active:translate-y-2 hover:duration:-100 \
+                                    disabled:opacity-50 disabled:translate-none disabled:cursor-not-allowed disabled:scale-none disabled:border-b-4"
   const reuse_form:string = "w-100 max-w-full drop-shadow-lg/60 drop-shadow-blue-600 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-white placeholder-gray-400 \
                             focus:border-cyan-400 focus:drop-shadow-cyan-600 focus:drop-shadow-lg/60 focus:outline-none focus:border-3 \
                             max-[500px]:w-80"
@@ -194,7 +259,7 @@ const Login: React.FC<LoginProps> = ({
       <div className="mb-6 flex justify-center border-b-4 pb-4 border-dashed gap-4">
        <button
           type="button"
-          disabled={googleLoading}
+          disabled={googleLoading || isLimited}
           onClick={handleGoogleLogin}
           className={reuse_button_logo}
         >
@@ -202,7 +267,7 @@ const Login: React.FC<LoginProps> = ({
         </button>
        <button
           type="button"
-          disabled={githubLoading}
+          disabled={githubLoading  || isLimited}
           onClick={handleGithubLogin}
           className={reuse_button_logo}
         >
@@ -210,7 +275,7 @@ const Login: React.FC<LoginProps> = ({
         </button>
         <button
          type="button"
-         disabled={facebookLoading}
+         disabled={facebookLoading  || isLimited}
          onClick={handleFacebookLogin}
          className={reuse_button_logo}
         >
@@ -277,24 +342,41 @@ const Login: React.FC<LoginProps> = ({
             }
       </div>
 
-        
-
-        {successMsg ? 
-              <p className='text-center text-xl italic font-bold text-green-400  drop-shadow-green-700  drop-shadow-md/90'>{successMsg}</p>
-              :
-               <p className="text-center text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90 ">{errorMsg}</p>
-            }
-            <button
-              type="submit"
-              disabled={loading}
-              onClick={playButtonSound}
-              className="block items-center mt-8 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all \
-              hover:bg-green-400 hover:border-b-6 hover:translate-y-2 hover:duration-300 hover:delay-150 hover:drop-shadow-green-500 hover:drop-shadow-lg/30 \
-              active:scale-[0.98] active:border-b-0 active:translate-y-4 active:bg-green-400 active:text-blue-500 active:duration-100 \
-              disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Logging in…' : 'Login'}
-            </button>
+                
+        {successMsg ? (
+          <p className="text-center text-xl italic font-bold text-green-400 drop-shadow-green-700 drop-shadow-md/90">
+            {successMsg}
+          </p>
+        ) : (
+          <div className="text-center">
+            <p className="text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90">
+              { errorMsg.includes("429")
+                  ? `` : errorMsg.includes("connection")
+                  ? "Something went wrong with connection"
+                  : errorMsg}
+            </p>
+            {isLimited && remaining > 0 && (
+              <p className="text-xl italic font-bold text-red-400 drop-shadow-red-700 drop-shadow-md/90">
+                    Too many requests! Please wait
+              </p>
+            )}
+          </div>
+        )}
+        <button
+          type="submit"
+          disabled={loading || isLimited}
+          onClick={playButtonSound}
+          className="block items-center mt-6 w-[60%] mx-auto rounded-lg bg-green-800 py-3 text-xl text-white font-bold border-b-8 border-green-900 transition-all \
+                  hover:bg-green-400 hover:border-b-6 hover:translate-y-2 hover:duration-300 hover:delay-150 hover:drop-shadow-green-500 hover:drop-shadow-lg/30 \
+                  active:scale-[0.98] active:border-b-0 active:translate-y-4 active:bg-green-400 active:text-blue-500 active:duration-100 \
+                  disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {loading
+            ? 'Logging in…'
+            : isLimited && remaining > 0 
+              ? `Wait ${formatCountdown(remaining)}`
+              : 'Login'}
+        </button>
        
       </form>
 
