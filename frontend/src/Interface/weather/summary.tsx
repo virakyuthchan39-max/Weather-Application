@@ -64,7 +64,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               <img src="/Icon/weather icon/feature/about_me.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-200 relative left-4 p-0.5 mt-0.5`} alt= "About Me Icon"/>
           </h3>
           <p className="text-md leading-relaxed opacity-90 ">
-            Hello, I’m Chan Virakyuth, a passionate self-taught full-stack developer
+            Hello, I’m Chan Virakyuth and  a high school student (Grade 10) who have a passionate self-taught full-stack developer
             from Cambodia. This Weather Application is part of my journey to learn
             real-world development — from UI/UX design, frontend engineering with
             React & TypeScript, to backend architecture with FastAPI, SQLModel,
@@ -252,7 +252,6 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               </picture>
           </ul>
         </section>
-
         <section className="mb-4">
           <h3 className="text-xl font-bold flex text-nowrap mb-2 w-30 border-b-2 pb-2">
             My Social<img src="/Icon/weather icon/feature/daymode/detail_black.svg" className ={`${!isDarkMode ? "invert":""} w-5 h-5 scale-160 relative -right-3 pt-1`}  alt= "Goal Icon"/>
@@ -264,8 +263,9 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               <a href="mailto:virakyuthchan39@gmail.com" target="_blank" rel="noreferrer" className = "flex active:scale-90 hover:scale-95">Email<img src = "/Icon/weather icon/feature/google.svg" className = {` w-5 h-5 scale-160 relative -right-3 pt-1`} alt="Google Icon"/></a>
               <a href="https://x.com/vuthinchan" target="_blank" rel="noreferrer" className = "flex active:scale-90 hover:scale-95">X<img src = "/Icon/weather icon/feature/x.svg" className = {`${!isDarkMode ? "invert":""} w-5 h-5 scale-200 relative -right-5 pt-1`} alt="X app Icon"/></a>
           </nav>
+          
         </section>
-       
+        
         <p className="text-center text-sm z-50 mb-50 italic flex-1 flex justify-center items-center mt-25 max-[600px]:scale-80 max-[500px]:block max-[500px]:left-15 max-[400px]:left-5 relative ">
             <picture>
                 <source srcSet="/Background/feature/weather/avif/thank_you.avif" type="image/avif" />
@@ -281,9 +281,11 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               <span className = "text-2xl relative left-10 top-1.5 drop-shadow-red-400 drop-shadow-lg/50  animate-[bounce_1.5s_linear_infinite] \
               max-[500px]:top-10  max-[500px]:-left-18 max-[400px]:-left-5  \
               ">❤️</span>
+               <span className = {`absolute top-75 opacity-50 left-0 ${isDarkMode ? "text-white":"text-black"} text-sm text-center`}>Last Update: 30 Dec 2026</span>
           </p>     
-        </div>
-      </div> 
+         
+        </div> 
+      </div>
     </div>
   );
 };

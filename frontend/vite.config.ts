@@ -25,6 +25,7 @@ export default defineConfig({
       '/api': {
         target: 'https://weather-application-backend-5fb0.onrender.com',
         changeOrigin: true,
+        ws: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
