@@ -281,7 +281,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
               <span className = "text-2xl relative left-10 top-1.5 drop-shadow-red-400 drop-shadow-lg/50  animate-[bounce_1.5s_linear_infinite] \
               max-[500px]:top-10  max-[500px]:-left-18 max-[400px]:-left-5  \
               ">❤️</span>
-               <span className = {`absolute top-75 opacity-50 left-0 ${isDarkMode ? "text-white":"text-black"} text-sm text-center`}>Last Update: 30 Dec 2026</span>
+               <time title = "last update" dateTime="30 Dec 2026" className = {`absolute top-75 opacity-50 left-0 ${!isDarkMode ? "text-white":"text-black"} text-sm text-center`}>Last Update: 30 Dec 2026</time>
           </p>     
          
         </div> 
