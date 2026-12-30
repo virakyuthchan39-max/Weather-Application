@@ -12,7 +12,7 @@ import Login from './login';
 import "./account.css";
  
 
-import { UserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
+import { fetchCsrfToken, UserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
 // import the data streaming
 import DataStreaming from '../../Effect_Service/Api/service/data_streaming';
 // fetch the github
@@ -39,7 +39,9 @@ const Account: React.FC<AccountProps> = memo(({onLoginSuccess,onRegisterSuccess}
   const signTimerRef = useRef<number | null>(null);
  
  
-  
+  useEffect(() => {
+  fetchCsrfToken().catch(console.error);
+}, []);
   const [username, setUsername] = useState(''); //add the username in data_streaming
   // fade the whole page if user success click the continue in data_streaming
   const [pageFade, setPageFade] = useState('');

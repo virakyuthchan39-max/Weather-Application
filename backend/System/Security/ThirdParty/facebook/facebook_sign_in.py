@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
-
+from fastapi_csrf_protect import CsrfProtect
 import httpx
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status,Request,Response
@@ -61,9 +61,10 @@ async def Facebook_auth(
     response: Response,
     payload: FacebookTokenRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
     try:
-         
+        await csrf_protect.validate_csrf(request)
         async with httpx.AsyncClient() as client:
             graph_url = f"https://graph.facebook.com/v26.0/me?fields=id,name,email,picture&access_token={payload.token}"
             responses = await client.get(graph_url)

@@ -23,7 +23,7 @@ export interface GoogleAuthResponse {
 }
 
 async function postGoogle(path: string, token: string): Promise<GoogleAuthResponse> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetchWithAuth(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token }),

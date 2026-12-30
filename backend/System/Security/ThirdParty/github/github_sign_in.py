@@ -9,7 +9,7 @@ from typing import Annotated, Optional
 from Database.database import get_session
 from Database.model_account import GithubSignIn
 from Database.model_application import PersonalInfo,PersonalSong,ChatAddedUser
- 
+from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
 
@@ -75,8 +75,9 @@ async def exchange_code_for_token(code: str) -> str:
 
 @router.post("/github_signin", response_model=GithubSchemaResponse)
 @limiter.limit("5/hour")
-async def Github_auth(response:Response,request: Request,payload: GithubTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
+async def Github_auth(response:Response,request: Request,payload: GithubTokenRequest, db: Annotated[AsyncSession, Depends(get_session)],csrf_protect:CsrfProtect = Depends()):
     try:
+        await csrf_protect.validate_csrf(request)
         access_token = await exchange_code_for_token(payload.token)
         async with httpx.AsyncClient() as client:
             headers = {

@@ -21,6 +21,7 @@ export default defineConfig({
       'weather-application-t633.onrender.com',
       '.onrender.com',
     ],
+
     proxy: {
       '/api': {
         target: 'https://weather-application-backend-5fb0.onrender.com',

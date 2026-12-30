@@ -286,41 +286,64 @@ export async function fetchWithAuth(
   url: string,
   options: RequestInit = {}
 ): Promise<Response> {
+  const method = (options.method || "GET").toUpperCase();
+  const needsCsrf = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+
+  // ១. ភ្ជាប់ CSRF Token បើចាំបាច់
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string>),
+  };
+  if (needsCsrf) {
+    headers["X-CSRF-Token"] = await getCsrfToken();
+  }
+
+  // ២. ហៅ API ដំបូង
   let res = await fetch(url, {
     ...options,
     credentials: "include",
-    headers: buildHeaders(options.headers),
+    headers: buildHeaders(headers),
   });
 
-  if (res.status !== 401) return res;
-
-  try {
-    await refreshAccessToken();
-  } catch {
-    hardLogout();
-    throw new SessionExpiredError();
+  // ៣. បើ 403 (CSRF ខុស/ផុតកំណត់) -> ទាញ Token ថ្មី រួច Retry ម្តង
+  if (res.status === 403 && needsCsrf) {
+    try {
+      headers["X-CSRF-Token"] = await refreshCsrfToken();
+      res = await fetch(url, {
+        ...options,
+        credentials: "include",
+        headers: buildHeaders(headers),
+      });
+    } catch {
+      // បើទាញ Token ថ្មីមិនបាន -> បង្ហាញ Error
+      throw new Error("CSRF token refresh failed");
+    }
   }
 
-  const retried = await fetch(url, {
-    ...options,
-    credentials: "include",
-    headers: buildHeaders(options.headers),
-  });
+  // ៤. បើ 401 (JWT ផុតកំណត់) -> Refresh JWT រួច Retry ម្តង
+  if (res.status === 401) {
+    try {
+      await refreshAccessToken();
+    } catch {
+      hardLogout();
+      clearCsrfToken(); // លុប CSRF ដែរ ព្រោះ Session អស់
+      throw new SessionExpiredError();
+    }
 
-  if (retried.status === 401) {
-    hardLogout();
-    throw new SessionExpiredError();
+    const retried = await fetch(url, {
+      ...options,
+      credentials: "include",
+      headers: buildHeaders(headers),
+    });
+
+    if (retried.status === 401) {
+      hardLogout();
+      clearCsrfToken();
+      throw new SessionExpiredError();
+    }
+    return retried;
   }
-  return retried;
-}
 
-// save refresh token
-export async function saveRefreshToken():Promise<void> {
-  const res = await fetch(`${BASE_URL}/refreshToken`, {
-    method: "POST",
-    credentials: "include",   
-  });
-  if (!res.ok) throw new SessionExpiredError();
+  return res;
 }
 
 export async function ensureFreshToken(): Promise<string> {
@@ -410,3 +433,50 @@ export const resetPassword = (payload: ResetPasswordRequest): Promise<BasicRespo
 // Resend OTP សម្រាប់ Reset (ប្រើ /resend-otp ជាមួយ purpose="reset")
 export const resendResetOtp = (payload: ResendOtpRequest): Promise<BasicResponse> =>
   request<BasicResponse>("/resend-otp", payload);
+
+
+
+
+// crsf protect fetch
+let csrfToken: string | null = null;
+let csrfPromise: Promise<string> | null = null;
+
+// ទាញ CSRF Token ថ្មីពី Server
+export async function fetchCsrfToken(): Promise<string> {
+  // បើកំពុងទាញស្រាប់ កុំទាញ�ซ้ำ (Prevent Duplicate Requests)
+  if (csrfPromise) return csrfPromise;
+
+  csrfPromise = (async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/csrf/token`, {
+        method: "GET",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch CSRF token");
+      const data = await res.json();
+      csrfToken = data.csrf_token;
+      return csrfToken!;
+    } finally {
+      csrfPromise = null;
+    }
+  })();
+
+  return csrfPromise;
+}
+
+// យក Token ដែលមានស្រាប់ បើគ្មានទេ ទាញថ្មី
+export async function getCsrfToken(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  return fetchCsrfToken();
+}
+
+// លុប Token ចោល (ពេល Logout)
+export function clearCsrfToken(): void {
+  csrfToken = null;
+}
+
+// បង្ខំឱ្យទាញថ្មី (ពេល 403)
+export async function refreshCsrfToken(): Promise<string> {
+  csrfToken = null;
+  return fetchCsrfToken();
+}

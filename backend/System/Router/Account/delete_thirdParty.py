@@ -2,7 +2,7 @@ from fastapi import (APIRouter, Depends, status, HTTPException,Response,Request)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
-
+from fastapi_csrf_protect import CsrfProtect
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select,func,or_,and_,delete
 from Database.model_account import (
@@ -42,16 +42,14 @@ class deleteSchemaResponse(BaseModel):
 
 @router.delete("/delete_google", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
 async def delete_Google_User(
-     userAccount: deleteUserRequest, 
-     request:Request,
-     response:Response,
-    db: Annotated[AsyncSession, Depends(get_session)]
+    userAccount: deleteUserRequest, 
+    request:Request,
+    response:Response,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
+    await csrf_protect.validate_csrf(request)
     await Check_Valid_Token(request)
-
-    
-    
-    
     acc_norm = (userAccount.account_type or "").strip().lower()
     
     # 1. Fetch UserSignIn
@@ -266,8 +264,11 @@ async def delete_Google_User(
 async def delete_Github_User(  
      userAccount: deleteUserRequest, 
       request:Request,
-      response:Response,db: Annotated[AsyncSession, Depends(get_session)],
+      response:Response,
+      db: Annotated[AsyncSession, Depends(get_session)],
+      csrf_protect: CsrfProtect = Depends(),
 ):
+    await csrf_protect.validate_csrf(request)
     await Check_Valid_Token(request)
     
     
@@ -486,13 +487,14 @@ async def delete_Github_User(
 @router.delete("/delete_facebook", status_code=status.HTTP_200_OK, response_model=deleteSchemaResponse)
 async def delete_Facebook_User(
      userAccount: deleteUserRequest, 
-request:Request,
-response:Response,db: Annotated[AsyncSession, Depends(get_session)],
+    request:Request,
+    response:Response,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends()
 
-):
+):     
+        await csrf_protect.validate_csrf(request)
         await Check_Valid_Token(request)
-        
-        
         acc_norm = (userAccount.account_type or "").strip().lower()
         print(userAccount)
            # 1. Fetch UserSignIn

@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 from Security.Encryption.token import create_access_token
  
- 
+from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.refresh_token import create_refresh_token
 
 from .github_sign_in import exchange_code_for_token
@@ -57,8 +57,9 @@ class GithubSchemaResponse(BaseModel):
     
 @router.post("/github_login", response_model=GithubSchemaResponse)
 @limiter.limit("5/hour")
-async def Github_auth( response:Response,request: Request,payload: GithubTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
+async def Github_auth( response:Response,request: Request,payload: GithubTokenRequest, db: Annotated[AsyncSession, Depends(get_session)],csrf_protect:CsrfProtect = Depends()):
     try:
+        await csrf_protect.validate_csrf(request)
         access_token = await exchange_code_for_token(payload.token)
         async with httpx.AsyncClient() as client:
             headers = {

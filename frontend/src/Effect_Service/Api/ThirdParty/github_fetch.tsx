@@ -54,7 +54,7 @@ export function clearGithubCodeFromUrl(): void {
 /* ---------- POST ទៅ backend ---------- */
 async function postGithub(path: string, code: string): Promise<GithubAuthResponse> {
   try {
-    const res = await fetch(`${BASE_URL}${path}`, {
+    const res = await fetchWithAuth(`${BASE_URL}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: code }),   // backend ទទួល field "token"

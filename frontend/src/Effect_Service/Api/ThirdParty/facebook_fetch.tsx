@@ -86,7 +86,7 @@ export async function requestFacebookToken(): Promise<string> {
 
 async function postFacebook(path: string, token: string): Promise<FacebookAuthResponse> {
   try {
-    const res = await fetch(`${BASE_URL}${path}`, {
+    const res = await fetchWithAuth(`${BASE_URL}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),

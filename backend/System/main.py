@@ -2,7 +2,7 @@ from Database.model_account import *
 from Database.model_role import *
 from Database.model_application import *
 
-from fastapi import FastAPI
+from fastapi import FastAPI,Depends,Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -28,6 +28,11 @@ from Security.Authication.forgetPassword import router as ForgetPassword_router
 import os
 # Service routers
 from Service.service_route import router as Service_Router
+# csrf protection
+from fastapi_csrf_protect import CsrfProtect
+from Security.Encryption.crsf import router as CSRF_Router
+from fastapi_csrf_protect.exceptions import CsrfProtectError
+from fastapi.responses import JSONResponse
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -51,6 +56,9 @@ app = FastAPI(
     redoc_url=None if IS_PROD else "/redoc",
     openapi_url=None if IS_PROD else "/openapi.json",
 )
+
+
+
 # កំណត់ Domain ដែលត្រូវបានអនុញ្ញាតឱ្យហៅ API (CORS)
 origins = [
     "http://localhost:5173",
@@ -87,6 +95,15 @@ app.include_router(Facebook_Router, tags=["Facebook Auth"])
 app.include_router(Github_Router, tags=["Github Auth"])
 app.include_router(chat_router,tags=["Chat Operation"])
 app.include_router(chat_user_router,tags=["Chat Operation"])
+app.include_router(CSRF_Router)
+
+#  handle the csrf error
+@app.exception_handler(CsrfProtectError)
+def csrf_protect_exception_handler(request: Request, exc: CsrfProtectError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.message},
+    )
 
 # prevent the cold start
 @app.get("/health", tags=["Health Check"])
@@ -95,6 +112,7 @@ async def health_check():
         "status": "healthy",
         "message": "Server is awake and running smoothly!"
     }
+
     
 @app.get("/google5a3f190fddb5d754.html",tags=["Google Search"])
 async def google_search():

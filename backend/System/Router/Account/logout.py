@@ -8,7 +8,7 @@ from sqlmodel import select,func
 from Database.model_account import (UserLogout, UserSignIn,UserLogin)
 from Database.model_application import ChatAddedUser
 from Database.database import get_session
-
+from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.refresh_token import (
     get_current_user,
     get_current_user_from_cookie,
@@ -41,8 +41,9 @@ async def Logout_User(
     response: Response,
     userAccount: LogoutUserRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
-
+    await csrf_protect.validate_csrf(request)
     token = await get_token_from_cookie(request)
     await decode_token(token, expected_type="access")
     await blacklist_token(token)             

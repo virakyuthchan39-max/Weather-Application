@@ -5,7 +5,7 @@ from Database.database import get_session
 from Database.model_application import ChatAddedUser,ChatOnlineUser,PublicMessageRead,ChatDeletedUser,ChatPrivateThread, PersonalInfo,ChatMessage,ChatUserFriends,ChatUserPublic
 from pydantic import BaseModel
 from typing import Annotated
-
+from fastapi_csrf_protect import CsrfProtect
 from sqlalchemy import (cast, String,func,and_, asc, or_, select, delete,update,desc)
 from datetime import datetime,timezone,timedelta
 from Security.Encryption.refresh_token import (
@@ -150,7 +150,9 @@ async def block_users(
     account_type_b: str,
     is_block: bool,
     db: AsyncSession = Depends(get_session),
+    csrf_protect:CsrfProtect = Depends()
 ):
+    await csrf_protect.validate_csrf(request)
     await verify_token(request)
     
     # ✅ រក row
@@ -283,10 +285,11 @@ async def toggle_mute(data: MuteRequest, db: AsyncSession = Depends(get_session)
 @router.post("/clear_history")
 async def clear_history(
     request:Request,
-    
     data: ClearRequest,
-    db: AsyncSession = Depends(get_session)
+    db: AsyncSession = Depends(get_session),
+    csrf_protect:CsrfProtect = Depends()
     ):
+    await csrf_protect.validate_csrf(request)
     await verify_token(request)
     current = datetime.now(timezone.utc).strftime("%d %b %Y (%I:%M %p)")
 
@@ -632,10 +635,11 @@ async def add_user(
 @router.delete("/delete_private")
 async def delete_user(
     request:Request,
-    
     data: DeleteFriendRequest,
     db: AsyncSession = Depends(get_session),
+    csrf_protect:CsrfProtect = Depends()
 ):
+    await csrf_protect.validate_csrf(request)
     await verify_token(request)
     
     # ✅ validate

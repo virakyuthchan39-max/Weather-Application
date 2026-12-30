@@ -49,7 +49,6 @@ async def list_notifications(
         
         
         msg_obj = msg_query.first()
-        print(msg_obj)
         msg_text = msg_obj.message if msg_obj else ""
 
         final_list.append(NotificationItem(

@@ -11,7 +11,7 @@ from Database.model_application import PersonalInfo,PersonalSong,ChatAddedUser
 from Database.database import get_session
 from Database.model_account import GoogleSignIn
 from dotenv import load_dotenv
- 
+from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
 from pathlib import Path
@@ -54,9 +54,9 @@ class GoogleSchemaResponse(BaseModel):
 
 @router.post("/google_signin",response_model = GoogleSchemaResponse)
 @limiter.limit("5/hour")
-async def google_auth(response:Response,request: Request,payload: GoogleTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
+async def google_auth(response:Response,request: Request,payload: GoogleTokenRequest, db: Annotated[AsyncSession, Depends(get_session)],csrf_protect:CsrfProtect = Depends()):
     try:
-        # Verify Google ID Token
+        await csrf_protect.validate_csrf(request)
         idinfo = id_token.verify_oauth2_token(
             payload.token, 
             google_requests.Request(), 

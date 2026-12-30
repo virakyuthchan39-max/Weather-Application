@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
 from sqlalchemy import delete, or_, and_ ,select, func   
-
+from fastapi_csrf_protect import CsrfProtect
 from sqlmodel.ext.asyncio.session import AsyncSession
 from Database.model_account import (UserDelete, UserSignIn, UserLogin,UserLogout)
 from Database.model_application import (
@@ -48,16 +48,14 @@ async def Delete_User(
     request: Request,
     response: Response,
     db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
+    await csrf_protect.validate_csrf(request)
     token = await get_token_from_cookie(request)  
     await decode_token(token, expected_type="access") 
     await blacklist_token(token)
     
-    
-    
-    
     acc_norm = (userAccount.account_type or "").strip().lower()
-
     # 1. Fetch UserSignIn
     final_query = (await db.scalars(
         select(UserSignIn).where(

@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, status, HTTPException,Request,Response
+from fastapi import APIRouter, Depends, status,Response, HTTPException,Request,Response
 from pydantic import BaseModel, Field, EmailStr
+from fastapi_csrf_protect import CsrfProtect
 from typing import Annotated
 from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -36,9 +37,12 @@ def full_name(first: str, last: str):
 @limiter.limit("5/hour")
 async def Create_User(
     request: Request,
+    response: Response,
     userAccount: CreateUserRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
+    await csrf_protect.validate_csrf(request)
     # 1. reCAPTCHA verification
     recaptcha_response = verify_recaptcha(userAccount.recaptcha_token)
     if not recaptcha_response.get("success") or recaptcha_response.get("score", 0.0) < 0.5:
@@ -85,7 +89,8 @@ async def Create_User(
 
     return CreateSchemaResponse(email=userAccount.gmail.lower())
 @router.post("/refreshToken")
-async def refresh_token(request: Request, response: Response, db=Depends(get_session)):
+async def refresh_token(request: Request, response: Response,  csrf_protect: CsrfProtect = Depends()):
+    await csrf_protect.validate_csrf(request)
     refresh_token = request.cookies.get("refresh_token")
     if not refresh_token:
         raise HTTPException(status_code=401, detail="No refresh token")

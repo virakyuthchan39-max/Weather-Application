@@ -2,7 +2,7 @@ from fastapi import (APIRouter, Depends, status, HTTPException,Response,Request)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
-
+from fastapi_csrf_protect import CsrfProtect
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from Database.model_account import (
@@ -46,11 +46,11 @@ async def Logout_Google_User(
     response: Response,
     request: Request,
     userAccount: LogoutUserRequest, 
-    db: Annotated[AsyncSession, Depends(get_session)]
+    db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
+    await csrf_protect.validate_csrf(request)
     await Check_Valid_Token(request)
-    
-    
     query = await db.scalars(select(GoogleSignIn).where(GoogleSignIn.gmail == userAccount.gmail))
     final_query = query.first()
     if not final_query:
@@ -115,11 +115,11 @@ async def Logout_Github_User(
     request: Request,
     response: Response,
     userAccount: LogoutUserRequest, db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 ):
+    await csrf_protect.validate_csrf(request)
     await Check_Valid_Token(request)
-    
-    
-    
+
     query = await db.scalars(select(GithubSignIn).where(GithubSignIn.gmail == userAccount.gmail))
     final_query = query.first()
     if not final_query:
@@ -181,11 +181,11 @@ async def Logout_Facebook_User(
     request: Request,
     response:Response,
     userAccount: LogoutUserRequest, db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect: CsrfProtect = Depends(),
 
 ):
+    await csrf_protect.validate_csrf(request)
     await Check_Valid_Token(request)
-    
-    
     query = await db.scalars(select(FacebookSignIn).where(FacebookSignIn.gmail == userAccount.gmail))
     final_query = query.first()
     if not final_query:

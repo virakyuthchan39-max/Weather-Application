@@ -6,7 +6,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from datetime import datetime, timezone, timedelta
 import uuid
 import httpx
-
+from fastapi_csrf_protect import CsrfProtect
 from Database.database import get_session,get_application
 from .temperature import TemperatureSchema, convert_temperature
 from Router.OpenWeather.chat_user import verify_token
@@ -110,7 +110,7 @@ async def Favorite_City(
     request: Request,
     response: Response,
     db_user: Annotated[AsyncSession , Depends(get_session)],
-    db: Annotated[AsyncSession, Depends(get_application)]
+    db: Annotated[AsyncSession, Depends(get_application)],
 ):  
     await verify_token(request)
     await verify_user(db_user, input.user_id, input.email, input.account_type)
@@ -237,7 +237,9 @@ async def Delete_favorite(
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
+    csrf_protect:CsrfProtect = Depends()
 ):
+    await csrf_protect.validate_csrf(request)
     await verify_user(db_user, user_id, email, account_type)
     await verify_token(request)
 
@@ -268,8 +270,10 @@ async def Delete_favorite_all(
     account_type: str = "Regular",
     db_user: AsyncSession = Depends(get_session),
     db: AsyncSession = Depends(get_application),
+    csrf_protect:CsrfProtect = Depends()
 
 ):
+    await csrf_protect.validate_csrf(request)
     await verify_user(db_user, user_id, email, account_type)
     await verify_token(request)
 

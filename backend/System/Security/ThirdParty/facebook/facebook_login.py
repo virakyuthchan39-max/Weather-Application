@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from pydantic import BaseModel
 from sqlmodel import select,func
 from sqlalchemy.ext.asyncio import AsyncSession
- 
 import httpx
 from typing import Annotated
 from Database.database import get_session
@@ -18,7 +17,7 @@ from Database.database import get_session
 from Database.model_account import FacebookSignIn,UserFacebookLogin
 from Security.Encryption.token import create_access_token
 from Security.Encryption.refresh_token import create_refresh_token
-
+from fastapi_csrf_protect import CsrfProtect
 from dotenv import load_dotenv
 from pathlib import Path
 from slowapi import Limiter
@@ -59,8 +58,9 @@ class FacebookSchemaResponse(BaseModel):
 
 @router.post("/Facebook_login", response_model=FacebookSchemaResponse)
 @limiter.limit("5/hour")
-async def Facebook_auth(response:Response,request:Request,payload: FacebookTokenRequest, db: Annotated[AsyncSession, Depends(get_session)]):
-    try:
+async def Facebook_auth(response:Response,request:Request,payload: FacebookTokenRequest, db: Annotated[AsyncSession, Depends(get_session)],csrf_protect: CsrfProtect = Depends()):
+    try: 
+        await csrf_protect.validate_csrf(request)
         # 1. ប្រើប្រាស់ Access Token ដើម្បីហៅយក Profile ពី Facebook Graph API
         async with httpx.AsyncClient() as client:
             graph_url = f"https://graph.facebook.com/v26.0/me?fields=id,name,email,picture&access_token={payload.token}"

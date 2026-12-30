@@ -2,7 +2,7 @@ from fastapi import (APIRouter, Depends, status, HTTPException,Request,Response)
 from pydantic import BaseModel, Field
 from typing import Annotated
 from datetime import datetime, timezone
-
+from fastapi_csrf_protect import CsrfProtect
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select,func
 from Database.model_account import UserLogin, UserSignIn
@@ -52,14 +52,14 @@ class LoginSchemaResponse(BaseModel):
 
 @router.post("/loginAccount", status_code=status.HTTP_200_OK, response_model=LoginSchemaResponse)
 @limiter.limit("5/hour")
-async def login_User(request: Request,response: Response, userAccount: LoginUserRequest,db: Annotated[AsyncSession, Depends(get_session)]):
+async def login_User(request: Request,response: Response, userAccount: LoginUserRequest,db: Annotated[AsyncSession, Depends(get_session)],csrf_protect:CsrfProtect = Depends(),):
     """
     ***Login Account user Operation!***
     Here! in this operation, they require most of gmail and password for access the application here
     ***Gmail*** would be string
     ***Password*** would be Str and at least 8 character range.
     """
-    
+    await csrf_protect.validate_csrf(request)
     # ១. ស្វែងរក User ក្នុង UserSignIn
     query = await db.scalars(select(UserSignIn).where(func.lower(UserSignIn.gmail) == userAccount.gmail.lower()))
     final_query = query.first()

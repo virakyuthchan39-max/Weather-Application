@@ -9,6 +9,7 @@ from Database.model_application import (PersonalInfo)
 from Database.database import get_session
 from Router.OpenWeather.chat_user import verify_token
 from .favorite_list import verify_user
+from fastapi_csrf_protect import CsrfProtect
 router = APIRouter()
 
 class PersonalRequest(BaseModel):
@@ -49,7 +50,9 @@ async def Personal_User(
     response: Response,
     userAccount: PersonalRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
+    csrf_protect:CsrfProtect = Depends()
 ):
+    await csrf_protect.validate_csrf(request)
     await verify_token(request)
 
     profile_url = (userAccount.profile or "").strip()

@@ -11,6 +11,7 @@ from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, Git
 from pydantic import BaseModel
 from Router.Account.logout_ThirdParty import Check_Valid_Token
 from Security.Encryption.refresh_token import get_current_user_from_cookie
+from fastapi_csrf_protect import CsrfProtect
 router = APIRouter()
 
 class DeleteResponse(BaseModel):
@@ -44,11 +45,13 @@ async def delete_notification_by_id(
     notification_id: str,
     user_id: int,
     gmail: str,
-    account_type: str
+    account_type: str,
+    csrf_protect: CsrfProtect = Depends(),
 ):
     """
     Deletes a specific notification by its ID after verifying the user's authentication token.
     """
+    await csrf_protect.validate_csrf(request)
     await get_current_user_from_cookie(request)
     
     await verify_user(db_user, user_id, gmail, account_type)

@@ -82,7 +82,7 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
                 </p>
               </div>
     
-              {user.user_name === "Unknown" || !user.user_name  ? 
+              {user.user_name.toLowerCase() === "unknown" || !user.user_name || (user.region === "" && user.profile === "")  ? 
               <div className="text-center text-xl text-gray-500 italic mb-50 relative top-15">
                 <p>This user's account has been deleted.</p>
                 <p className="text-lg mt-2">You can still view their past messages.</p>
@@ -138,7 +138,8 @@ const ChatPersonal:React.FC<ChatPersonalInfo> = ({isOpen,onClose,isDarkMode,user
 
               }
              
-             {user.user_name.toLowerCase() !== "unknown" || !user.user_name && <div className="flex text-nowrap justify-center gap-10 mt-6">
+             {user.user_name.toLowerCase() !== "unknown" && user.user_name && (user.region !== "" && user.profile !== "") && 
+             <div className="flex text-nowrap justify-center gap-10 mt-6">
                 {chatType === "public" && (
                   user.is_add ? (
                     <button
