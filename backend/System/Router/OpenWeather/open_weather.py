@@ -83,6 +83,7 @@ def clean_territory_name(name: str):
         "department of ",
         "district of ",
         "county of ",
+        "city of"
        
     ]
 

@@ -15,16 +15,17 @@ const Background: React.FC<BackgroundProps> = ({ isEffectOn, climate,daytime }) 
     const lower = climate.toLowerCase();
     const lower_daytime = daytime.toLowerCase();
     const isDay = lower_daytime.includes("day");
+      const mistCondition = lower.includes("mist") || lower.includes("ash") || lower.includes("fog") || lower.includes("squalls") ||lower.includes("tornado") || lower.includes("smoke") || lower.includes("dust") || lower.includes("sand") || lower.includes("haze")
     if (lower.includes("thunder") || lower.includes("storm")) {setVideoName("Storm");} 
     else if (lower.includes("heavy") && lower.includes("rain")) {setVideoName(isDay ? "Heavy_Rain":"Heavy_Rain_Night");} 
     else if (lower.includes("light rain")) {setVideoName(isDay ? "Light_Rain" : "Light_Rain_Night");} 
-    else if (lower.includes("rain") || lower.includes("drizzle")) { setVideoName(isDay ? "Rain" : "Rain_Night");} 
+    else if (lower.includes("rain") || lower.includes("thunderstorm") || lower.includes("drizzle")) { setVideoName(isDay ? "Rain" : "Rain_Night");} 
     // 3. Snow
-    else if (lower.includes("snow")) {
+    else if (lower.includes("snow") || lower.includes("sleet")) {
       setVideoName(isDay ? "Snow_Day" : "snow");
     } 
-    // 4. Mist, Fog, Wind
-    else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze"))) {
+    // 4. Mist, Fog, Wind  
+    else if (mistCondition) {
       setVideoName(isDay ? "Mist":"Mist_Night");
     } 
 
@@ -116,16 +117,16 @@ export default Background;
 export const getWeatherIcon = (climate: string, daytime: string) => {
   const lower = climate.toLowerCase();
   const lower_daytime = daytime.toLowerCase();
-
+ const mistCondition = lower.includes("mist") || lower.includes("ash") || lower.includes("fog") || lower.includes("squalls") ||lower.includes("tornado") || lower.includes("smoke") || lower.includes("dust") || lower.includes("sand") || lower.includes("haze")
   if ((lower.includes("rain") || lower.includes("drizzle")) && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/rainy_day.svg";
   } else if (lower.includes("thunder") || lower.includes("storm")) {
     return "/Icon/weather icon/weather/storm.svg";
   } 
-  else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze")) && lower_daytime.includes("night")) {
+  else if (mistCondition  && lower_daytime.includes("night")) {
     return "/Icon/weather icon/weather/night_mist.svg";
   }
-  else if ((lower.includes("mist") || lower.includes("fog") || lower.includes("haze"))  && lower_daytime.includes("day")) {
+  else if ( mistCondition  && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/mist.svg";
   } else if ((lower.includes("cloud") || lower.includes("overcast")) && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/cloudy.svg";
@@ -139,10 +140,10 @@ export const getWeatherIcon = (climate: string, daytime: string) => {
     return "/Icon/weather icon/weather/night_cloudy.svg";
   } else if (lower.includes("clear") && lower_daytime.includes("night")) {
     return "/Icon/weather icon/weather/night_clear.svg";
-  } else if (lower.includes("snow") && lower_daytime.includes("day")) {
+  } else if ((lower.includes("snow") ||  lower.includes("sleet")) && lower_daytime.includes("day")) {
     return "/Icon/weather icon/weather/snow_day.svg";
   }
-  else if (lower.includes("snow") && lower_daytime.includes("night")) {
+  else if ((lower.includes("snow") || lower.includes("sleet")) && lower_daytime.includes("night")) {
     return "/Icon/weather icon/weather/snow_night.svg";
   }
   

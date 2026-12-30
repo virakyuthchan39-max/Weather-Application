@@ -12,22 +12,17 @@ interface SunArcGraphProps {
 }   
 
 export const SunArcGraph: React.FC<SunArcGraphProps> = ({ dt, sunrise, sunset, moonrise, moonset }) => {
-  // ✅ ១. គណនាតម្លៃដោយផ្ទាល់ដោយមិនប្រើ State ឬ Effect
   let isMoon = false;
   let progress = 0;
 
-  // ពិនិត្យថាតើម៉ោងបច្ចុប្បន្នធំជាងព្រះអាទិត្យលិច ឬយល់ព្រមថាជាពេលយប់
   if (dt >= sunset || dt < sunrise) {
     isMoon = true;
-    // គណនា progress សម្រាប់ព្រះចន្ទ (ពី moonrise ដល់ moonset)
     progress = (dt - moonrise) / (moonset - moonrise);
   } else {
     isMoon = false;
-    // គណនា progress សម្រាប់ព្រះអាទិត្យ (ពី sunrise ដល់ sunset)
     progress = (dt - sunrise) / (sunset - sunrise);
   }
 
-  // កំណត់ព្រំដែន 0 ដល់ 1
   if (progress < 0) progress = 0;
   if (progress > 1) progress = 1;
 
