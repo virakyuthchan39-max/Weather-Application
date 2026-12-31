@@ -1,5 +1,5 @@
 import { playAnimeClick } from "../../Effect/sound_effect";
-import { ensureFreshToken} from "./fetch";
+import { ensureFreshToken, fetchCsrfToken} from "./fetch";
 const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
 
 export interface ChatPayload {
@@ -33,14 +33,7 @@ export interface ChatMessage {
   local_time: string;       
   message_type?:"public" | "private";     
 }
-function getCookie(name: string): string | null {
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) {
-    return decodeURIComponent(parts.pop()!.split(";").shift() || "");
-  }
-  return null;
-}
+
 
 export async function createChatSocket(
   userId: string,
@@ -67,7 +60,7 @@ export async function createChatSocket(
   const socket = new WebSocket(
   `${WS_BASE_URL}/ws/${encodeURIComponent(userId)}?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}&user_name=${encodeURIComponent(user_name || "")}`
 );
-  const csrfToken = getCookie("csrf_token");
+  const csrfToken = await fetchCsrfToken();
   socket.onopen = () => {
     console.log(`[chat] connected as ${userId}`);
     socket.send(JSON.stringify({ type: "auth", token,csrf_token: csrfToken  }));

@@ -271,7 +271,7 @@ function buildHeaders(extra?: HeadersInit): HeadersInit {
 }
 
 export async function refreshAccessToken(): Promise<string> {
-  const res = await fetch(`${BASE_URL}/refreshToken`, {
+  const res = await fetchWithAuth(`${BASE_URL}/refreshToken`, {
     method: "POST",
     credentials: "include",  
   });
@@ -361,6 +361,7 @@ export async function ensureFreshToken(): Promise<string> {
       res = await fetch(`${BASE_URL}/chat/ws-token`, {
         method: "GET",
         credentials: "include",
+      
       });
     } catch (err) {
       throw new SessionExpiredError();
