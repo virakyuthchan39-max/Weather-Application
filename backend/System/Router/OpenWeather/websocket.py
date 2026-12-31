@@ -232,7 +232,7 @@ async def websocket_endpoint(
     account_type: str = "Regular",
     gmail: str = ""
 ):
-
+    
     await websocket.accept()
     try:
         auth_msg = await websocket.receive_json()
@@ -240,6 +240,12 @@ async def websocket_endpoint(
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return
         
+        csrf_token = auth_msg.get("csrf_token")
+        cookie_csrf = websocket.cookies.get("csrf_token")
+        
+        if not csrf_token or csrf_token != cookie_csrf:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
         token = auth_msg.get("token")
         if not token:
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
