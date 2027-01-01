@@ -89,13 +89,13 @@ export default function ChatRoom({
       return Number.isNaN(t) ? 0 : t;
     };
 
-  const normalizeReceiverId = (v: any) => {
-    if (v === null || v === undefined || v === "") return "null";
-    return String(v);
-  };
 
-  const msgKey = (m: ChatMessage) =>
-    `k:${String(m.sender_id)}|${(m.sender_account_type ?? "").toLowerCase()}|${normalizeReceiverId(m.receiver_id)}|${(m.receiver_account_type ?? "").toLowerCase()}|${m.content}`;
+  const msgKey = (m: ChatMessage) => {
+    if (m.id.startsWith("temp-")) {
+      return `temp:${m.sender_id}|${m.sender_account_type}|${m.receiver_id}|${m.receiver_account_type}|${m.content}|${m.created_at_iso}`;
+    }
+    return `db:${m.id}`;
+  };
   useEffect(() => {
     if (socketMessages.length === 0) return;
     const last = socketMessages[socketMessages.length - 1];
@@ -1692,7 +1692,7 @@ const handleClearHistory = async () => {
                     !isDarkMode ? "text-white" : "text-black"
                   } absolute top-13 left-13 text-sm font-extrabold max-[500px]:top-16`}
                 >
-                  {lastSeen !== "" && `Last Seen: ${formatLastSeen(lastSeen)}`}
+                  {lastSeen !== "" ? `Last Seen: ${formatLastSeen(lastSeen)}`: "Last Seen: Long time ago"}
                 </span>
               )}
         </div>

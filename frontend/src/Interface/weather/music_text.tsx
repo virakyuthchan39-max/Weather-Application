@@ -104,8 +104,8 @@ export const VibeCueDisplay: React.FC<VibeCueProps> = ({
   return (
     <p
       className={`
-        ${!isDarkMode ? "text-cyan-400" : "text-blue-600"}
-        text-3xl italic opacity-80 transition-opacity duration-500
+        ${!isDarkMode ? "text-cyan-400" : "text-red-500"}
+        text-3xl italic opacity-80 transition-opacity text-shadow-lg/20 duration-500
         ${isFading ? "animate-fadeOut" : "animate-fadeIn"} 
         px-5 truncate w-100 text-wrap
         max-[1100px]:text-2xl max-[900px]:text-lg max-[900px]:px-20 max-[800px]:text-sm 

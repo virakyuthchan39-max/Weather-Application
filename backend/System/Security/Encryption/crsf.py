@@ -27,4 +27,7 @@ async def get_csrf_token(
 ):
     csrf_token, signed_token = csrf_protect.generate_csrf_tokens()
     csrf_protect.set_csrf_cookie(signed_token, response)
-    return {"csrf_token": csrf_token}
+    return {
+        "csrf_token": csrf_token,
+        "signed_token": signed_token
+            }

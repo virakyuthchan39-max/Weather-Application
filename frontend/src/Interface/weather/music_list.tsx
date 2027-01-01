@@ -115,7 +115,7 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
       }
       ctx.lineCap = "round";
       ctx.shadowBlur = 12;
-      ctx.strokeStyle = !currentIsDark ? "cyan" : "blue";
+      ctx.strokeStyle = !currentIsDark ? "cyan" : "red";
       for (let i = 0; i < bufferLength; i++) {
         let value = dataArray[i];
         if (i < 6) value = value * 1.3;
@@ -149,7 +149,7 @@ const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode,
       ref={canvasRef}
       width={canvasWidth}
       height={canvasHeight}
-      className="rounded-md h-full drop-shadow-lg/90"
+      className="rounded-md h-full drop-shadow-lg/30"
     />
   );
 };
@@ -304,7 +304,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
         <div 
         onClick={(e) => e.stopPropagation()}
         className={`fixed inset-0 z-200 h-full outline-none  flex items-center justify-center backdrop-blur-[2px] ${!isDarkMode ? "bg-black":"bg-white"} transition-opacity duration-300`}>
-        <div className={`animate-modal-pop w-full h-full p-6  text-white  hide-scrollbar shadow-2xl`}>
+        <div className={`animate-modal-pop w-full h-full p-6   hide-scrollbar shadow-2xl`}>
           {currentTrackData && (
               <video
                 key={currentTrackData.path}
@@ -313,7 +313,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                 playsInline
                 muted
                 preload="auto"
-                className={`bg-cover bg-center  opacity-95 w-full h-full absolute top-0 right-0 left-0 blur-[2px] drop-shadow-lg/95 drop-shadow-blue-400 -z-1 max-[500px]:blur-[1px] max-[500px]:left-0 object-cover
+                className={`bg-cover bg-center  opacity-95    w-full h-full absolute top-0 right-0 left-0 blur-xs drop-shadow-lg/95 drop-shadow-blue-400 -z-1 max-[500px]:blur-[1px] max-[500px]:left-0 object-cover
                   ${currentTrackData.name === "Joyful" ? "object-top-left":""}
                   ${(currentTrackData.name === "Peace of love" || currentTrackData.name === "Echoes of lumen emotional"
                   || currentTrackData.name === "Ocean Of Peace" || currentTrackData.name === "Calming" || currentTrackData.name === "We'll Be Alright (Tenki No Go)" || currentTrackData.name === "Try To Feel Alive (Portor Robinson)" ) ? "object-fill":""}
@@ -398,7 +398,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                     <h2 className={`text-2xl flex font-bold border-b-2 w-55 pb-1 relative ${isDarkMode ? "text-black":"text-white"}  text-center tracking-wider left-8`}>
                       Music Playlist
                       <img src = {!isDarkMode ? "/Icon/weather icon/feature/darkmode/music_white.svg":"/Icon/weather icon/feature/daymode/music_black.svg"} 
-                      className = "w-8 h-8 ml-3 drop-shadow-lg/50"/>
+                      className = "w-8 h-8 ml-3 drop-shadow-lg/20"/>
                       :
                     </h2>
                     <div className="gap-10 flex absolute top-15 scale-85 -left-25 ">
@@ -410,7 +410,10 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                                   src= "/Icon/weather icon/feature/loop.svg"
                                   alt="Loop Icon"
                                   title='Loop Music'
-                                  className={`w-8 h-8  transition-colors duration-200 ${loop ? "filter-[brightness(0)_saturate(100%)_invert(64%)_sepia(88%)_saturate(1532%)_hue-rotate(147deg)_brightness(96%)_contrast(96%)]":""} ${!isDarkMode ? "invert":""}`}
+                                  className={`w-8 h-8  transition-colors duration-200 ${loop ? 
+                                      (!isDarkMode ? "filter-[brightness(0)_saturate(100%)_invert(64%)_sepia(88%)_saturate(1532%)_hue-rotate(147deg)_brightness(96%)_contrast(96%)]":"filter-[brightness(0%)_invert(33%)_sepia(88%)_saturate(6397%)_hue-rotate(338deg)_brightness(101%)_contrast(106%)]") 
+                                      :""}
+                                    ${!isDarkMode ? "invert":""}`}
                               />
                         </button>
                      <button 
@@ -425,7 +428,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                             />
                             {/* ✅ បង្ហាញ -5 នៅក្រោម Icon */}
                             {showSkipText.type === 'backward' && (
-                              <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 text-sm font-bold text-cyan-400 animate-fadeIn">
+                              <span className={`absolute -bottom-4 left-1/2 -translate-x-1/2 text-sm font-bold ${!isDarkMode ? "text-cyan-400":"text-red-500"} animate-fadeIn`}>
                                 -5
                               </span>
                             )}
@@ -452,7 +455,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                             />
                             {/* ✅ បង្ហាញ +5 នៅក្រោម Icon */}
                             {showSkipText.type === 'forward' && (
-                              <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 text-sm font-bold text-cyan-400 animate-fadeIn">
+                              <span className={`absolute -bottom-4 left-1/2 -translate-x-1/2 text-sm font-bold  ${!isDarkMode ? "text-cyan-400":"text-red-500"} animate-fadeIn`}>
                                 +5
                               </span>
                             )}
@@ -464,7 +467,9 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                         <img
                             src= "/Icon/weather icon/feature/randomize_button.svg"
                             alt="Randomize Icon"
-                            className={`w-8 h-8  ${random ? "filter-[brightness(0)_saturate(100%)_invert(64%)_sepia(88%)_saturate(1532%)_hue-rotate(147deg)_brightness(96%)_contrast(96%)]":""} 
+                            className={`w-8 h-8  ${random ?
+                               (!isDarkMode ? "filter-[brightness(0)_saturate(100%)_invert(64%)_sepia(88%)_saturate(1532%)_hue-rotate(147deg)_brightness(96%)_contrast(96%)]":"filter-[brightness(0%)_invert(33%)_sepia(88%)_saturate(6397%)_hue-rotate(338deg)_brightness(101%)_contrast(106%)]")
+                              :""} 
                             ${!isDarkMode ? "invert":""}`}
                             title='Randomize Music'
                         />
@@ -483,8 +488,8 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                    ${(isDarkMode && volume === 0) ? "invert":""}
                     w-15 h-15 relative max-[500px]:left-2 max-[400px]:left-4`}/>
                   <input type = "range" min="0" max="100" value={volume} onChange={volumeSlide}
-                    className = "flex-1 mr-2 ml-5 relative top-0.5 cursor-pointer focus:outline-none accent-blue-400 max-[400px]:left-0"/>
-                  <span className = "text-cyan-400 text-md relative top-1 font-welcome font-bold max-[400px]:absolute max-[450px]:right-10 max-[450px]:-top-3 max-[400px]:right-0">{volume}%</span>
+                    className = {`flex-1 mr-2 ml-5 relative top-0.5 cursor-pointer focus:outline-none  ${!isDarkMode ? "accent-blue-400":"accent-red-500"} max-[400px]:left-0`}/>
+                  <span className = {`  ${!isDarkMode ? "text-cyan-400":"text-red-500"} text-md relative top-1 font-welcome font-bold max-[400px]:absolute max-[450px]:right-10 max-[450px]:-top-3 max-[400px]:right-0`}>{volume}%</span>
                 </div>  
                 <div className = " mb-10 w-sm  mt-10 flex relative left-15 \
                   max-[650px]:mb-20 max-[550px]:mb-25 \
@@ -501,7 +506,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                                 className={`w-20 h-20 rounded-full object-cover opacity-90 relative right-5 scale-90
                                           border-4 border-sky-400/40 drop-shadow-sm
                                           ${(track.id === 3 && track.name === "Calming" ) ? "object-bottom-right":""}
-                                          ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-500"}
+                                          ${ !isDarkMode ? "drop-shadow-blue-500":"drop-shadow-red-400"}
                                           animate-[spin_10s_linear_infinite]`}
                                 style={{
                                   animationPlayState: isMusicStart ? 'running' : 'paused', 
@@ -510,8 +515,8 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                           </picture>
                         
                             {isMusicStart && 
-                              <div className = {`bg-transparent scale-90 animate-[spin_2s_linear_infinite] border-r-4 border-b-3 absolute right-81 shadow-lg/60 backdrop-brightness-90  border-solid rounded-full w-20 h-20 \
-                              ${ !isDarkMode ? "shadow-blue-400 border-r-blue-500 border-b-blue-400":"shadow-red-400 border-r-red-500 border-b-red-400"} 
+                              <div className = {`bg-transparent scale-90 animate-[spin_2s_linear_infinite]   border-b-4 absolute right-81 shadow-xl/50 backdrop-brightness-90  border-solid rounded-full w-20 h-20 \
+                              ${ !isDarkMode ? "shadow-blue-400 border-b-blue-400":"shadow-red-500  border-b-red-500"} 
                               max-[500px]:right-80`}/>
                             }
                           <div className = "absolute right-[-180%] -top-10 \
@@ -531,7 +536,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                         </React.Fragment>
                       ) : undefined
                   )}
-                  <span className="text-cyan-400 text-md font-welcome font-bold -mr-6.5 text-right ">
+                  <span className={` ${!isDarkMode ? "text-cyan-400":"text-red-500"} text-md font-welcome font-bold -mr-6.5 text-right `}>
                       {formatTimeMusic(currentTime)}
                     </span>
 
@@ -551,15 +556,15 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                         }}
                         onMouseUp={() => setSeeking(false)}
                         onTouchEnd={() => setSeeking(false)}
-                        className="flex-1 cursor-pointer focus:outline-none accent-blue-400 disabled:opacity-50"
+                        className={`flex-1 cursor-pointer focus:outline-none  ${!isDarkMode ? "accent-blue-400":"accent-red-500"} disabled:opacity-50`}
                       />
 
-                    <span className="text-cyan-400 text-md font-welcome font-bold w-12 relative max-[450px]:right-10">
+                    <span className={`${!isDarkMode ? "text-cyan-400":"text-red-500"} text-md font-welcome font-bold w-12 relative max-[450px]:right-10`}>
                       {formatTimeMusic(duration)}
                     </span>
                     {ALL_TRACKS.map((track)=>
                       currentTrack === track.path ? <span  
-                      className ="text-nowrap text-lg text-cyan-400 absolute top-15 left-22 max-[500px]:text-[0.95rem]" 
+                      className ={`text-nowrap text-lg ${!isDarkMode ? "text-cyan-400":"text-red-600"}  absolute top-15 left-22 max-[500px]:text-[0.95rem]`}
                       key ={track.id}>{track.name}</span>
                       :
                       undefined

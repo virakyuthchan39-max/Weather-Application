@@ -240,9 +240,10 @@ async def websocket_endpoint(
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return
         
-        csrf_token = auth_msg.get("csrf_token")
-        cookie_csrf = websocket.cookies.get("csrf_token")
-        
+        csrf_token = auth_msg.get("signed_token")
+        cookie_csrf = websocket.cookies.get("fastapi-csrf-token")
+        print(f"Crsf Token: {csrf_token}")
+        print(f"Cookie csrf: {cookie_csrf}")
         if not csrf_token or csrf_token != cookie_csrf:
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return

@@ -1,6 +1,7 @@
 import { playAnimeClick } from "../../Effect/sound_effect";
 import { ensureFreshToken, fetchCsrfToken} from "./fetch";
-const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
+// const WS_BASE_URL = "wss://weather-application-backend-5fb0.onrender.com";
+const WS_BASE_URL = `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/api`;
 
 export interface ChatPayload {
   type: "public" | "private" | "system";
@@ -48,6 +49,7 @@ export async function createChatSocket(
 ) {
   // ✅ ធានាថា token នៅមានសុពលភាព
   let token: string;
+  const csrfToken = await fetchCsrfToken();
 
   try {
     token = await ensureFreshToken();
@@ -60,10 +62,10 @@ export async function createChatSocket(
   const socket = new WebSocket(
   `${WS_BASE_URL}/ws/${encodeURIComponent(userId)}?gmail=${encodeURIComponent(gmail)}&account_type=${encodeURIComponent(account_type)}&user_name=${encodeURIComponent(user_name || "")}`
 );
-  const csrfToken = await fetchCsrfToken();
+  
   socket.onopen = () => {
     console.log(`[chat] connected as ${userId}`);
-    socket.send(JSON.stringify({ type: "auth", token,csrf_token: csrfToken  }));
+    socket.send(JSON.stringify({ type: "auth", token, csrf_token:csrfToken.csrf_token,signed_token: csrfToken.signed_token }));
   };
   
   socket.onerror = (err) => {

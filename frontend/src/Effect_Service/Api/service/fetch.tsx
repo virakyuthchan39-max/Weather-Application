@@ -294,7 +294,7 @@ export async function fetchWithAuth(
     ...(options.headers as Record<string, string>),
   };
   if (needsCsrf) {
-    headers["X-CSRF-Token"] = await getCsrfToken();
+    headers["X-CSRF-Token"] = (await getCsrfToken()).csrf_token;
   }
 
   // ២. ហៅ API ដំបូង
@@ -307,7 +307,7 @@ export async function fetchWithAuth(
   // ៣. បើ 403 (CSRF ខុស/ផុតកំណត់) -> ទាញ Token ថ្មី រួច Retry ម្តង
   if (res.status === 403 && needsCsrf) {
     try {
-      headers["X-CSRF-Token"] = await refreshCsrfToken();
+      headers["X-CSRF-Token"] = (await refreshCsrfToken()).csrf_token;
       res = await fetch(url, {
         ...options,
         credentials: "include",
@@ -440,12 +440,15 @@ export const resendResetOtp = (payload: ResendOtpRequest): Promise<BasicResponse
 
 // crsf protect fetch
 let csrfToken: string | null = null;
-let csrfPromise: Promise<string> | null = null;
 
-// ទាញ CSRF Token ថ្មីពី Server
-export async function fetchCsrfToken(): Promise<string> {
-  // បើកំពុងទាញស្រាប់ កុំទាញ�ซ้ำ (Prevent Duplicate Requests)
-  if (csrfPromise) return csrfPromise;
+interface csrfToken{
+  signed_token: string;
+  csrf_token: string;
+}
+let csrfPromise: Promise<csrfToken> | null = null;
+
+export async function fetchCsrfToken(): Promise<csrfToken> {
+  if (csrfPromise) return csrfPromise;   // ✅ បើមាន Promise កំពុងដំណើរការ រង់ចាំវា
 
   csrfPromise = (async () => {
     try {
@@ -455,19 +458,19 @@ export async function fetchCsrfToken(): Promise<string> {
       });
       if (!res.ok) throw new Error("Failed to fetch CSRF token");
       const data = await res.json();
-      csrfToken = data.csrf_token;
-      return csrfToken!;
+      return data as csrfToken;
     } finally {
       csrfPromise = null;
     }
   })();
 
-  return csrfPromise;
+  return csrfPromise;   // ✅ Return Promise
 }
 
+
 // យក Token ដែលមានស្រាប់ បើគ្មានទេ ទាញថ្មី
-export async function getCsrfToken(): Promise<string> {
-  if (csrfToken) return csrfToken;
+export async function getCsrfToken(): Promise<csrfToken> {
+
   return fetchCsrfToken();
 }
 
@@ -477,7 +480,7 @@ export function clearCsrfToken(): void {
 }
 
 // បង្ខំឱ្យទាញថ្មី (ពេល 403)
-export async function refreshCsrfToken(): Promise<string> {
+export async function refreshCsrfToken(): Promise<csrfToken> {
   csrfToken = null;
   return fetchCsrfToken();
 }
