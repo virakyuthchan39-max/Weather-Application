@@ -24,8 +24,7 @@ export default defineConfig({
 
     proxy: {
       '/api': {
-        // target: 'https://weather-application-backend-5fb0.onrender.com',
-        target:"http://127.0.0.1:8000",
+        target: 'https://weather-application-backend-5fb0.onrender.com',
         changeOrigin: true,
         ws: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
