@@ -19,7 +19,7 @@ from Router.Account.account_route import router as Account_Router
 from Router.Notification.notification_main_route import router as Notification_Router
 from Router.OpenWeather.open_weather import router as OpenWeather_Router
 from Router.Chat.websocket import router as websocket_router
-from Router.Chat.Chat_Action.chat_user_info import router as chat_user_router
+from Router.Chat.Chat_Action.websocket_token import router as websocket_token_router
 # Security routers
 from Security.ThirdParty.google.google_route import router as Google_Router
 from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
@@ -94,6 +94,7 @@ app.include_router(Service_Router, tags=["Weather app's Service"])
 app.include_router(Google_Router, tags=["Google Auth"])
 app.include_router(Facebook_Router, tags=["Facebook Auth"])
 app.include_router(Github_Router, tags=["Github Auth"])
+app.include_router(websocket_token_router,tags=["Chat Operation"])
 app.include_router(websocket_router,tags=["Chat Operation"])
 app.include_router(Chat_Router,tags=["Chat Operation"])
 app.include_router(CSRF_Router)

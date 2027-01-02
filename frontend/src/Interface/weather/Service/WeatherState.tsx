@@ -409,7 +409,7 @@ useEffect(() => {
       </div>
       <div className={`flex justify-between border-b border-t ${!isDarkMode ? "border-gray-200":"border-gray-900"} pb-1`}>
         <div className="flex gap-2 absolute bottom-75 z-20 max-[400px]:scale-85">
-          <span className="font-bold text-sm text-nowrap relative">{formatWeatherDataTime(weather.datetime.sunrise_dt,weather.datetime.offset)}</span>
+          <span className="font-bold text-sm text-nowrap relative">{formatWeatherDataTime(weather.datetime.sunset_dt,weather.datetime.offset)}</span>
           <span className="font-semibold flex text-sm">Sunset
               <img src="/Icon/weather icon/feature/sunset.svg"
                   alt="Sunset icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 pb-0.5 relative bottom-1.5`}/>
@@ -417,7 +417,7 @@ useEffect(() => {
         </div>
     
         <div className="flex gap-2 absolute bottom-85 z-20 max-[400px]:scale-80">
-              <span className="font-bold text-sm text-nowrap relative">{formatWeatherDataTime(weather.datetime.sunset_dt,weather.datetime.offset)}</span>
+              <span className="font-bold text-sm text-nowrap relative">{formatWeatherDataTime(weather.datetime.sunrise_dt,weather.datetime.offset)}</span>
               <span className="font-semibold flex text-sm">Sunrise
                   <img src="/Icon/weather icon/feature/sunrise.svg"
                       alt="Sunrise icon" className={`${!isDarkMode ? "invert":""} ml-2 w-6.5 h-6.5 relative bottom-1.5 pb-0.5`}/>

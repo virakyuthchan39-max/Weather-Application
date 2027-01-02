@@ -6,7 +6,7 @@ from .chat_user_online import router as Online_Router
 from .chat_private import router as Private_Router
 from .chat_user_action import router as Action_Router
 
-router = APIRouter()
+router = APIRouter(prefix="/chat")
 
 router.include_router(Websokect_router)
 router.include_router(Online_Router)

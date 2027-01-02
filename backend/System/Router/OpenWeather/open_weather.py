@@ -141,7 +141,6 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
   
     data = res.json()
     
-    # ✅ យក lat និង lon ពី data["coord"] ជានិច្ច
     actual_lat = data["coord"].get("lat", 0.0)
     actual_lon = data["coord"].get("lon", 0.0)
 
@@ -205,6 +204,7 @@ async def fetch_weather(city: str, country_code: str = "", lat: Optional[float] 
     dt_time = data.get("dt", 0)
     sunrise = sys_data.get("sunrise", 0)
     sunset = sys_data.get("sunset", 0)
+    print(f"sunrise is {sunrise} and sunset is {sunset}")
     country_codes = sys_data.get("country", "N/A")
     formatted_country = convert_country_name(country_codes)
     air_uv_rain = await get_weather_extras(lat=actual_lat, lon=actual_lon)
