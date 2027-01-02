@@ -1,4 +1,4 @@
-import uuid,httpx
+import uuid
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select,func

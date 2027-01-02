@@ -1,5 +1,4 @@
-import uuid
-from datetime import datetime, timezone
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select,or_,func
 from Service.favorite_list import verify_user

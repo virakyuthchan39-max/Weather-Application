@@ -1,5 +1,5 @@
 import React, { useEffect, useRef} from 'react';
-import { SimilarSchemes } from '../../Effect_Service/Api/service/similar_city_fetch'; 
+import { SimilarSchemes } from '../../../Effect_Service/Api/service/similar_city_fetch'; 
 
 interface SimilarCityProps {
   error: string;

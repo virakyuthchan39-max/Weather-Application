@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { stopWeatherSound,playWeatherSound } from "../../Effect_Service/Effect/sound_effect";
+import { stopWeatherSound,playWeatherSound } from "../../../Effect_Service/Effect/sound_effect";
 interface BackgroundProps {
   isEffectOn: boolean;
   climate: string;
@@ -146,6 +146,5 @@ export const getWeatherIcon = (climate: string, daytime: string) => {
   else if ((lower.includes("snow") || lower.includes("sleet")) && lower_daytime.includes("night")) {
     return "/Icon/weather icon/weather/snow_night.svg";
   }
-  
-  return "/Icon/weather icon/weather/clear_sky.svg"; 
+  else {"/Icon/weather icon/weather/clear_sky.svg"}; 
 };

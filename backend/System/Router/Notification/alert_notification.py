@@ -1,20 +1,16 @@
 import uuid
-from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from Service.favorite_list import verify_user
-from fastapi import APIRouter,status,Depends,HTTPException,Body
+from fastapi import APIRouter,status,Depends,Body
 from typing import Annotated
 from Database.database import get_session,get_application
 from Database.model_application import NotificationUser,NotificationMessage
-from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from pydantic import BaseModel
 from .welcome_notification import deal_timezone
 from Service.weather_condition import generate_weather_alert_content
 from ..OpenWeather.open_weather import WeatherResponse
 router = APIRouter()
-
-# ... (កូដខាងលើដដែល)
 
 class Notification_Alert(BaseModel):
     notification_id: str

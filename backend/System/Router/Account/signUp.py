@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, status,Response, HTTPException,Request,R
 from pydantic import BaseModel, Field, EmailStr
 from fastapi_csrf_protect import CsrfProtect
 from typing import Annotated
-from datetime import datetime, timezone
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select, func
 from Database.model_account import UserSignIn
@@ -10,8 +9,7 @@ from Database.database import get_session
 from Security.Encryption.hash import hash_password
 from Security.ThirdParty.recaptcha.recaptcha import verify_recaptcha
 from Security.Authication.otc_service import generate_otp, otp_expiry, send_otp_email
-from Security.Encryption.token import create_access_token
-from Security.Encryption.refresh_token import refresh_access_token
+
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 limiter = Limiter(key_func=get_remote_address)
@@ -88,27 +86,3 @@ async def Create_User(
         raise HTTPException(status_code=500, detail=f"Failed to send OTP email: {e}")
 
     return CreateSchemaResponse(email=userAccount.gmail.lower())
-@router.post("/refreshToken")
-async def refresh_token(request: Request, response: Response,  csrf_protect: CsrfProtect = Depends()):
-    await csrf_protect.validate_csrf(request)
-    refresh_token = request.cookies.get("refresh_token")
-    if not refresh_token:
-        raise HTTPException(status_code=401, detail="No refresh token")
-
-    user = await refresh_access_token(refresh_token,response)
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
-
-    new_access_token = create_access_token(user)
-
-    # ✅ កំណត់ Cookie ថ្មី
-    response.set_cookie(
-        key="access_token",
-        value=new_access_token,
-        httponly=True,
-        secure=True,
-        samesite="strict",
-        max_age=3600,
-    )
-
-    return {"access_token": new_access_token}

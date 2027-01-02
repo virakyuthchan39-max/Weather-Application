@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { playButtonSound } from '../../Effect_Service/Effect/sound_effect';
-import { FeedBack } from '../../Effect_Service/Api/service/feedback_fetch';
-import { useRateLimit } from '../welcome/requestLimit';
+import { playButtonSound } from '../../../Effect_Service/Effect/sound_effect';
+import { FeedBack } from '../../../Effect_Service/Api/service/feedback_fetch';
+import { useRateLimit } from '../../welcome/requestLimit';
 
 interface FeedbackProps {
   isOpen: boolean;

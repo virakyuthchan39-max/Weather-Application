@@ -1,7 +1,7 @@
 
 from datetime import datetime, timezone
-from typing import Optional, List
-from sqlmodel import SQLModel,MetaData, Field, Relationship
+from typing import Optional
+from sqlmodel import SQLModel,Field
 from typing import Annotated
 
 
@@ -207,7 +207,7 @@ class ChatUserFriends(SQLModel, table=True):
     
 class ChatAddedUser(SQLModel, table=True):
     """
-    Records the first time a user connects to the chat system.
+    Records the first time a user connects to the chat 
     Useful for the "List_User_add" view.
     """
     __tablename__ = "chat_added_user"

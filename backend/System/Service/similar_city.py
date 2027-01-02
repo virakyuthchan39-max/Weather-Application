@@ -12,7 +12,7 @@ from slowapi.util import get_remote_address
 from .timezone import format_datetime, DateTimeSchema
 from .daytime import get_detailed_time_phase
 from Memory.localStorage import cache_get, cache_set
-from Router.OpenWeather.open_weather import clean_country_name,clean_territory_name
+from .clean_territory_or_city_name import convert_country_name,clean_country_name,clean_territory_name
 limiter = Limiter(key_func=get_remote_address)
 
 # ---------- Load env ----------

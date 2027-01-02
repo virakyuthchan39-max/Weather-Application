@@ -2,7 +2,7 @@ from Database.model_account import *
 from Database.model_role import *
 from Database.model_application import *
 
-from fastapi import FastAPI,Depends,Request
+from fastapi import FastAPI,Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -18,19 +18,20 @@ from Database.database import create_table, engine
 from Router.Account.account_route import router as Account_Router
 from Router.Notification.notification_main_route import router as Notification_Router
 from Router.OpenWeather.open_weather import router as OpenWeather_Router
-from Router.OpenWeather.websocket import router as chat_router
-from Router.OpenWeather.chat_user import router as chat_user_router
+from Router.Chat.websocket import router as websocket_router
+from Router.Chat.Chat_Action.chat_user_info import router as chat_user_router
 # Security routers
 from Security.ThirdParty.google.google_route import router as Google_Router
 from Security.ThirdParty.facebook.facebook_route import router as Facebook_Router
 from Security.ThirdParty.github.github_route import router as Github_Router
 from Security.Authication.forgetPassword import router as ForgetPassword_router
+from Router.Chat.Chat_Action.chat_user_router import router as Chat_Router
 import os
 # Service routers
 from Service.service_route import router as Service_Router
 # csrf protection
-from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.crsf import router as CSRF_Router
+from Security.Encryption.refresh_token import router as Refresh_Router
 from fastapi_csrf_protect.exceptions import CsrfProtectError
 from fastapi.responses import JSONResponse
 
@@ -93,10 +94,10 @@ app.include_router(Service_Router, tags=["Weather app's Service"])
 app.include_router(Google_Router, tags=["Google Auth"])
 app.include_router(Facebook_Router, tags=["Facebook Auth"])
 app.include_router(Github_Router, tags=["Github Auth"])
-app.include_router(chat_router,tags=["Chat Operation"])
-app.include_router(chat_user_router,tags=["Chat Operation"])
+app.include_router(websocket_router,tags=["Chat Operation"])
+app.include_router(Chat_Router,tags=["Chat Operation"])
 app.include_router(CSRF_Router)
-
+app.include_router(Refresh_Router,tags=["Refresh Token"])
 #  handle the csrf error
 @app.exception_handler(CsrfProtectError)
 def csrf_protect_exception_handler(request: Request, exc: CsrfProtectError):

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from datetime import datetime, timezone
 from typing import Dict, Optional
 
@@ -51,10 +50,10 @@ def _make_payload(
     receiver_account_type: Optional[str] = None,
     offset: int = 0,
     utc: str = "",
-    message_id: Optional[int] = None,   # ✅ បន្ថែម
+    message_id: Optional[int] = None,  
 ) -> dict:
     return OutgoingMessage(
-        id=message_id,                   # ✅
+        id=message_id,                   
         type=msg_type,
         sender=sender,
         receiver=receiver,
@@ -63,7 +62,7 @@ def _make_payload(
         content=content,
         sender_name=sender_name,
         timestamp=_now_display(),
-        created_at_iso=_now_iso(),       # ✅ ISO
+        created_at_iso=_now_iso(),       
         sender_profile=sender_profile,
         sender_gmail=sender_gmail,
         sender_account_type=sender_account_type,

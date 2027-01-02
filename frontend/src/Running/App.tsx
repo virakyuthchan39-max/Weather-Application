@@ -1,7 +1,7 @@
 import React, { useState ,lazy,Suspense,useEffect} from 'react';
 import "leaflet/dist/leaflet.css";
 import {  saveUserInfo ,clearUserInfo} from '../Effect_Service/Api/service/fetch';
-const Weather = lazy(() => import('../Interface/weather/Weather.tsx'));
+const Weather = lazy(() => import('../Interface/weather/Service/Weather.tsx'));
 import Account from '../Interface/welcome/account.tsx';
 import { fetchWelcomeSignIn,fetchWelcomeLogin,fetchNotificationUpdate } from '../Effect_Service/Api/service/notification_fetch';
 import { getPersonalAccount } from '../Effect_Service/Api/service/personal_fetch';
@@ -13,7 +13,7 @@ export const App: React.FC = () => {
   const [daysLeft, setDaysLeft] = useState<number>(7);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true)
-  const [hasChatUnread, setHasChatUnread] = useState(true);// set chat unread
+  const [hasChatUnread, setHasChatUnread] = useState(true);
   const [user, setUser] = useState<any>(() => {
     const savedUser = localStorage.getItem("weather_user");
     return savedUser ? JSON.parse(savedUser) : null;

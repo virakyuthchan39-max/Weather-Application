@@ -39,7 +39,7 @@ services:
                 condition: service_healthy
             memory-cache:
                 condition: service_started
-    # is for MYSQL server
+    # this is for MYSQL server but you would change database name and port(Optional)
     # database:
     #     image: mysql:8.4
     #     container_name: ${DATABASE_CONTAINER_NAME}

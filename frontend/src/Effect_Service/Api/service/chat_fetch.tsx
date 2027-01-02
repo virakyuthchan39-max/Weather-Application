@@ -22,9 +22,9 @@ export interface ChatMessage {
   receiver_account_type: string | null;
   content: string;
   created_at: string;
-  created_at_iso: string;        // ✅ UTC ISO (មានស្រាប់)
-  offset: number;                // ✅ បន្ថែម
-  utc: string;                   // ✅ បន្ថែម
+  created_at_iso: string;        
+  offset: number;               
+  utc: string;   
   sender_profile: string;
   sender_account_type: string;
   sender_gmail: string;

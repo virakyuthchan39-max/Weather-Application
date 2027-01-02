@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { WeatherResponse } from '../../Effect_Service/Api/service/open_weather';
+import { WeatherResponse } from '../../../Effect_Service/Api/service/open_weather';
 import "./weather.css"
 
 interface ForecastProps {

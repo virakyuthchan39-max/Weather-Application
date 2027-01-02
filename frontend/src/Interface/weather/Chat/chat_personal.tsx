@@ -1,6 +1,6 @@
 import { useRef ,useState,useEffect} from "react";
-import { playAnimeClick } from "../../Effect_Service/Effect/sound_effect";
-import {  ChatUserInfo } from "../../Effect_Service/Api/service/chat_user_fetch";
+import { playAnimeClick } from "../../../Effect_Service/Effect/sound_effect";
+import {  ChatUserInfo } from "../../../Effect_Service/Api/service/chat_user_fetch";
 interface ChatPersonalInfo {
   isOpen: boolean;
   onClose: () => void;

@@ -1,7 +1,7 @@
 // ChatSocketProvider.tsx
 import React, { createContext, useEffect, useRef, useState } from "react";
-import { createChatSocket, type ChatMessage } from "../../Effect_Service/Api/service/chat_fetch";
-import { SessionExpiredError, refreshAccessToken } from "../../Effect_Service/Api/service/fetch";
+import { createChatSocket, type ChatMessage } from "../../../Effect_Service/Api/service/chat_fetch";
+import { SessionExpiredError, refreshAccessToken } from "../../../Effect_Service/Api/service/fetch";
 
 interface Ctx {
   connected: boolean;

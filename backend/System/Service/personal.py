@@ -7,7 +7,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select,func
 from Database.model_application import (PersonalInfo)
 from Database.database import get_session
-from Router.OpenWeather.chat_user import verify_token
+from Router.Chat.Chat_Action.chat_user_info import verify_token
 from .favorite_list import verify_user
 from fastapi_csrf_protect import CsrfProtect
 router = APIRouter()

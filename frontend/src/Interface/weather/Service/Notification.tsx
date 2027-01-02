@@ -1,7 +1,7 @@
 import React, { useEffect, useState} from 'react';
-import { deleteNotificationById, deleteAllNotifications, NotificationData, fetchReadNotif, fetchReadAllNotif } from '../../Effect_Service/Api/service/notification_fetch';
-import { playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
-import { fetchNotificationsList } from '../../Effect_Service/Api/service/notification_fetch';
+import { deleteNotificationById, deleteAllNotifications, NotificationData, fetchReadNotif, fetchReadAllNotif } from '../../../Effect_Service/Api/service/notification_fetch';
+import { playAnimeClick } from '../../../Effect_Service/Effect/sound_effect';
+import { fetchNotificationsList } from '../../../Effect_Service/Api/service/notification_fetch';
 
 
 interface NotificationProps {

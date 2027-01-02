@@ -1,6 +1,6 @@
 <div align="center">
 
-# [![Typing SVG](https://readme-typing-svg.demolab.com?font=Lobster&size=50&duration=2000&pause=1000&center=true&vCenter=true&width=1200&height=200&lines=%E2%98%80%EF%B8%8F+Weather+Application;The+best+app+ever!)](https://git.io/typing-svg)
+# [![Typing SVG](https://readme-typing-svg.demolab.com?font=Lobster&size=50&duration=2000&pause=1000&center=true&vCenter=true&width=1200&height=200&lines=%E2%98%80%EF%B8%8F+Weather+Application;The+best+weather+app+ever!)](https://git.io/typing-svg)
 
 ### [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&size=23&duration=2000&pause=1000&repeat=false&width=1200&height=200&lines=+A+Full-Stack+Weather+Platform+with+Authentication%2C+Favorites%2C+Chat%2C+and+Real-Time+Data)](https://git.io/typing-svg)
 
@@ -34,10 +34,13 @@ This project was built as a deep dive into modern web architecture — covering 
 The goal is to demonstrate how a production-ready system is designed: from database modeling and API design to security layers and responsive UI.
 
 ## 📸 Screenshots
-
+### Home Page
 ![Home Page](frontend/public/asset/Homepage.png)
+### Weather Dashboard
 ![Weather Dashboard](frontend/public/asset/WeatherDashBoard.png)
+### Chat Application
 ![Chat](frontend/public/asset/ChatDashboard.png)
+### Music Playlist
 ![Music](frontend/public/asset/MusicDashboard.png)
 
 ## ✨ Features
@@ -335,6 +338,20 @@ Thank you for contributing! 🎉
     - [ ] Mobile app (React Native)
     - [ ] Multi-language support
 
+## 🎨 Image Credits & Attribution
+
+All character images displayed in this repository are **not** covered by the MIT License. All rights belong to their respective creators and copyright holders. They are used here for decorative, non-commercial purposes only.
+
+| Character | Source / Franchise | Artist / Credit | Original Copyright Holder |
+| :--- | :--- | :--- | :--- |
+| **Ikuyo Kita** | *Bocchi the Rock!* | [Artist Name / Official Art](https://example.com) | © Aki Hamaji / Houbunsha / Aniplex |
+| **Menhera-chan** | *Menhera-chan* | [Artist Name / Official Art](https://example.com) | © Bisuko Ezaki |
+| **Emu Otori** | *Project SEKAI: Colorful Stage!* | [Artist Name / Official Art](https://example.com) | © SEGA / © Colorful Palette Inc. |
+
+> *If you are the copyright holder or artist of any image used here and would like it credited differently or removed, please open an issue or contact me.*
+
+---
+
 ## 📄 License
 
-    This project is licensed under the MIT License. See the LICENSE file for details.
+The **source code** of this project is licensed under the [MIT License](LICENSE). See the `LICENSE` file for details.

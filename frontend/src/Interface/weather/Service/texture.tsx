@@ -1,9 +1,10 @@
 import React from "react";
-import { playAnimeClick } from "../../Effect_Service/Effect/sound_effect";
+import { playAnimeClick } from "../../../Effect_Service/Effect/sound_effect";
 import SimilarCity from "./similar_city";
 import WeatherMap from "./map";
-import {WeatherResponse } from "../../Effect_Service/Api/service/open_weather";
-import {SimilarSchemes } from "../../Effect_Service/Api/service/similar_city_fetch";
+import {WeatherResponse } from "../../../Effect_Service/Api/service/open_weather";
+import {SimilarSchemes } from "../../../Effect_Service/Api/service/similar_city_fetch";
+import { getWeatherIcon } from "./Background";
 export interface TextWeatherProp{
     handleFormSubmit:(e: React.SubmitEvent)=> void
     setShowNotification: (value: boolean) => void;
@@ -11,7 +12,6 @@ export interface TextWeatherProp{
     setSuggestions: (value: SimilarSchemes[]) => void;
     handleSelectSuggestion: (item: SimilarSchemes) => void;
     setShowChat: (value:boolean) => void;
-    getWeatherIcon: (climate:string,daytime:string) => string;
     handleStarClick: () => void;
     colorText: string;
     searchCoord: {lon:number,lat: number}
@@ -44,8 +44,7 @@ export interface TextWeatherProp{
 }
 
 const TextWeather:React.FC<TextWeatherProp> = ({
-    handleFormSubmit,handleInputChange,setShowNotification,handleSelectSuggestion,setSuggestions,setShowChat,getWeatherIcon
-    ,handleStarClick,
+    handleFormSubmit,handleInputChange,setShowNotification,handleSelectSuggestion,setSuggestions,setShowChat,handleStarClick,
     city,Iscounting,isDarkMode,count,error,searchCoord,suggestions,islocalHour,isMuteNotif,isForecastOn,isStarred,favCoord,liveClock,LevelIcon,
     isCelsius,isfarh,isKevin,weather,hasUnreadNotif,notifPingColor,hasUnread,colorText,isKm,isMile,isWindySecond,mapCoord,Coord
 })=>{

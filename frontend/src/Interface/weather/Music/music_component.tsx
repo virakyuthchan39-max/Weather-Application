@@ -1,304 +1,53 @@
-import React ,{useState,useEffect,useRef} from 'react';
-import './weather.css';
-import { playAnimeClick,playButtonSound, } from '../../Effect_Service/Effect/sound_effect';
-import {savePersonalSong } from '../../Effect_Service/Api/service/personal_fetch';
+import { RefObject,Fragment } from 'react';
+import AudioVisualizer from './music_visualizer'; 
+import { playAnimeClick} from '../../../Effect_Service/Effect/sound_effect';
 import { VibeCueDisplay } from './music_text';
-
-const TRACKS = [
-  { id:1, name: "Calm Piano", path: "/Audio/Music/weather/relax/Calm_Panio.mp3",album:"/relax/calm_piano",background:"/relax/Piano Girl"},
-  { id:2, name: "Ocean Of Peace", path: "/Audio/Music/weather/relax/Ocrean_Of_Peace.mp3",album:"/relax/ocean_of_peace",background:"relax/ocean_of_peace" },
-  { id:3, name: "Lofi", path: "/Audio/Music/weather/relax/Lofi.mp3",album:"/relax/lofi",background:"relax/lofi"},
-  { id:4, name: "Good Weather", path: "/Audio/Music/weather/relax/Good_Weather.mp3",album:"/relax/good_weather",background:"relax/good_weather" },
-];
-
-const Musician = [
-  {id:1, name: "Stay (Justin Bieber)", path: "/Audio/Music/weather/Stay_justin_bieber.mp3",album:"/musician/justin_bieber",background:"musician/Stay"},
-  {id:2, name: "See You Again (Wia Khalifa)", path: "/Audio/Music/weather/See_You_Again_Wiz_Khalifa.mp3",album:"/musician/khalifa",background:"musician/see_you_again"},
-  {id:3, name: "A Thousand Mile (Vanessa Carlton)", path: "/Audio/Music/weather/A_Thousand_Miles.mp3",album:"/musician/vanessa_carlthon",background:"musician/a_thousand_mile"},
-  {id:4, name: "Faded (Alan Walker)", path: "/Audio/Music/weather/Alan_Walker_Faded.mp3",album:"/musician/alan_walker",background:"musician/fade" },
-  {id:5, name:"As It Was (Harry Styles)",path:"/Audio/Music/weather/As It Was by Harry Styles .mp3",album:"/musician/harry_style",background:"musician/as_it_was"},
-  {id:6, name:"Try To Feel Alive (Portor Robinson)",path:"/Audio/Music/weather/Trying to Feel Alive.mp3",album:"/musician/porter_robinson",background:"musician/try_feel_alive"},
-  {id:7, name:"Outside (Calvin Harris)",path:"/Audio/Music/weather/outside by Calvin Harris.mp3",album:"/musician/Calvin_Harris",background:"musician/outside"}
-];
-
-const EDM = [
-  { id:1, name: "Joyful", path: "/Audio/Music/weather/edm/happy_edm.mp3",album:"/edm/joyful",background:"edm/joyful"},
-  { id:2, name: "Reality", path: "/Audio/Music/weather/edm/edm_relax.mp3",album:"/edm/reality",background:"edm/reality" },
-  { id:3, name: "Motion Chill", path: "/Audio/Music/weather/edm/motion-chill.mp3",album:"/edm/motion_chill",background:"edm/motion_chill" },
-  { id:4, name: "Neon Sky", path: "/Audio/Music/weather/edm/neon_sky.mp3",album:"/edm/neon_sky",background:"edm/neon sky" },
-];
-
-const ORC = [
-  {id:1, name:"Epic Heart",path: "/Audio/Music/weather/orchestra/Epic_Heart.mp3",album:"/orchestra/epic_heart",background:"orchestra/epic_heart" },
-  {id:2, name:"Echoes of lumen emotional",path:"/Audio/Music/weather/orchestra/echoes_of_lumen_emotional.mp3",album:"/orchestra/emotion",background:"orchestra/emotion"},
-  {id:3, name:"Calming",path:"/Audio/Music/weather/orchestra/Calming.mp3",album:"/orchestra/calm",background:"orchestra/calming"},
-  {id:4, name:"Peace of love", path:"/Audio/Music/weather/orchestra/peace_and_love.mp3",album:"/orchestra/peace_of_love",background:"orchestra/peace_of_love"}
-];
-
-const JAPANESE = [
-  { id:1, name: "Grand Escape (Tenki No Go)", path: "/Audio/Music/weather/japanese/grand_escape.mp3",album:"/japanese/grand_escape"},
-   { id:2, name: "We'll Be Alright (Tenki No Go)", path: "/Audio/Music/weather/japanese/we'll_alright.mp3",album:"/japanese/we'll_aright",background:"japanese/grand_escape"},
-  { id:3, name: "Sparkle (Kimi No Nawa)", path: "/Audio/Music/weather/japanese/sparkle.mp3",album:"/japanese/sparkle",background:"japanese/Sparkle" },
-  { id:4, name: "Night Dance (Imase)", path: "/Audio/Music/weather/japanese/night_dance.mp3",album:"/japanese/imase",background:"japanese/night_dance" },
-   { id:5, name: "Shinunoga E-Wa (Fujii Kaze)", path: "/Audio/Music/weather/japanese/kaze.mp3",album:"/japanese/kaze",background:"japanese/kaze" },
-];
-
-interface AudioVisualizerProps {
-  audioRef: React.RefObject<HTMLAudioElement | null>;
-  currentTrack: string;
-  isDarkMode: boolean;
-  isHide: boolean
+import { EDM,Musician,JAPANESE, TRACKS, ORC } from './music_list';
+import { ALL_TRACKS } from './music';
+interface MusicComponentProps{
+    currentTrackData: {
+        id:number | undefined;
+        path:string | undefined ;
+        name:string | undefined; 
+        background?:string 
+        album: string | undefined
+    };
+    currentTrack:string;
+    handleCloseBanner: ()=> void;
+    handleHiddenClick: ()=> void;
+    handleSkip: (minus:number,value:"forward" | "backward")=> void;
+    setSeeking: (value:boolean) => void;
+    handleSelect: (value:string)=> void;
+    formatTimeMusic: (value:number)=> string;
+    volumeSlide: (e:React.ChangeEvent<HTMLInputElement>)=> void
+    handleMusicStart: ()=> void;
+    setCurrentTime: (value:number) => void;
+    randomSwitch: () => void;
+    loopMusic: ()=> void;
+    lrcText: string | undefined;
+    isDarkMode: boolean;
+    loop: boolean;
+    random: boolean;
+    isHide: boolean;
+    iconVisible:string;
+    audioRef: RefObject<HTMLAudioElement | null>
+    volume: number;
+    currentTime: number;
+    isMusicStart:boolean
+    duration: number;
+    isPlaying: boolean;
+    showSkipText: {
+        type:string | null
+    } 
+    fallbackQuote: string
 }
-let sharedAudioCtx: AudioContext | null = null;
-const sharedSourceMap = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
-const AudioVisualizer: React.FC<AudioVisualizerProps> = ({ audioRef, isDarkMode, isHide, currentTrack }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const isHideRef = useRef(isHide);
-  const isDarkModeRef = useRef(isDarkMode);
+const MusicComponent:React.FC<MusicComponentProps>= ({ 
+    formatTimeMusic,handleSkip,handleSelect,handleHiddenClick,setSeeking,randomSwitch,handleMusicStart,handleCloseBanner,volumeSlide,loopMusic,
+    setCurrentTime,
+    duration,isMusicStart,audioRef,volume,currentTrack,iconVisible,isHide,currentTrackData,isDarkMode,
+    fallbackQuote,loop,lrcText,random,isPlaying,showSkipText,currentTime
+})=>{
 
-  useEffect(() => {
-    isHideRef.current = !isHide;
-  }, [isHide]);
-
-  useEffect(() => {
-    isDarkModeRef.current = isDarkMode;
-  }, [isDarkMode]);
-  useEffect(() => {
-    const audio = audioRef.current;
-    const canvas = canvasRef.current;
-    if (!audio || !canvas) return;
-    if (!sharedAudioCtx) {
-      sharedAudioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    }
-    const audioCtx = sharedAudioCtx;
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-    let source = sharedSourceMap.get(audio);
-    if (!source) {
-      try {
-        source = audioCtx.createMediaElementSource(audio);
-        sharedSourceMap.set(audio, source);
-        source.connect(audioCtx.destination);
-      } catch {
-        return;
-      }
-    }
-    const analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128;
-    source.connect(analyser);
-
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-    const ctx = canvas.getContext("2d");
-
-    const renderFrame = () => {
-      rafRef.current = requestAnimationFrame(renderFrame);
-      analyser.getByteFrequencyData(dataArray);
-      if (!ctx) return;
-
-      // ✅ អានតម្លៃថ្មីៗពី ref
-      const currentIsHide = isHideRef.current;
-      const currentIsDark = isDarkModeRef.current;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const barWidth = (canvas.width / bufferLength) * 0.6;
-      const gap = (canvas.width / bufferLength) * 0.4;
-      const centerY = canvas.height / 2;
-
-      // ✅ បើ isHide គូរពេញ Canvas ទាំងអស់ (មិនកាត់)
-      if (!currentIsHide) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, canvas.width, centerY);
-        ctx.clip();
-      }
-      ctx.lineCap = "round";
-      ctx.shadowBlur = 12;
-      ctx.strokeStyle = !currentIsDark ? "cyan" : "red";
-      for (let i = 0; i < bufferLength; i++) {
-        let value = dataArray[i];
-        if (i < 6) value = value * 1.3;
-        let barHeight = (value / 255) * canvas.height;
-        if (barHeight < 4) barHeight = 4;
-        const x = i * (barWidth + gap) + barWidth / 2 + gap;
-        ctx.beginPath();
-        ctx.lineWidth = barWidth;    
-        ctx.moveTo(x, centerY);
-        ctx.lineTo(x, centerY - barHeight);
-        ctx.stroke();
-      }
-      if (!currentIsHide) {
-        ctx.restore();
-      }
-    };
-    renderFrame();
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      try { analyser.disconnect(); } catch {}
-      try { source?.disconnect(analyser); } catch {}
-    };
-  }, [audioRef, currentTrack]);
-
-  // ✅ ប្តូរទំហំ Canvas តាម isHide
-  const canvasWidth = !isHide ? 1200 : 300;
-  const canvasHeight = !isHide ? 320 : 50;
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={canvasWidth}
-      height={canvasHeight}
-      className="rounded-md h-full drop-shadow-lg/30"
-    />
-  );
-};
-export const ALL_TRACKS = [...ORC, ...TRACKS, ...EDM, ...Musician,...JAPANESE];
-interface MusicListProps {
-  isOpen: boolean;
-  loop: boolean;
-  user: any;
-  random: boolean;
-  isDarkMode: boolean;
-  volumeSlide: (e:React.ChangeEvent<HTMLInputElement>) => void;
-  volume: number;
-  randomSwitch: () => void;
-  loopMusic: ()=> void;
-  isMusicStart: boolean;
-  handleMusicStart: ()=> void;
-  onClose: () => void;
-  isPlaying: boolean;
-  currentTrack: string;
-  onSelect: (path: string) => void;
-  audioRef: React.RefObject<HTMLAudioElement | null>; 
-}
-
-const MusicList: React.FC<MusicListProps> = ({handleMusicStart, isPlaying,isOpen,isDarkMode,volume,volumeSlide,user, audioRef,random,loop,loopMusic,randomSwitch,isMusicStart,onClose, currentTrack, onSelect }) => {
-  // បង្កើត Map សម្រាប់បទដែលមាន .lrc
-const LRC_MAP: Record<string, string> = {
-  // Musician
-  "/Audio/Music/weather/Stay_justin_bieber.mp3": "/Audio/Music/lyric/musician/stay.lrc",
-  "/Audio/Music/weather/See_You_Again_Wiz_Khalifa.mp3": "/Audio/Music/lyric/musician/see_you_again.lrc",
-  "/Audio/Music/weather/A_Thousand_Miles.mp3": "/Audio/Music/lyric/musician/a_thousand_mile.lrc",
-  "/Audio/Music/weather/Alan_Walker_Faded.mp3": "/Audio/Music/lyric/musician/fade.lrc",
-  "/Audio/Music/weather/As It Was by Harry Styles .mp3": "/Audio/Music/lyric/musician/as_it_was.lrc",
-  "/Audio/Music/weather/Trying to Feel Alive.mp3": "/Audio/Music/lyric/musician/try_to_feel_alive.lrc",
-  "/Audio/Music/weather/outside by Calvin Harris.mp3": "/Audio/Music/lyric/musician/outside.lrc",
-
-  // Japanese
-  "/Audio/Music/weather/japanese/grand_escape.mp3": "/Audio/Music/lyric/japanese/grand_escape.lrc",
-  "/Audio/Music/weather/japanese/we'll_alright.mp3": "/Audio/Music/lyric/japanese/we'll_be_alright.lrc",
-  "/Audio/Music/weather/japanese/sparkle.mp3": "/Audio/Music/lyric/japanese/sparkle.lrc",
-  "/Audio/Music/weather/japanese/night_dance.mp3": "/Audio/Music/lyric/japanese/night_dance.lrc",
-  "/Audio/Music/weather/japanese/kaze.mp3": "/Audio/Music/lyric/japanese/kaze.lrc",
-};
-
-
-async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | undefined> {
-  if (!LRC_MAP[path]) return undefined;
-  try {
-    const res = await fetch(LRC_MAP[path], { signal });
-    if (!res.ok) return undefined;
-    return await res.text();
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') return undefined;
-    return undefined;
-  }
-}
-  
-  const [lrcText, setLrcText] = useState<string | undefined>(undefined);
-  const [fallbackQuote, setFallbackQuote] = useState<string>("");
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const loadLyric = async () => {
-      try {
-        const text = await fetchLrcText(currentTrack, controller.signal);
-        setLrcText(text);
-        setFallbackQuote(""); // បើអ្នកចង់ Reset fallback ពេលប្តូរបទ
-      } catch (err) {
-        if (err instanceof Error && err.name !== 'AbortError') {
-          console.error(err);
-        }
-      }
-    };
-
-    loadLyric();
-
-    return () => {
-      controller.abort();
-    };
-  }, [currentTrack]);
-
-  const handleCloseBanner = () =>{
-    playButtonSound();
-    onClose();
-  }
-  const [isHide,setHide]= useState<boolean>(true)
-  const [iconVisible,setIconVisible] =useState<string>("/Icon/weather icon/feature/darkmode/visible_white.svg")
-  const handleHiddenClick = ()=>{
-      playAnimeClick();
-      if(isHide) 
-       {setHide (false);setIconVisible("/Icon/weather icon/feature/visible_disabled.svg")}
-      else{
-      setHide(true)
-      setIconVisible("/Icon/weather icon/feature/darkmode/visible_white.svg")
-      };
-  }
-  const handleSelect = async (track:string) =>{
-    playAnimeClick();
-    onSelect(track);
-    try{
-      await savePersonalSong({
-      id: user.id,
-      gmail: user.gmail,
-      account_type: user.account_type,
-      song: track
-    })
-  }catch(err){console.log("Failed to save personal song:", err)}
-    
-  }
-  const [currentTime,setCurrentTime] = useState(0)
-  const [duration,setDuration] = useState(0)
-  const [seeking,setSeeking] = useState(false)
-  useEffect(() =>{
-    if(!isOpen) return;
-    const id = window.setInterval(() =>{
-    const a = audioRef.current;
-    if (!a || seeking) return ;
-    setCurrentTime(a.currentTime);
-    setDuration(Number.isFinite(a.duration) ? a.duration:0)
-    },250)
-    return () => window.clearInterval(id);
-  },[isOpen,audioRef,seeking])
-   
-  const formatTimeMusic = (s:number)=>{
-    if(!Number.isFinite(s) || s < 0) return "0:00";
-    const m = Math.floor(s/60)
-    const sec = Math.floor(s % 60).toString().padStart(2,"0");
-    return `${m}:${sec}`
-  }
-  // skip forward or backward
-  const [showSkipText, setShowSkipText] = useState<{ type: 'forward' | 'backward' | null }>({ type: null });
-   if (!isOpen) return null;
- const handleSkip = (seconds: number, type: 'forward' | 'backward') => {
-  if (!audioRef.current) return;
-  
-  let newTime = audioRef.current.currentTime + seconds;
-  if (newTime > audioRef.current.duration) newTime = audioRef.current.duration;
-  if (newTime < 0) newTime = 0;
-
-  audioRef.current.currentTime = newTime;
-  setCurrentTime(newTime); 
-
-  // ✅ បង្ហាញអត្ថបទ រួចលាក់វិញក្នុងរយៈពេល ១ វិនាទី
-  setShowSkipText({ type });
-  setTimeout(() => {
-    setShowSkipText({ type: null });
-  }, 3000);
-
-};
-   const currentTrackData = ALL_TRACKS.find(track => track.path === currentTrack)
   return (
     <>    
         <div 
@@ -349,8 +98,6 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
               className ={`w-10 h-10 ${!isDarkMode ? "invert":""} drop-shadow-lg/90 hover:scale-90 active:scale-80`}
               alt = "exit button"/>
             </button>
-
-         
           <button
               onClick={handleHiddenClick}
               className={`${isDarkMode ? "invert":""} scale-110 flex cursor-pointer  absolute top-6 left-5`}
@@ -495,9 +242,9 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                   max-[650px]:mb-20 max-[550px]:mb-25 \
                   max-[500px]:left-5 \
                   max-[400px]:-left-1 max-[400px]:w-95 max-[400px]:scale-88">
-                    {ALL_TRACKS.map((track) =>
+                    {ALL_TRACKS.map((track:any) =>
                       currentTrack === track.path ? (
-                        <React.Fragment key ={track.id}>
+                        <Fragment key ={track.id}>
                           <picture  key={track.id}>
                                 <source srcSet = {`/Background/feature/music/avif${track.album}.avif`} type="image/avif"/>
                                 <source srcSet = {`/Background/feature/music/webp${track.album}.webp`} type="image/webp"/>
@@ -533,7 +280,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                                 isPlaying={isMusicStart}
                               />
                             </div> 
-                        </React.Fragment>
+                        </Fragment>
                       ) : undefined
                   )}
                   <span className={` ${!isDarkMode ? "text-cyan-400":"text-red-500"} text-md font-welcome font-bold -mr-6.5 text-right `}>
@@ -562,7 +309,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                     <span className={`${!isDarkMode ? "text-cyan-400":"text-red-500"} text-md font-welcome font-bold w-12 relative max-[450px]:right-10`}>
                       {formatTimeMusic(duration)}
                     </span>
-                    {ALL_TRACKS.map((track)=>
+                    {ALL_TRACKS.map((track:any)=>
                       currentTrack === track.path ? <span  
                       className ={`text-nowrap text-lg ${!isDarkMode ? "text-cyan-400":"text-red-600"}  absolute top-15 left-22 max-[500px]:text-[0.95rem]`}
                       key ={track.id}>{track.name}</span>
@@ -623,7 +370,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                   <span className = {`text-center ${!isDarkMode ? "text-white":"text-black drop-shadow-whit"} text-shadow-lg/20 text-2xl 
                   max-[500px]:my-5`
                   }>Orchestra Music:</span>
-                  {ORC.map((track) => (
+                  {ORC.map((track:any) => (
                     <li key={track.id}>
                       <button
                         onClick={() => {handleSelect(track.path)}}
@@ -745,7 +492,7 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
                   <ul className="flex flex-col gap-4 mb-150">
                   <span className = {`text-center  ${!isDarkMode ? "text-white":"text-black   drop-shadow-white"} text-shadow-lg/20 text-2xl   
               max-[500px]:my-5`}>Pop Music:</span>
-                  {Musician.map((track) => (
+                  {Musician.map((track:any) => (
                     <li key={track.id}>
                       <button
                         onClick={() => {handleSelect(track.path)}}
@@ -788,6 +535,6 @@ async function fetchLrcText(path: string,signal?:AbortSignal): Promise<string | 
         </div>
     </>
   );
-};
 
-export default MusicList;
+}
+export default MusicComponent;

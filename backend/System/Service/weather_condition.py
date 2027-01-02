@@ -1,4 +1,5 @@
-from Router.OpenWeather.open_weather import WeatherResponse,clean_country_name,clean_territory_name
+from Router.OpenWeather.open_weather import WeatherResponse
+from .clean_territory_or_city_name import clean_country_name,clean_territory_name
 
 
 def generate_weather_alert_content(weather_data: WeatherResponse):

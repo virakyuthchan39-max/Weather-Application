@@ -9,7 +9,7 @@ import httpx
 from fastapi_csrf_protect import CsrfProtect
 from Database.database import get_session,get_application
 from .temperature import TemperatureSchema, convert_temperature
-from Router.OpenWeather.chat_user import verify_token
+from Router.Chat.Chat_Action.chat_user_info import verify_token
 from Database.model_account import UserSignIn, GoogleSignIn, FacebookSignIn, GithubSignIn
 from Database.model_application import FavoriteCity
 

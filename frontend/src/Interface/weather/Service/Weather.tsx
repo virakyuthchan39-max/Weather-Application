@@ -1,32 +1,32 @@
 import React, { useState, useEffect, useRef,useCallback } from 'react';
 import "./weather.css";
-import "../welcome/account.css"
-import Background,{getWeatherIcon} from "./Background";
+import "../../welcome/account.css"
+import Background from "./Background";
 import Notification from './Notification.tsx';
-import { fetchWeather } from '../../Effect_Service/Api/service/open_weather.tsx';
+import { fetchWeather } from '../../../Effect_Service/Api/service/open_weather.tsx';
 import { useWeatherService} from "./weather_service";
-import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound} from '../../Effect_Service/Effect/sound_effect.tsx';
-import MusicList from './music_list.tsx';
+import { playButtonSound, playAnimeClick, playSlideOn,playSlideOff, setSoundEffectsEnabled,stopCurrentSfx,stopWeatherSound} from '../../../Effect_Service/Effect/sound_effect.tsx';
+import MusicList from '../Music/music.tsx';
 // favorite_list called
-import FavoriteHistory from './favorite_history.tsx';
-import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorites, getFavoriteAdd } from '../../Effect_Service/Api/service/favorite.tsx';
+import FavoriteHistory from '../Favorite/favorite_history.tsx';
+import { FavoriteSchemes, getFavoriteList, deleteFavoriteById, deleteAllFavorites, getFavoriteAdd } from '../../../Effect_Service/Api/service/favorite.tsx';
 // called the similar city API
-import FetchSimilarCity, {SimilarSchemes} from '../../Effect_Service/Api/service/similar_city_fetch.tsx';
+import FetchSimilarCity, {SimilarSchemes} from '../../../Effect_Service/Api/service/similar_city_fetch.tsx';
 
 // logout called
-import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook, ensureFreshToken } from '../../Effect_Service/Api/service/fetch.tsx';
-import { ChatSocketProvider } from './chatSocketProvider.tsx';
-import { deleteAccount } from '../../Effect_Service/Api/service/fetch.tsx';
-import { deleteGoogleAccount } from '../../Effect_Service/Api/ThirdParty/google_fetch.tsx';
-import { deleteGithubAccount } from '../../Effect_Service/Api/ThirdParty/github_fetch.tsx';
-import { deleteFacebookAccount } from '../../Effect_Service/Api/ThirdParty/facebook_fetch.tsx';
-import { clearUserInfo } from '../../Effect_Service/Api/service/fetch.tsx';
+import { logoutAccount,   logoutGoogle, logoutGithub, logoutFacebook, ensureFreshToken } from '../../../Effect_Service/Api/service/fetch.tsx';
+import { ChatSocketProvider } from '../Chat/chatSocketProvider.tsx';
+import { deleteAccount } from '../../../Effect_Service/Api/service/fetch.tsx';
+import { deleteGoogleAccount } from '../../../Effect_Service/Api/ThirdParty/google_fetch.tsx';
+import { deleteGithubAccount } from '../../../Effect_Service/Api/ThirdParty/github_fetch.tsx';
+import { deleteFacebookAccount } from '../../../Effect_Service/Api/ThirdParty/facebook_fetch.tsx';
+import { clearUserInfo } from '../../../Effect_Service/Api/service/fetch.tsx';
 import PersonalInfo from './personal.tsx';
-import {getPersonalSong, savePersonalAccount } from '../../Effect_Service/Api/service/personal_fetch.tsx';
+import {getPersonalSong, savePersonalAccount } from '../../../Effect_Service/Api/service/personal_fetch.tsx';
 import Feedback from './feedback.tsx';
 // summary
 import Summary from './summary.tsx';
-import ChatRoom from './chat.tsx';
+import ChatRoom from '../Chat/chat.tsx';
 // sidebar
 import SideBarElement from './sidebar.tsx';
 // text weather
@@ -991,7 +991,6 @@ const Weather: React.FC<WeatherProps> =  ({ ttl,onUnreadChange,hasUnread,user,on
                   setSuggestions={setSuggestions}
                   handleSelectSuggestion={handleSelectSuggestion}
                   setShowChat={ handleOpenChat}
-                  getWeatherIcon={getWeatherIcon}
                   handleStarClick={handleStarClick}
                   colorText={colorText}
                   searchCoord={searchCoord}

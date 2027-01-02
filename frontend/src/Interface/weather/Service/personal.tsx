@@ -1,7 +1,7 @@
 import React, {type ChangeEvent, useEffect, useRef,useState } from 'react';
-import { playAnimeClick, playButtonSound } from '../../Effect_Service/Effect/sound_effect';
+import { playAnimeClick, playButtonSound } from '../../../Effect_Service/Effect/sound_effect';
 import ProfileChange from './profile_change';
-import { savePersonalAccount } from '../../Effect_Service/Api/service/personal_fetch';
+import { savePersonalAccount } from '../../../Effect_Service/Api/service/personal_fetch';
 interface PersonalInfoProps {
   isOpen: boolean;
   onClose: () => void;

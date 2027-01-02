@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { playButtonSound, playAnimeClick } from '../../Effect_Service/Effect/sound_effect';
+import { playButtonSound, playAnimeClick } from '../../../Effect_Service/Effect/sound_effect';
 
 interface SummaryProps {
   isOpen: boolean;
@@ -131,7 +131,7 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
           />
           </h3>
           <p className="text-mdleading-relaxed opacity-90">
-            All music tracks used in this application are for demonstration and
+            All music tracks and anime image/icon used in this application are for demonstration and
             non-commercial purposes only. Credits belong to their respective artists
             and copyright holders. If you are the owner of any track and would like
             it removed, please contact the developer through the feedback form.
@@ -139,7 +139,8 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
           <nav className = "pl-1"> 
             <label  className = "mb-5 text-nowrap text-cyan-400  w-35 border-b-2 pb-0.5 flex">
              <span className = "animate-[spin_1.5s_linear_infinite] mr-2">☀</span> 
-               Credit Music to:</label>
+               Credit Music to:
+            </label>
             <label className ="relative left-3 text-cyan-400 border-b-2 pb-0.5 text-nowrap flex w-25 ">
               <span className = "animate-[spin_1.5s_linear_infinite] mr-2">★</span> 
               Pop Music:</label>
@@ -215,6 +216,28 @@ const Summary: React.FC<SummaryProps> = ({ isOpen, onClose, isDarkMode }) => {
                     </a>
                   </li>
               </ul>
+            <label  className = "mb-5 text-nowrap text-cyan-400  w-50 border-b-2 pb-0.5 flex">
+             <span className = "animate-[spin_1.5s_linear_infinite] mr-2">☀</span> 
+               Credit anime character to:
+            </label>
+             <ul className="mt-2">
+                <li className="hover:text-blue-400 active:text-blue-700 pl-10 hover:underline">
+                  <a href="https://bocchi.rocks/" target="_blank" rel="noopener noreferrer">
+                    ● Ikuyo Kita — Bocchi the Rock! (Aki Hamaji / Aniplex / CloverWorks)
+                  </a>
+                </li>
+                <li className="hover:text-blue-400 active:text-blue-700 pl-10 hover:underline">
+                  <a href="https://pjsekai.sega.jp/" target="_blank" rel="noopener noreferrer">
+                    ● Emu Otori — Project SEKAI (SEGA / Colorful Palette)
+                  </a>
+                </li>
+                <li className="hover:text-blue-400 active:text-blue-700 pl-10 hover:underline">
+                  <span>● Menhera-chan — Original creator/artist (verify official link)</span>
+                </li>
+              </ul>
+              <p className="mt-3 relative left-10 text-sm opacity-80">
+                Fan/non-commercial credit only; all character copyrights belong to their respective owners.
+              </p>
           </nav>
         </section>
 

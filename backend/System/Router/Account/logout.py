@@ -10,8 +10,6 @@ from Database.model_application import ChatAddedUser
 from Database.database import get_session
 from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.refresh_token import (
-    get_current_user,
-    get_current_user_from_cookie,
     decode_token,
     get_token_from_cookie,
     blacklist_token,

@@ -1,14 +1,14 @@
 import os,uuid
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
-from fastapi import  HTTPException, status,Response,Request
+from fastapi import  HTTPException, status,Response,Request,Depends,APIRouter
 from dotenv import load_dotenv
 from pathlib import Path
-
+from fastapi_csrf_protect import CsrfProtect
 from Security.Encryption.token import create_access_token
 from Memory.blacklist_token import blacklist_token, is_blacklisted
+router = APIRouter()
 
-# ---------- Load env ----------
 root_dir = Path(__file__).resolve().parents[2]
 env_path = root_dir / "DevOp" / ".env.secret"
 load_dotenv(dotenv_path=env_path)
@@ -26,7 +26,7 @@ def create_refresh_token(data: dict) -> str:
     now = datetime.now(timezone.utc)
     to_encode.update({
         "iat": now,
-        "exp": now + timedelta(days=REFRESH_EXPIRE_DAYS),       # អាយុកាលវែង
+        "exp": now + timedelta(days=REFRESH_EXPIRE_DAYS),      
         "jti": str(uuid.uuid4()),
         "iss": "weather-app-backend",
         "aud": "weather-app-frontend",
@@ -104,3 +104,26 @@ async def get_current_user_from_cookie(request: Request) -> dict:
     token = await get_token_from_cookie(request)
     return await decode_token(token, expected_type="access")
 
+@router.post("/refreshToken")
+async def refresh_token(request: Request, response: Response,  csrf_protect: CsrfProtect = Depends()):
+    await csrf_protect.validate_csrf(request)
+    refresh_token = request.cookies.get("refresh_token")
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="No refresh token")
+
+    user = await refresh_access_token(refresh_token,response)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+    new_access_token = create_access_token(user)
+
+    response.set_cookie(
+        key="access_token",
+        value=new_access_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        max_age=3600,
+    )
+
+    return {"access_token": new_access_token}

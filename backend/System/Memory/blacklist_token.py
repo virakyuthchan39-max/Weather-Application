@@ -1,7 +1,6 @@
 import os
 from datetime import datetime, timezone
 from jose import jwt, JWTError
-from typing import Optional
 import redis.asyncio as redis
 from dotenv import load_dotenv
 from pathlib import Path
